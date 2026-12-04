@@ -10,3 +10,4 @@ Questions that must be answered before or during development. Add new ones at th
 - [ ] Do the portal and the field app also need Cyrillic?
 - [ ] Who is on call at night and at weekends in the first year?
 - [ ] Final product name, brand and domain ("Pazikuća" is the working name).
+- [ ] Rounding rule for EUR/BAM conversion: half away from zero to the cent is implemented in `@pcp/shared`; confirm or correct before billing. (accountant)

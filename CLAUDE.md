@@ -50,4 +50,26 @@ Package manager: pnpm workspaces. Use one TypeScript version and one lint/format
 
 ## Commands
 
-To be filled in once the workspace is scaffolded (install, dev, test, lint, migrate, seed).
+Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable` picks the version from `package.json`). Run everything from the repo root unless noted.
+
+| Task | Command |
+| --- | --- |
+| Install | `pnpm install` |
+| Environment | copy `.env.example` to `.env.local` and fill in (local or development values only) |
+| Dev, all apps | `pnpm dev` (portal, mobile and alarms in parallel) |
+| Dev, one app | `pnpm --filter @pcp/portal dev` (http://localhost:3000), `pnpm --filter @pcp/mobile dev` (Expo), `pnpm --filter @pcp/alarms dev` (port `ALARMS_PORT`, default 4000) |
+| Test | `pnpm test` (Vitest, all packages), `pnpm test:watch`, one package: `pnpm --filter @pcp/shared test` |
+| Lint | `pnpm lint`, `pnpm lint:fix` |
+| Format | `pnpm format`, `pnpm format:check` (Markdown is not reformatted) |
+| Typecheck | `pnpm typecheck` |
+| Everything CI runs | `pnpm check` (format, lint, typecheck, test) |
+| Build | `pnpm build` (portal) |
+| Migration from schema change | `pnpm db:generate` (writes SQL to `packages/db/migrations`; commit it) |
+| Apply migrations | `pnpm db:migrate` (uses `DATABASE_URL` from `.env.local`; refuses when `APP_ENV=production`) |
+| Inspect database | `pnpm db:studio` |
+| Seed | not available yet; add `packages/db` seed script with the first module that has data |
+| Add a dependency | `pnpm --filter <package> add <dep>`; in `apps/mobile` use `pnpm exec expo install <dep>`; shared versions go in the `catalog` in `pnpm-workspace.yaml` |
+| Add a shadcn/ui component | in `apps/portal`: `pnpm dlx shadcn@latest add <component>` |
+| Mobile diagnostics | `pnpm --filter @pcp/mobile doctor` |
+
+Workspace packages are `@pcp/portal`, `@pcp/mobile`, `@pcp/alarms`, `@pcp/db` and `@pcp/shared`; they import each other as TypeScript source (no build step). Never run `drizzle-kit push`: every change goes through a generated migration.

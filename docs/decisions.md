@@ -2,6 +2,22 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-04 – Workspace scaffold
+
+- pnpm workspaces with a `catalog` in `pnpm-workspace.yaml`, so TypeScript, React, Zod, Vitest and lint tools have one version across all packages.
+- TypeScript is held at 6.0.x: TypeScript 7 is out, but typescript-eslint supports only versions below 6.1. Revisit when it adds support. Expo SDK 58 also targets 6.0.
+- React is pinned to 19.3.0, the version Expo SDK 58 expects, and the portal uses the same version.
+- Internal packages (`@pcp/shared`, `@pcp/db`) export TypeScript source directly; Next.js transpiles them (`transpilePackages`), Metro and tsx handle them natively. No build step and no extra bundler.
+- One ESLint flat config (`eslint.config.mjs`) and one Prettier config at the root. Markdown is excluded from Prettier so the spec keeps its hand-written tables.
+- Tests: Vitest for everything that does not need a React Native runtime. Mobile component tests will need jest-expo; to be added with the first mobile screens.
+- Alarm worker runs TypeScript with tsx (dev and start). Node's built-in type stripping does not resolve extensionless imports used across the workspace. Revisit when the worker is deployed (a bundled build may be preferable).
+- Database driver: postgres.js with `prepare: false`, compatible with the Supabase transaction pooler. Drizzle Kit loads `DATABASE_URL` from the root `.env.local` and refuses to run with `APP_ENV=production`.
+- Every table spreads `baseColumns` from `packages/db/src/schema/columns.ts` (`id`, `tenant_id`, `created_at`, `updated_at`, `deleted_at`; timestamps with time zone).
+- Money helpers in `@pcp/shared`: integer cents, conversion EUR/BAM at 1.95583 with BigInt arithmetic, rounding half away from zero (symmetric for negative amounts). Confirm the rounding rule with the accountant when billing is built.
+- Portal UI: shadcn/ui initialised with its default preset (Base UI primitives, `cn` helper, lucide icons, Geist font with Latin Extended for Bosnian letters).
+- Translations: plain JSON in each app's `locales/` folder with a small typed helper and a test that all languages have the same keys. An i18n library (language switching, plurals, formatting) is chosen when the first module needs it.
+- Mobile: Expo blank TypeScript template, no navigation yet (Expo Router preferred when screens start).
+
 ## 2026-12-04 – Stack
 
 - One language for everything: TypeScript.
