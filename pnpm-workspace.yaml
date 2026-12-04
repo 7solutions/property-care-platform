@@ -24,3 +24,7 @@ catalog:
   "@next/eslint-plugin-next": 16.5.0
   globals: ^17.15.0
   prettier: ^3.10.2
+
+# Packages allowed to run install scripts (pnpm blocks all others).
+onlyBuiltDependencies:
+  - esbuild

@@ -1,8 +1,8 @@
 import { defineConfig } from "vitest/config";
 
-// Root runner: each workspace package with tests has its own vitest.config.ts.
+// Root runner: every workspace package with its own vitest.config.ts is a test project.
 export default defineConfig({
   test: {
-    projects: ["packages/*", "apps/alarms", "apps/portal"],
+    projects: ["{apps,packages}/*/vitest.config.ts"],
   },
 });
