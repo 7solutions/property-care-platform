@@ -1,0 +1,26 @@
+packages:
+  - apps/*
+  - packages/*
+
+# One version of each shared dependency for the whole repo.
+# Packages reference these with "catalog:".
+catalog:
+  # TypeScript is held below 6.1 because typescript-eslint does not support newer versions yet.
+  typescript: ~6.0.3
+  "@types/node": ^24.0.0
+  # React is pinned to the version the current Expo SDK expects, so web and mobile match.
+  react: 19.3.0
+  react-dom: 19.3.0
+  "@types/react": ~19.3.0
+  "@types/react-dom": ~19.3.0
+  zod: ^4.6.7
+  vitest: ^5.1.2
+  tsx: ^4.23.15
+  eslint: ^10.16.0
+  "@eslint/js": ^10.0.1
+  typescript-eslint: ^8.74.0
+  eslint-config-prettier: ^10.1.9
+  eslint-plugin-react-hooks: ^7.1.1
+  "@next/eslint-plugin-next": 16.5.0
+  globals: ^17.15.0
+  prettier: ^3.10.2
