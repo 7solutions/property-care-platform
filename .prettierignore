@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+packages/db/migrations/
+.next/
+.expo/
+dist/
+coverage/
+# Hand-written docs keep their own formatting.
+*.md

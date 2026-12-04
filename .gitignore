@@ -13,6 +13,8 @@ out/
 dist/
 build/
 .turbo/
+*.tsbuildinfo
+next-env.d.ts
 coverage/
 
 # Expo / React Native
