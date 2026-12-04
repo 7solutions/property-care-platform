@@ -38,6 +38,7 @@ Package manager: pnpm workspaces. Use one TypeScript version and one lint/format
 8. **Write endpoints used by mobile apps are idempotent** (`Idempotency-Key` header); the field app works offline and retries.
 9. **Photos and PDFs go to object storage** through signed upload URLs; the database stores only references.
 10. **Do not add dependencies casually.** Prefer what the stack already provides; explain any new package in the pull request.
+11. **UI uses only design tokens.** Colours, type, spacing, radii and sizes come from `docs/design-system/tokens.json` (via `packages/shared/design-tokens`). No hex values, font sizes or pixel spacing typed into components. The rules for components, voice and logo are in `docs/design-system/README.md`. The font is Inter (with `latin-ext` for č, ć, š, ž, đ).
 
 ## How to work
 
