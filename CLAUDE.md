@@ -71,6 +71,7 @@ Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable` picks th
 | Seed | not available yet; add `packages/db` seed script with the first module that has data |
 | Add a dependency | `pnpm --filter <package> add <dep>`; in `apps/mobile` use `pnpm exec expo install <dep>`; shared versions go in the `catalog` in `pnpm-workspace.yaml` |
 | Add a shadcn/ui component | in `apps/portal`: `pnpm dlx shadcn@latest add <component>` |
+| Design tokens after editing `docs/design-system/tokens.json` | `pnpm tokens:generate` (rewrites `packages/shared/design-tokens`; commit the result, a test fails if it is stale) |
 | Mobile diagnostics | `pnpm --filter @pcp/mobile doctor` |
 
 Workspace packages are `@pcp/portal`, `@pcp/mobile`, `@pcp/alarms`, `@pcp/db` and `@pcp/shared`; they import each other as TypeScript source (no build step). Never run `drizzle-kit push`: every change goes through a generated migration.
