@@ -223,6 +223,17 @@ ${typography}
 } as const;
 
 export type TypographyToken = keyof typeof typography;
+
+/** Tailwind theme names (bg-<color>, text-<text>, p-<spacing>, rounded-<radius>), e.g. for class merging. */
+export const tailwindNames = {
+  color: ${JSON.stringify(tokens.color.tokens.map((c) => c.name))},
+  text: ${JSON.stringify(typeStyles(tokens).map((s) => s.name))},
+  spacing: ${JSON.stringify([
+    ...tokens.spacing.tokens.map((t) => stripPrefix(t.name, "space-")),
+    ...tokens.size.tokens.map((t) => t.name),
+  ])},
+  radius: ${JSON.stringify(tokens.radius.tokens.map((t) => stripPrefix(t.name, "radius-")))},
+} as const;
 `;
 }
 

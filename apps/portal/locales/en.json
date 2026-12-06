@@ -1,6 +1,32 @@
 {
   "app": {
-    "title": "Property care admin portal",
-    "tagline": "The portal is set up. Modules follow one at a time."
+    "name": "Pazikuća",
+    "title": "Pazikuća – office portal"
+  },
+  "auth": {
+    "login": {
+      "title": "Sign in",
+      "subtitle": "Office portal",
+      "email": "Email address",
+      "password": "Password",
+      "submit": "Sign in",
+      "submitting": "Signing in…",
+      "errors": {
+        "missingFields": "Enter your email address and password.",
+        "invalidCredentials": "The email address or password is not correct.",
+        "tooManyAttempts": "Too many sign-in attempts. Try again in a few minutes.",
+        "unavailable": "Signing in is not possible right now. Try again in a few minutes."
+      }
+    },
+    "logout": "Sign out",
+    "signedInAs": "Signed in as {email}",
+    "noAccess": {
+      "title": "The portal is for the office",
+      "body": "Your account has no access to the portal. Owners, family members and technicians use the mobile app."
+    }
+  },
+  "dashboard": {
+    "title": "Overview",
+    "empty": "Open alarms, today's work orders and costs awaiting approval will appear here."
   }
 }

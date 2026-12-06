@@ -1,6 +1,32 @@
 {
   "app": {
-    "title": "Portal za upravljanje nekretninama",
-    "tagline": "Portal je postavljen. Moduli dolaze jedan po jedan."
+    "name": "Pazikuća",
+    "title": "Pazikuća – portal za ured"
+  },
+  "auth": {
+    "login": {
+      "title": "Prijava",
+      "subtitle": "Portal za ured",
+      "email": "E-mail adresa",
+      "password": "Lozinka",
+      "submit": "Prijavi se",
+      "submitting": "Prijava u toku…",
+      "errors": {
+        "missingFields": "Unesite e-mail adresu i lozinku.",
+        "invalidCredentials": "E-mail adresa ili lozinka nisu tačni.",
+        "tooManyAttempts": "Previše pokušaja prijave. Pokušajte ponovo za nekoliko minuta.",
+        "unavailable": "Prijava trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
+      }
+    },
+    "logout": "Odjavi se",
+    "signedInAs": "Prijavljeni ste kao {email}",
+    "noAccess": {
+      "title": "Portal je namijenjen uredu",
+      "body": "Vaš nalog nema pristup portalu. Vlasnici, članovi porodice i tehničari koriste mobilnu aplikaciju."
+    }
+  },
+  "dashboard": {
+    "title": "Pregled",
+    "empty": "Ovdje će se prikazivati otvoreni alarmi, današnji radni nalozi i troškovi koji čekaju odobrenje."
   }
 }
