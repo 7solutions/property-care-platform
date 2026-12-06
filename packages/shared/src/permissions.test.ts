@@ -2,7 +2,14 @@ import { describe, expect, it } from "vitest";
 import { can, type Action, type PermissionContext } from "./permissions";
 import type { ActorRole } from "./roles";
 
-const actors: ActorRole[] = ["admin", "dispatcher", "technician", "owner", "member", "subcontractor"];
+const actors: ActorRole[] = [
+  "admin",
+  "dispatcher",
+  "technician",
+  "owner",
+  "member",
+  "subcontractor",
+];
 
 /**
  * The permission matrix from docs/fsd.md, section 3, one entry per row.
