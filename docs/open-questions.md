@@ -11,3 +11,7 @@ Questions that must be answered before or during development. Add new ones at th
 - [ ] Who is on call at night and at weekends in the first year?
 - [ ] Final product name, brand and domain ("Pazikuća" is the working name).
 - [ ] Rounding rule for EUR/BAM conversion: half away from zero to the cent is implemented in `@pcp/shared`; confirm or correct before billing. (accountant)
+- [ ] **Blocking for production:** two-factor login (TOTP) for the portal (docs/fsd.md §9, AP-112). Planned as the PR right after auth and roles, before any real customer data is entered.
+- [ ] Account lockout after 10 failed logins (§9): Supabase only rate-limits sign-in attempts. Is rate limiting enough, or do we build a lockout (counter per account, unlock by admin or after a time)? Until decided, the portal relies on Supabase rate limiting.
+- [ ] Refresh tokens "bound to the device, revocable" (§9): Supabase refresh tokens are revocable (sign-out, admin) but not bound to a device. Acceptable, or is device binding required?
+- [ ] Which customer data may a technician see (address, access, contacts of the properties they visit)? RLS currently gives technicians no access to customers; to be defined with work orders.

@@ -2,6 +2,20 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-06 – Auth and roles
+
+- Supabase Auth, email and password only for now. Users are created by the office (no sign-up page); invitations come later (AP-13, MA-01).
+- Users live in `profiles` (not `user`: reserved word, and it would collide with `auth.users`); `profiles.id` is the Supabase auth user id.
+- Staff roles (`admin`, `dispatcher`, `technician`) are on `profiles.role`. Owner and member are per customer in `customer_member.role` with `can_approve`.
+- A custom access token hook (`public.custom_access_token_hook`) puts only `tenant_id` and the staff role into the JWT. Owner/member access is always checked in RLS through `customer_member` (helper `app.is_customer_member`), never from claims. Every policy also checks `tenant_id`. A role change takes effect at the next token refresh (at most the JWT expiry, 15 minutes).
+- RLS helpers live in a private `app` schema. Supabase grants everything on public tables to `anon` and `authenticated` by default, so the migration revokes all and grants only what the policies are written for (e.g. users may update only name, phone, language on their profile; role changes are admin-only, enforced by a trigger).
+- Composite foreign keys keep customer, profile and membership in the same tenant; a trigger stops `id` and `tenant_id` from ever changing.
+- `audit_log` (rule 7) is written only by triggers: `profiles.role` changes and every insert, update and delete on `customer_member` (full old and new rows, so `can_approve` is included). The actor is `auth.uid()`, or `app.actor_id` set by trusted server code. Rows cannot be changed or deleted: no grants, restrictive RLS policies, and a trigger that also stops roles bypassing RLS (service role, table owner). Only admins can read it.
+- RLS is tested in `pnpm check` with PGlite (Postgres in WebAssembly, dev dependency) plus small stand-ins for Supabase (`test/supabase-stub.sql`: roles, `auth.uid()`, `auth.jwt()`, default grants). No Docker or cloud database needed. Tests run each case as each role in a rolled-back transaction, with two tenants.
+- Portal: `@supabase/ssr` with cookies; `proxy.ts` (Next 16) refreshes the session and sends visitors to `/login`; pages verify the JWT with `getClaims()` and only admin and dispatcher get past the "no access" screen. New dependencies: `@supabase/supabase-js`, `@supabase/ssr` (official clients), `server-only` (keeps server code out of client bundles), `@electric-sql/pglite` (tests only).
+- Session lifetimes from §9 are Supabase project settings: JWT expiry 900 s, refresh token reuse detection. Two-factor login and lockout are open questions (2FA is blocking for production).
+- Class merging (`cn`) is configured with the design-token names exported by the token generator, so type tokens such as `text-label` and colour tokens such as `text-ink` are not treated as conflicting.
+
 ## 2026-12-06 – Design tokens in code
 
 - `packages/shared/design-tokens` is generated from `docs/design-system/tokens.json` by a small script (`pnpm tokens:generate`, Zod-validated, no new dependencies). The generated files are committed; a test fails when they are out of date.
