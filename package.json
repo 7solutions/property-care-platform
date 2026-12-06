@@ -17,6 +17,7 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "check": "pnpm format:check && pnpm lint && pnpm typecheck && pnpm test",
+    "tokens:generate": "pnpm --filter @pcp/shared tokens:generate",
     "db:generate": "pnpm --filter @pcp/db db:generate",
     "db:migrate": "pnpm --filter @pcp/db db:migrate",
     "db:studio": "pnpm --filter @pcp/db db:studio"
