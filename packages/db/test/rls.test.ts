@@ -138,7 +138,7 @@ describe("profiles", () => {
           people.technicianA.id,
         ]),
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/permission denied|cannot be changed/);
     await expect(
       asService(pg, (tx) =>
         tx.query("update profiles set tenant_id = $1 where id = $2", [
@@ -146,7 +146,7 @@ describe("profiles", () => {
           people.technicianA.id,
         ]),
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/cannot be changed/);
   });
 });
 
@@ -269,6 +269,19 @@ describe("customer_member", () => {
     ).rejects.toThrow();
   });
 
+  it("the service role can write memberships and profiles (server-side admin code)", async () => {
+    await asService(pg, async (tx) => {
+      await tx.query(
+        "insert into customer_member (tenant_id, customer_id, profile_id, role) values ($1, $2, $3, 'member')",
+        [tenantA, customers.c2.id, people.member1.id],
+      );
+      const res = await tx.query("update profiles set full_name = 'Renamed' where id = $1", [
+        people.member1.id,
+      ]);
+      expect(res.affectedRows).toBe(1);
+    });
+  });
+
   it("memberships cannot cross tenants, even for the service role", async () => {
     await expect(
       asService(pg, (tx) =>
@@ -277,7 +290,7 @@ describe("customer_member", () => {
           [tenantA, customers.c1.id, people.ownerB.id],
         ),
       ),
-    ).rejects.toThrow();
+    ).rejects.toThrow(/foreign key/);
   });
 
   it("insert, update and delete of memberships are audited, including can_approve", async () => {
@@ -328,7 +341,7 @@ describe("audit_log", () => {
       await tx.query("update profiles set role = 'dispatcher' where id = $1", [
         people.technicianA.id,
       ]);
-      await tx.query("update profiles set role = 'technician' where id = $1", [people.adminB.id]);
+      await tx.query("update profiles set role = 'technician' where id = $1", [people.ownerB.id]);
       const read = async (person: Person) => {
         await tx.query("select set_config('request.jwt.claims', $1, true)", [
           JSON.stringify(claimsFor(person)),
@@ -434,5 +447,102 @@ describe("custom access token hook", () => {
         ]),
       ),
     ).rejects.toThrow(/permission denied/);
+  });
+});
+
+describe("last active admin of a tenant", () => {
+  // Tenant B has exactly one admin (adminB).
+  const lastAdmin = /last active admin/i;
+
+  it("cannot demote themselves", async () => {
+    await expect(
+      asUser(pg, claimsFor("adminB"), (tx) =>
+        tx.query("update profiles set role = 'dispatcher' where id = $1", [people.adminB.id]),
+      ),
+    ).rejects.toThrow(lastAdmin);
+  });
+
+  it("cannot be demoted, soft-deleted or deleted, not even by the service role", async () => {
+    for (const sql of [
+      "update profiles set role = 'dispatcher' where id = $1",
+      "update profiles set role = null where id = $1",
+      "update profiles set deleted_at = now() where id = $1",
+      "delete from profiles where id = $1",
+    ]) {
+      await expect(asService(pg, (tx) => tx.query(sql, [people.adminB.id]))).rejects.toThrow(
+        lastAdmin,
+      );
+    }
+  });
+
+  it("cannot be removed by deleting the auth user", async () => {
+    await expect(
+      asOwner(pg, (tx) => tx.query("delete from auth.users where id = $1", [people.adminB.id])),
+    ).rejects.toThrow(lastAdmin);
+  });
+
+  it("can step down once another active admin exists", async () => {
+    await asOwner(pg, async (tx) => {
+      await tx.query("update profiles set role = 'admin' where id = $1", [people.dispatcherA.id]);
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify(claimsFor("adminA")),
+      ]);
+      await tx.exec("set local role authenticated");
+      const res = await tx.query("update profiles set role = 'dispatcher' where id = $1", [
+        people.adminA.id,
+      ]);
+      expect(res.affectedRows).toBe(1);
+    });
+  });
+
+  it("does not count a soft-deleted admin as the other admin", async () => {
+    await expect(
+      asOwner(pg, async (tx) => {
+        await tx.query("update profiles set role = 'admin', deleted_at = now() where id = $1", [
+          people.dispatcherA.id,
+        ]);
+        await tx.query("update profiles set role = 'dispatcher' where id = $1", [people.adminA.id]);
+      }),
+    ).rejects.toThrow(lastAdmin);
+  });
+
+  it("does not block changes to other admins' names", async () => {
+    await asUser(pg, claimsFor("adminB"), async (tx) => {
+      const res = await tx.query("update profiles set full_name = 'Admin B' where id = $1", [
+        people.adminB.id,
+      ]);
+      expect(res.affectedRows).toBe(1);
+    });
+  });
+});
+
+describe("soft-deleted customer", () => {
+  const softDeleteC1 = (person: Person) =>
+    asOwner(pg, async (tx) => {
+      await tx.query("update customer set deleted_at = now() where id = $1", [customers.c1.id]);
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify(claimsFor(person)),
+      ]);
+      await tx.exec("set local role authenticated");
+      return {
+        customers: ids(await rows<{ id: string }>(tx, "select id from customer")),
+        memberships: ids(await rows<{ id: string }>(tx, "select id from customer_member")),
+      };
+    });
+
+  it("is hidden from its owner and members, with their memberships", async () => {
+    for (const person of ["owner1", "member1"] as const) {
+      expect(await softDeleteC1(person)).toEqual({ customers: [], memberships: [] });
+    }
+  });
+
+  it("stays visible to office staff", async () => {
+    const seen = await softDeleteC1("dispatcherA");
+    expect(seen.customers).toContain(customers.c1.id);
+    expect(seen.memberships).toContain(memberships.owner1OfC1.id);
+  });
+
+  it("does not affect other customers", async () => {
+    expect((await softDeleteC1("owner2")).customers).toEqual([customers.c2.id]);
   });
 });

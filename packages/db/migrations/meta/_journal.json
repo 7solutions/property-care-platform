@@ -22,6 +22,13 @@
       "when": 1796584401714,
       "tag": "0002_grants_audit_hook",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796586027520,
+      "tag": "0003_last_admin_deleted_customer",
+      "breakpoints": true
     }
   ]
 }
