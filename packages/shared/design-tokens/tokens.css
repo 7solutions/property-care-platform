@@ -8,7 +8,7 @@
   --surface-raised: #ffffff;
   --surface-sunken: #f1efea;
   --line: #e4e1d8;
-  --line-strong: #dedbd2;
+  --line-strong: #858c88;
   --ink: #1b1f1d;
   --ink-secondary: #3f4743;
   --ink-muted: #5b635f;
@@ -28,7 +28,7 @@
   --on-danger: #ffffff;
   --info: #2b4e86;
   --info-soft: #e8eef7;
-  --whatsapp: #1e8a58;
+  --whatsapp: #1a7a4e;
   --focus-ring: #1f5c4a;
 
   --space-1: 4px;
@@ -98,7 +98,7 @@
     --surface-raised: #1c211f;
     --surface-sunken: #252b28;
     --line: #333a36;
-    --line-strong: #48504c;
+    --line-strong: #6e7671;
     --ink: #f1f2ee;
     --ink-secondary: #c9cfcb;
     --ink-muted: #a3aba6;
@@ -129,7 +129,7 @@
   --surface-raised: #1c211f;
   --surface-sunken: #252b28;
   --line: #333a36;
-  --line-strong: #48504c;
+  --line-strong: #6e7671;
   --ink: #f1f2ee;
   --ink-secondary: #c9cfcb;
   --ink-muted: #a3aba6;
