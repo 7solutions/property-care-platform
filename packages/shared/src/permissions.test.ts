@@ -1,0 +1,104 @@
+import { describe, expect, it } from "vitest";
+import { can, type Action, type PermissionContext } from "./permissions";
+import type { ActorRole } from "./roles";
+
+const actors: ActorRole[] = ["admin", "dispatcher", "technician", "owner", "member", "subcontractor"];
+
+/**
+ * The permission matrix from docs/fsd.md, section 3, one entry per row.
+ * Each row lists the actors that are allowed; every other actor must be refused.
+ */
+const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
+  {
+    row: "Create customer and property",
+    actions: ["customer.create", "property.create"],
+    allowed: ["admin", "dispatcher"],
+  },
+  { row: "Change package and price", actions: ["contract.changePackage"], allowed: ["admin"] },
+  {
+    row: "Plan visits, assign technician",
+    actions: ["visit.plan"],
+    allowed: ["admin", "dispatcher"],
+  },
+  {
+    row: "Perform visit and submit report",
+    actions: ["visit.perform"],
+    allowed: ["technician"],
+  },
+  { row: "Publish report to owner", actions: ["report.publish"], allowed: ["admin", "dispatcher"] },
+  { row: "Prepare quote (Yes)", actions: ["quote.prepare"], allowed: ["admin", "dispatcher"] },
+  { row: "Prepare quote (Suggest)", actions: ["quote.suggest"], allowed: ["technician"] },
+  {
+    row: "Check out or return key",
+    actions: ["key.checkout"],
+    allowed: ["admin", "dispatcher", "technician"],
+  },
+  {
+    row: "Acknowledge alarm (Yes)",
+    actions: ["alarm.acknowledge"],
+    allowed: ["admin", "dispatcher", "technician"],
+  },
+  {
+    row: "Acknowledge alarm (View)",
+    actions: ["alarm.view"],
+    allowed: ["admin", "dispatcher", "technician", "owner", "member"],
+  },
+  { row: "Issue invoice", actions: ["invoice.issue"], allowed: ["admin", "dispatcher"] },
+  { row: "View audit log", actions: ["auditLog.view"], allowed: ["admin"] },
+];
+
+describe("permission matrix (docs/fsd.md, section 3)", () => {
+  for (const { row, actions, allowed } of matrix) {
+    describe(row, () => {
+      for (const action of actions) {
+        for (const actor of actors) {
+          const expected = allowed.includes(actor);
+          it(`${actor} ${expected ? "may" : "may not"} ${action}`, () => {
+            expect(can(actor, action)).toBe(expected);
+          });
+        }
+      }
+    });
+  }
+
+  describe("Approve or reject cost (owner Yes, member If allowed)", () => {
+    const cases: [ActorRole, PermissionContext | undefined, boolean][] = [
+      ["owner", undefined, true],
+      ["owner", { canApprove: false }, true],
+      ["member", { canApprove: true }, true],
+      ["member", { canApprove: false }, false],
+      ["member", undefined, false],
+      ["admin", { canApprove: true }, false],
+      ["dispatcher", { canApprove: true }, false],
+      ["technician", { canApprove: true }, false],
+      ["subcontractor", { canApprove: true }, false],
+    ];
+    for (const [actor, context, expected] of cases) {
+      it(`${actor} with ${JSON.stringify(context ?? {})} -> ${expected}`, () => {
+        expect(can(actor, "quote.approve", context)).toBe(expected);
+      });
+    }
+  });
+
+  describe("Announce arrival (owner and member Yes, dispatcher on owner's behalf)", () => {
+    const cases: [ActorRole, PermissionContext | undefined, boolean][] = [
+      ["owner", undefined, true],
+      ["member", undefined, true],
+      ["dispatcher", { onBehalfOfOwner: true }, true],
+      ["dispatcher", { onBehalfOfOwner: false }, false],
+      ["dispatcher", undefined, false],
+      ["admin", { onBehalfOfOwner: true }, false],
+      ["technician", { onBehalfOfOwner: true }, false],
+      ["subcontractor", undefined, false],
+    ];
+    for (const [actor, context, expected] of cases) {
+      it(`${actor} with ${JSON.stringify(context ?? {})} -> ${expected}`, () => {
+        expect(can(actor, "arrival.announce", context)).toBe(expected);
+      });
+    }
+  });
+
+  it("refuses unknown actions", () => {
+    expect(can("admin", "unknown.action" as Action)).toBe(false);
+  });
+});
