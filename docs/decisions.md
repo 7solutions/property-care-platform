@@ -2,6 +2,15 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-06 – Design tokens in code
+
+- `packages/shared/design-tokens` is generated from `docs/design-system/tokens.json` by a small script (`pnpm tokens:generate`, Zod-validated, no new dependencies). The generated files are committed; a test fails when they are out of date.
+- Outputs: `tokens.css` (CSS variables with the token names, light on `:root`, dark under `prefers-color-scheme` unless `<html class="light">`, or forced with `<html class="dark">`), `tailwind.css` (Tailwind v4 theme), `index.ts` (typed values in pixels, camelCase keys).
+- Tailwind: colours are `@theme inline` references to the variables so they switch with the theme (`bg-surface`, `text-ink-muted`); spacing, radii, sizes and type are literal theme values (`p-4`, `rounded-lg`, `h-control-height`, `text-body`). Tailwind's default spacing scale stays available because shadcn/ui components use it; the token steps have the same values.
+- Portal: shadcn/ui variables are mapped onto tokens, so its components follow the design system without editing them. The `dark:` variant follows the same rule as the tokens. Font is Inter via `next/font` with `latin-ext`; favicon is the logo mark (`app/icon.svg`, a test keeps it equal to the design-system file).
+- Mobile: `lib/theme.ts` builds a theme object (colours per theme, spacing, radii, sizes, text styles with letter spacing converted to points); `useTheme()` picks it from the system colour scheme. The app is still light-only (`userInterfaceStyle: "light"` in `app.json`) and Inter is not loaded yet; both come with the first mobile screens (they need `expo-system-ui` and `expo-font` with an Inter package).
+- ESLint rejects hex colours in `apps/**` code as a guard for rule 11.
+
 ## 2026-12-04 – Workspace scaffold
 
 - pnpm workspaces with a `catalog` in `pnpm-workspace.yaml`, so TypeScript, React, Zod, Vitest and lint tools have one version across all packages.

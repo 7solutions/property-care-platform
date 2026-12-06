@@ -1,0 +1,94 @@
+/* Generated from docs/design-system/tokens.json by `pnpm tokens:generate`. Do not edit. */
+/* Tailwind v4 theme: bg-surface, text-ink-muted, p-4, rounded-lg, h-control-height, text-body. */
+@import "./tokens.css";
+
+/* Colours switch with the theme, so utilities reference the CSS variables. */
+@theme inline {
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-surface-sunken: var(--surface-sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-secondary: var(--ink-secondary);
+  --color-ink-muted: var(--ink-muted);
+  --color-on-ink: var(--on-ink);
+  --color-brand: var(--brand);
+  --color-brand-hover: var(--brand-hover);
+  --color-brand-soft: var(--brand-soft);
+  --color-brand-tint: var(--brand-tint);
+  --color-on-brand: var(--on-brand);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-line: var(--warning-line);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-ink: var(--danger-ink);
+  --color-on-danger: var(--on-danger);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-whatsapp: var(--whatsapp);
+  --color-focus-ring: var(--focus-ring);
+  --font-sans: var(--font-family-sans);
+}
+
+/* Theme-independent values. */
+@theme {
+  --spacing-1: 4px;
+  --spacing-2: 8px;
+  --spacing-3: 12px;
+  --spacing-4: 16px;
+  --spacing-5: 20px;
+  --spacing-6: 24px;
+  --spacing-8: 32px;
+  --spacing-12: 48px;
+  --spacing-20: 80px;
+  --spacing-touch-target: 44px;
+  --spacing-button-height: 52px;
+  --spacing-control-height: 42px;
+  --spacing-nav-width: 240px;
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-pill: 999px;
+  --text-display: 52px;
+  --text-display--line-height: 56px;
+  --text-display--font-weight: 800;
+  --text-display--letter-spacing: -0.02em;
+  --text-heading-xl: 36px;
+  --text-heading-xl--line-height: 42px;
+  --text-heading-xl--font-weight: 800;
+  --text-heading-xl--letter-spacing: -0.01em;
+  --text-heading-lg: 26px;
+  --text-heading-lg--line-height: 32px;
+  --text-heading-lg--font-weight: 700;
+  --text-heading-md: 20px;
+  --text-heading-md--line-height: 26px;
+  --text-heading-md--font-weight: 700;
+  --text-heading-sm: 17px;
+  --text-heading-sm--line-height: 24px;
+  --text-heading-sm--font-weight: 700;
+  --text-body-lg: 17px;
+  --text-body-lg--line-height: 26px;
+  --text-body-lg--font-weight: 400;
+  --text-body: 15px;
+  --text-body--line-height: 22px;
+  --text-body--font-weight: 400;
+  --text-body-sm: 14px;
+  --text-body-sm--line-height: 20px;
+  --text-body-sm--font-weight: 400;
+  --text-label: 13px;
+  --text-label--line-height: 18px;
+  --text-label--font-weight: 600;
+  --text-caption: 12px;
+  --text-caption--line-height: 16px;
+  --text-caption--font-weight: 400;
+  --text-metric: 30px;
+  --text-metric--line-height: 36px;
+  --text-metric--font-weight: 700;
+  --text-reading: 22px;
+  --text-reading--line-height: 28px;
+  --text-reading--font-weight: 700;
+}

@@ -38,6 +38,7 @@ Package manager: pnpm workspaces. Use one TypeScript version and one lint/format
 8. **Write endpoints used by mobile apps are idempotent** (`Idempotency-Key` header); the field app works offline and retries.
 9. **Photos and PDFs go to object storage** through signed upload URLs; the database stores only references.
 10. **Do not add dependencies casually.** Prefer what the stack already provides; explain any new package in the pull request.
+11. **UI uses only design tokens.** Colours, type, spacing, radii and sizes come from `docs/design-system/tokens.json` (via `packages/shared/design-tokens`). No hex values, font sizes or pixel spacing typed into components. The rules for components, voice and logo are in `docs/design-system/README.md`. The font is Inter (with `latin-ext` for č, ć, š, ž, đ).
 
 ## How to work
 
@@ -70,6 +71,7 @@ Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable` picks th
 | Seed | not available yet; add `packages/db` seed script with the first module that has data |
 | Add a dependency | `pnpm --filter <package> add <dep>`; in `apps/mobile` use `pnpm exec expo install <dep>`; shared versions go in the `catalog` in `pnpm-workspace.yaml` |
 | Add a shadcn/ui component | in `apps/portal`: `pnpm dlx shadcn@latest add <component>` |
+| Design tokens after editing `docs/design-system/tokens.json` | `pnpm tokens:generate` (rewrites `packages/shared/design-tokens`; commit the result, a test fails if it is stale) |
 | Mobile diagnostics | `pnpm --filter @pcp/mobile doctor` |
 
 Workspace packages are `@pcp/portal`, `@pcp/mobile`, `@pcp/alarms`, `@pcp/db` and `@pcp/shared`; they import each other as TypeScript source (no build step). Never run `drizzle-kit push`: every change goes through a generated migration.

@@ -6,3 +6,5 @@ dist/
 coverage/
 # Hand-written docs keep their own formatting.
 *.md
+# Design-system source files keep the format they are delivered in.
+docs/design-system/

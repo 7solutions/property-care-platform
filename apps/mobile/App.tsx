@@ -1,30 +1,26 @@
 import { StatusBar } from "expo-status-bar";
-import { StyleSheet, Text, View } from "react-native";
+import { Text, View } from "react-native";
 import { getMessages } from "./lib/i18n";
+import { useTheme } from "./lib/use-theme";
 
 const t = getMessages();
 
 export default function App() {
+  const theme = useTheme();
   return (
-    <View style={styles.container}>
-      <Text style={styles.title}>{t.app.title}</Text>
-      <Text>{t.app.tagline}</Text>
+    <View
+      style={{
+        flex: 1,
+        alignItems: "center",
+        justifyContent: "center",
+        gap: theme.space[2],
+        padding: theme.space[5],
+        backgroundColor: theme.colors.surface,
+      }}
+    >
+      <Text style={[theme.text.headingMd, { color: theme.colors.ink }]}>{t.app.title}</Text>
+      <Text style={[theme.text.body, { color: theme.colors.inkMuted }]}>{t.app.tagline}</Text>
       <StatusBar style="auto" />
     </View>
   );
 }
-
-const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: "#fff",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 8,
-    padding: 24,
-  },
-  title: {
-    fontSize: 22,
-    fontWeight: "600",
-  },
-});
