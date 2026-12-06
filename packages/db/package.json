@@ -15,10 +15,12 @@
     "db:studio": "drizzle-kit studio"
   },
   "dependencies": {
+    "@pcp/shared": "workspace:*",
     "drizzle-orm": "^0.45.4",
     "postgres": "^4.2.0"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "^0.6.1",
     "@types/node": "catalog:",
     "drizzle-kit": "^0.31.11",
     "typescript": "catalog:",

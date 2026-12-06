@@ -1,0 +1,102 @@
+import type { PGlite } from "@electric-sql/pglite";
+import type { Claims } from "./harness";
+
+const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
+
+export const tenantA = id(1);
+export const tenantB = id(2);
+
+export const people = {
+  adminA: { id: id(11), tenant: tenantA, role: "admin" },
+  dispatcherA: { id: id(12), tenant: tenantA, role: "dispatcher" },
+  technicianA: { id: id(13), tenant: tenantA, role: "technician" },
+  owner1: { id: id(14), tenant: tenantA, role: null },
+  member1: { id: id(15), tenant: tenantA, role: null },
+  owner2: { id: id(16), tenant: tenantA, role: null },
+  adminB: { id: id(21), tenant: tenantB, role: "admin" },
+  ownerB: { id: id(22), tenant: tenantB, role: null },
+} as const;
+
+export type Person = keyof typeof people;
+
+export const customers = {
+  c1: { id: id(31), tenant: tenantA, name: "Customer One" },
+  c2: { id: id(32), tenant: tenantA, name: "Customer Two" },
+  cB: { id: id(33), tenant: tenantB, name: "Customer B" },
+} as const;
+
+export const memberships = {
+  owner1OfC1: {
+    id: id(41),
+    tenant: tenantA,
+    customer: customers.c1.id,
+    profile: people.owner1.id,
+    role: "owner",
+    canApprove: true,
+  },
+  member1OfC1: {
+    id: id(42),
+    tenant: tenantA,
+    customer: customers.c1.id,
+    profile: people.member1.id,
+    role: "member",
+    canApprove: false,
+  },
+  owner2OfC2: {
+    id: id(43),
+    tenant: tenantA,
+    customer: customers.c2.id,
+    profile: people.owner2.id,
+    role: "owner",
+    canApprove: true,
+  },
+  ownerBOfCB: {
+    id: id(44),
+    tenant: tenantB,
+    customer: customers.cB.id,
+    profile: people.ownerB.id,
+    role: "owner",
+    canApprove: true,
+  },
+} as const;
+
+/** Claims the token hook would put in the access token for this person. */
+export function claimsFor(person: Person): Claims {
+  const p = people[person];
+  return p.role
+    ? { sub: p.id, tenant_id: p.tenant, staff_role: p.role }
+    : { sub: p.id, tenant_id: p.tenant };
+}
+
+/** Insert two tenants with staff, customers and memberships (as the migration owner). */
+export async function seed(pg: PGlite) {
+  for (const [tenant, name] of [
+    [tenantA, "Tenant A"],
+    [tenantB, "Tenant B"],
+  ]) {
+    await pg.query("insert into tenant (id, tenant_id, name) values ($1, $1, $2)", [tenant, name]);
+  }
+  for (const [key, p] of Object.entries(people)) {
+    await pg.query("insert into auth.users (id, email) values ($1, $2)", [
+      p.id,
+      `${key}@example.test`,
+    ]);
+    await pg.query(
+      "insert into profiles (id, tenant_id, full_name, email, role) values ($1, $2, $3, $4, $5)",
+      [p.id, p.tenant, key, `${key}@example.test`, p.role],
+    );
+  }
+  for (const c of Object.values(customers)) {
+    await pg.query("insert into customer (id, tenant_id, name) values ($1, $2, $3)", [
+      c.id,
+      c.tenant,
+      c.name,
+    ]);
+  }
+  for (const m of Object.values(memberships)) {
+    await pg.query(
+      "insert into customer_member (id, tenant_id, customer_id, profile_id, role, can_approve) values ($1, $2, $3, $4, $5, $6)",
+      [m.id, m.tenant, m.customer, m.profile, m.role, m.canApprove],
+    );
+  }
+}
