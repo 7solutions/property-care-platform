@@ -20,7 +20,8 @@
     "tokens:generate": "pnpm --filter @pcp/shared tokens:generate",
     "db:generate": "pnpm --filter @pcp/db db:generate",
     "db:migrate": "pnpm --filter @pcp/db db:migrate",
-    "db:studio": "pnpm --filter @pcp/db db:studio"
+    "db:studio": "pnpm --filter @pcp/db db:studio",
+    "db:seed": "pnpm --filter @pcp/db db:seed"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",
