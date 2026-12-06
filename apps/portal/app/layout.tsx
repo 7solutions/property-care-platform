@@ -1,12 +1,11 @@
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
 import { defaultLocale, getMessages } from "@/lib/i18n";
-import { cn } from "@/lib/utils";
 import "./globals.css";
 
-// latin-ext covers č, ć, š, ž, đ (Bosnian) and German umlauts.
-const geist = Geist({ subsets: ["latin", "latin-ext"], variable: "--font-sans" });
+// latin-ext covers č, ć, š, ž, đ (Bosnian) and German umlauts (CLAUDE.md, rule 11).
+const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter" });
 
 const t = getMessages();
 
@@ -16,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang={defaultLocale} className={cn("font-sans", geist.variable)}>
+    <html lang={defaultLocale} className={inter.variable}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );
