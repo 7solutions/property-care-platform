@@ -40,6 +40,23 @@ export default tseslint.config(
     rules: reactHooks.configs.recommended.rules,
   },
   {
+    // CLAUDE.md, rule 11: colours come from design tokens, never hex values in app code.
+    files: ["apps/**/*.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector: "Literal[value=/#[0-9a-fA-F]{3,8}\\b/]",
+          message: "Use a design token instead of a hex colour (CLAUDE.md, rule 11).",
+        },
+        {
+          selector: "TemplateElement[value.raw=/#[0-9a-fA-F]{3,8}\\b/]",
+          message: "Use a design token instead of a hex colour (CLAUDE.md, rule 11).",
+        },
+      ],
+    },
+  },
+  {
     files: ["apps/portal/**/*.{ts,tsx}"],
     languageOptions: { globals: { ...globals.browser } },
     plugins: { "@next/next": nextPlugin },
