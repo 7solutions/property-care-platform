@@ -114,6 +114,16 @@ describe("contract: who sees what", () => {
     expect(await seenBy("technicianA")).toBe(0);
   });
 
+  it("drafts stay with the office until activated", async () => {
+    const seen = await asOwner(pg, async (tx) => {
+      await become(tx, claimsFor("dispatcherA"));
+      await insertDraft(tx);
+      await become(tx, claimsFor("owner1"));
+      return (await rows(tx, "select id from contract")).length;
+    });
+    expect(seen).toBe(0);
+  });
+
   it("owners cannot write contracts", async () => {
     await expect(asUser(pg, claimsFor("owner1"), (tx) => insertDraft(tx))).rejects.toThrow(
       /row-level security|permission denied/,
@@ -213,7 +223,9 @@ describe("contract: drafts by the office, at the package price", () => {
       asUser(pg, claimsFor("adminA"), (tx) => insertDraft(tx, { customer_id: customers.c2.id })),
     ).rejects.toThrow(/foreign key/);
     await expect(
-      asUser(pg, claimsFor("adminB"), (tx) => insertDraft(tx, { tenant_id: tenantB })),
+      asUser(pg, claimsFor("adminB"), (tx) =>
+        insertDraft(tx, { tenant_id: tenantB, package_id: packages.packageB.id }),
+      ),
     ).rejects.toThrow(/foreign key|row-level security/);
   });
 
@@ -428,10 +440,12 @@ describe("contract: ending", () => {
     const result = await asOwner(pg, async (tx) =>
       rows<{ a: string; b: string; c: string; d: string }>(
         tx,
-        `select app.contract_effective_status('active', current_date) as a,
-                app.contract_effective_status('active', current_date - 1) as b,
+        // "Today" is the date in the properties' time zone, not the server's.
+        `with t as (select (now() at time zone 'Europe/Sarajevo')::date as today)
+         select app.contract_effective_status('active', today) as a,
+                app.contract_effective_status('active', today - 1) as b,
                 app.contract_effective_status('ended', null) as c,
-                app.contract_effective_status('draft', current_date - 1) as d`,
+                app.contract_effective_status('draft', today - 1) as d from t`,
       ),
     );
     expect(result[0]).toEqual({ a: "active", b: "ended", c: "ended", d: "draft" });

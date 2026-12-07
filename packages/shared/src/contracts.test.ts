@@ -19,7 +19,7 @@ import { fieldErrors } from "./fields";
 
 const uuid = "00000000-0000-4000-8000-000000000001";
 const uuid2 = "00000000-0000-4000-8000-000000000002";
-const nbsp = (text: string) => text.replace(/ /g, " ");
+const nbsp = (text: string) => text.replace(/\u00a0/g, " ");
 
 describe("centsField: money typed in the Bosnian format, as integer cents (rule 5)", () => {
   const field = centsField(0, 10_000_000);

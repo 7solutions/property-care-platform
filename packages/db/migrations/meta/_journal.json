@@ -71,6 +71,27 @@
       "when": 1796651552891,
       "tag": "0009_properties_inspection",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796658099004,
+      "tag": "0010_contract_rls_helpers",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796658361813,
+      "tag": "0011_contracts_packages_price_list",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796658369283,
+      "tag": "0012_property_area_to_table",
+      "breakpoints": true
     }
   ]
 }
