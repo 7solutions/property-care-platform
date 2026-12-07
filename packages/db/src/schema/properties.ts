@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   check,
   date,
   foreignKey,
@@ -39,7 +40,7 @@ const inTenant = sql`tenant_id = ${currentTenant}`;
 const memberOfProperty = sql`(deleted_at is null and app.is_property_member(property_id))`;
 const completedForMember = sql`app.is_completed_inspection_member(inspection_id)`;
 
-const officeWrites = (table: string) => [
+export const officeWrites = (table: string) => [
   pgPolicy(`${table}_insert`, {
     for: "insert",
     to: authenticatedRole,
@@ -53,6 +54,47 @@ const officeWrites = (table: string) => [
   }),
 ];
 
+/** Insert and update for admins at aal2 (price lists, packages, areas: §3). */
+export const adminWrites = (table: string) => [
+  pgPolicy(`${table}_insert`, {
+    for: "insert",
+    to: authenticatedRole,
+    withCheck: sql`${inTenant} and ${isAdmin}`,
+  }),
+  pgPolicy(`${table}_update`, {
+    for: "update",
+    to: authenticatedRole,
+    using: sql`${inTenant} and ${isAdmin}`,
+    withCheck: sql`${inTenant} and ${isAdmin}`,
+  }),
+];
+/**
+ * Service areas of a tenant (Gradiška, Laktaši, Banja Luka, Prijedor): filters, routes and the
+ * price list by area (AP-03, AP-32). Office staff read them; admins add and change them.
+ */
+export const area = pgTable(
+  "area",
+  {
+    ...baseColumns,
+    name: text("name").notNull(),
+    active: boolean("active").notNull().default(true),
+    sortOrder: integer("sort_order").notNull().default(0),
+  },
+  (t) => [
+    foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),
+    unique("area_id_tenant_unique").on(t.id, t.tenantId),
+    uniqueIndex("area_name_unique")
+      .on(t.tenantId, sql`lower(${t.name})`)
+      .where(sql`${t.deletedAt} is null`),
+    pgPolicy("area_select", {
+      for: "select",
+      to: authenticatedRole,
+      using: sql`${inTenant} and ${isOffice}`,
+    }),
+    ...adminWrites("area"),
+  ],
+);
+
 export const property = pgTable(
   "property",
   {
@@ -62,8 +104,8 @@ export const property = pgTable(
     street: text("street").notNull(),
     postalCode: text("postal_code"),
     city: text("city").notNull(),
-    /** Area for filters and routes (Gradiška, Laktaši, Banja Luka, Prijedor; AP-03). */
-    area: text("area"),
+    /** Service area (AP-03, AP-32); replaced the free-text area in migration 0011. */
+    areaId: uuid("area_id"),
     latitude: numeric("latitude", { precision: 9, scale: 6 }),
     longitude: numeric("longitude", { precision: 9, scale: 6 }),
     type: propertyTypeEnum("type").notNull().default("house"),
@@ -79,7 +121,7 @@ export const property = pgTable(
     searchText: text("search_text")
       .notNull()
       .generatedAlwaysAs(
-        sql`translate(coalesce(name, '') || ' ' || coalesce(street, '') || ' ' || coalesce(postal_code, '') || ' ' || coalesce(city, '') || ' ' || coalesce(area, ''), 'ČĆŠŽĐčćšžđ', 'CCSZDccszd')`,
+        sql`translate(coalesce(name, '') || ' ' || coalesce(street, '') || ' ' || coalesce(postal_code, '') || ' ' || coalesce(city, ''), 'ČĆŠŽĐčćšžđ', 'CCSZDccszd')`,
       ),
   },
   (t) => [
@@ -88,7 +130,10 @@ export const property = pgTable(
       columns: [t.customerId, t.tenantId],
       foreignColumns: [customer.id, customer.tenantId],
     }),
+    foreignKey({ columns: [t.areaId, t.tenantId], foreignColumns: [area.id, area.tenantId] }),
     unique("property_id_tenant_unique").on(t.id, t.tenantId),
+    // Lets a contract require that its property belongs to its customer.
+    unique("property_id_customer_unique").on(t.id, t.customerId),
     index("property_customer_idx").on(t.customerId),
     check("property_latitude_range", sql`${t.latitude} between -90 and 90`),
     check("property_longitude_range", sql`${t.longitude} between -180 and 180`),

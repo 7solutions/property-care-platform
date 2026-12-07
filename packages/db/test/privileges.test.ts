@@ -20,6 +20,11 @@ const tables = [
   "inspection_room",
   "photo",
   "inspection_addendum",
+  "area",
+  "package",
+  "contract",
+  "service_catalog_item",
+  "service_price",
 ] as const;
 
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
@@ -108,6 +113,42 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             [tenantA, p, inspection!.id, room!.id],
           );
           await tx.query("delete from photo where storage_path = 'p.jpg'");
+          return true;
+        });
+        expect(done).toBe(true);
+      });
+
+      it("writes areas, packages, the price list and contracts", async () => {
+        const done = await asService(pg, async (tx) => {
+          const [area] = await rows<{ id: string }>(
+            tx,
+            "insert into area (tenant_id, name) values ($1, 'Service area') returning id",
+            [tenantA],
+          );
+          const [pkg] = await rows<{ id: string }>(
+            tx,
+            "insert into package (tenant_id, name, visits_per_month, price_cents, currency) values ($1, 'Service package', 1, 1000, 'EUR') returning id",
+            [tenantA],
+          );
+          const [item] = await rows<{ id: string }>(
+            tx,
+            "insert into service_catalog_item (tenant_id, name, unit) values ($1, 'Service item', 'hour') returning id",
+            [tenantA],
+          );
+          await tx.query(
+            "insert into service_price (tenant_id, item_id, area_id, price_cents, currency) values ($1, $2, $3, 500, 'EUR')",
+            [tenantA, item!.id, area!.id],
+          );
+          const [property] = await rows<{ id: string }>(
+            tx,
+            "insert into property (tenant_id, customer_id, name, street, city, area_id) values ($1, $2, 'P', 'S', 'C', $3) returning id",
+            [tenantA, customers.c1.id, area!.id],
+          );
+          await tx.query(
+            "insert into contract (tenant_id, customer_id, property_id, package_id, start_date) values ($1, $2, $3, $4, '2027-01-01')",
+            [tenantA, customers.c1.id, property!.id, pkg!.id],
+          );
+          await tx.query("update package set price_cents = 1100 where id = $1", [pkg!.id]);
           return true;
         });
         expect(done).toBe(true);

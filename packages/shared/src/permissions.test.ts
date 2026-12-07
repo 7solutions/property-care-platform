@@ -21,7 +21,19 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
     actions: ["customer.create", "property.create"],
     allowed: ["admin", "dispatcher"],
   },
-  { row: "Change package and price", actions: ["contract.changePackage"], allowed: ["admin"] },
+  // §3: package and price changes and price lists are the administrator's; that includes
+  // activating a contract (it fixes the price) and changing its terms once active.
+  {
+    row: "Change package and price",
+    actions: ["contract.changePackage", "contract.manage", "package.manage", "priceList.manage"],
+    allowed: ["admin"],
+  },
+  // Decided 2026-12-07: the office prepares draft contracts at the package price.
+  {
+    row: "View contracts and prepare draft contracts",
+    actions: ["contract.view", "contract.draft"],
+    allowed: ["admin", "dispatcher"],
+  },
   {
     row: "Plan visits, assign technician",
     actions: ["visit.plan"],

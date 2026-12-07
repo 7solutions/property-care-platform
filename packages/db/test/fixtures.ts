@@ -169,3 +169,108 @@ export async function seedProperties(pg: PGlite) {
     );
   }
 }
+
+export const areas = {
+  gradiska: { id: id(101), tenant: tenantA, name: "Gradiška", sort: 1 },
+  laktasi: { id: id(102), tenant: tenantA, name: "Laktaši", sort: 2 },
+  areaB: { id: id(103), tenant: tenantB, name: "Area B", sort: 1 },
+} as const;
+
+export const packages = {
+  basic: {
+    id: id(111),
+    tenant: tenantA,
+    name: "Basic",
+    visits: 1,
+    services: ["Provjetravanje"],
+    priceCents: 3900,
+    currency: "EUR",
+    active: true,
+  },
+  comfort: {
+    id: id(112),
+    tenant: tenantA,
+    name: "Comfort",
+    visits: 2,
+    services: ["Provjetravanje", "Pregled nakon nevremena"],
+    priceCents: 7900,
+    currency: "EUR",
+    active: true,
+  },
+  retired: {
+    id: id(113),
+    tenant: tenantA,
+    name: "Retired",
+    visits: 1,
+    services: [],
+    priceCents: 2500,
+    currency: "EUR",
+    active: false,
+  },
+  packageB: {
+    id: id(114),
+    tenant: tenantB,
+    name: "Basic B",
+    visits: 1,
+    services: [],
+    priceCents: 3000,
+    currency: "BAM",
+    active: true,
+  },
+} as const;
+
+export const catalogItems = {
+  mowing: { id: id(121), tenant: tenantA, name: "Košenje trave", unit: "visit" },
+  itemB: { id: id(122), tenant: tenantB, name: "Service B", unit: "hour" },
+} as const;
+
+export const servicePrices = {
+  mowingGradiska: {
+    id: id(131),
+    tenant: tenantA,
+    item: catalogItems.mowing.id,
+    area: areas.gradiska.id,
+    priceCents: 4000,
+  },
+  itemBAreaB: {
+    id: id(132),
+    tenant: tenantB,
+    item: catalogItems.itemB.id,
+    area: areas.areaB.id,
+    priceCents: 2000,
+  },
+} as const;
+
+/** Areas, packages and the price list (on top of seed and seedProperties). p1 is in Gradiška. */
+export async function seedCatalog(pg: PGlite) {
+  for (const a of Object.values(areas)) {
+    await pg.query("insert into area (id, tenant_id, name, sort_order) values ($1, $2, $3, $4)", [
+      a.id,
+      a.tenant,
+      a.name,
+      a.sort,
+    ]);
+  }
+  await pg.query("update property set area_id = $1 where id = $2", [
+    areas.gradiska.id,
+    properties.p1.id,
+  ]);
+  for (const p of Object.values(packages)) {
+    await pg.query(
+      "insert into package (id, tenant_id, name, visits_per_month, included_services, price_cents, currency, active) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [p.id, p.tenant, p.name, p.visits, p.services, p.priceCents, p.currency, p.active],
+    );
+  }
+  for (const i of Object.values(catalogItems)) {
+    await pg.query(
+      "insert into service_catalog_item (id, tenant_id, name, unit) values ($1, $2, $3, $4)",
+      [i.id, i.tenant, i.name, i.unit],
+    );
+  }
+  for (const s of Object.values(servicePrices)) {
+    await pg.query(
+      "insert into service_price (id, tenant_id, item_id, area_id, price_cents, currency) values ($1, $2, $3, $4, $5, 'EUR')",
+      [s.id, s.tenant, s.item, s.area, s.priceCents],
+    );
+  }
+}

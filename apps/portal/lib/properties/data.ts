@@ -31,7 +31,8 @@ export type PropertyRow = {
   street: string;
   postal_code: string | null;
   city: string;
-  area: string | null;
+  area_id: string | null;
+  area: { id: string; name: string } | null;
   latitude: string | null;
   longitude: string | null;
   type: PropertyType;
@@ -113,10 +114,10 @@ export type AddendumRow = {
 };
 
 const propertyColumns =
-  "id, tenant_id, customer_id, name, street, postal_code, city, area, latitude, longitude, type, living_area_m2, plot_area_m2, features, status, notes, created_at, updated_at, deleted_at, customer:customer(id, name)";
+  "id, tenant_id, customer_id, name, street, postal_code, city, area_id, latitude, longitude, type, living_area_m2, plot_area_m2, features, status, notes, created_at, updated_at, deleted_at, customer:customer(id, name), area:area(id, name)";
 
 const listColumns =
-  "id, name, street, postal_code, city, area, type, status, customer:customer(id, name)";
+  "id, name, street, postal_code, city, type, status, customer:customer(id, name), area:area(id, name)";
 
 /** Active (not deleted) properties matching the search and status, one page, by name. */
 export async function listProperties(
@@ -301,7 +302,7 @@ export function propertyColumnsFrom(input: PropertyInput) {
     street: input.street,
     postal_code: input.postalCode,
     city: input.city,
-    area: input.area,
+    area_id: input.areaId,
     latitude: input.latitude,
     longitude: input.longitude,
     type: input.type,
@@ -321,7 +322,7 @@ export function propertyFormValues(row: PropertyRow): Record<string, string | st
     street: row.street,
     postalCode: row.postal_code ?? "",
     city: row.city,
-    area: row.area ?? "",
+    areaId: row.area_id ?? "",
     gps: row.latitude !== null && row.longitude !== null ? `${row.latitude}, ${row.longitude}` : "",
     type: row.type,
     livingAreaM2: row.living_area_m2 === null ? "" : String(row.living_area_m2),

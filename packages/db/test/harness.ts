@@ -1,4 +1,5 @@
-import { readFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { PGlite, type Transaction } from "@electric-sql/pglite";
 import { drizzle } from "drizzle-orm/pglite";
@@ -30,6 +31,42 @@ export async function createTestDb(defaults: SupabaseDefaults = "permissive"): P
   await pg.exec(supabaseDefaults[defaults]);
   await migrate(drizzle(pg), { migrationsFolder: resolve(here, "../migrations") });
   return pg;
+}
+
+/**
+ * A test database migrated only up to and including the migration with this tag, to put data
+ * in place that a later migration must carry over. migrateRest() then applies the rest.
+ */
+export async function createTestDbUntil(
+  tag: string,
+  defaults: SupabaseDefaults = "permissive",
+): Promise<{ pg: PGlite; migrateRest: () => Promise<void> }> {
+  const source = resolve(here, "../migrations");
+  const journal = JSON.parse(readFileSync(resolve(source, "meta/_journal.json"), "utf8")) as {
+    entries: { tag: string }[];
+  };
+  const last = journal.entries.findIndex((entry) => entry.tag === tag);
+  if (last < 0) throw new Error(`No migration ${tag}`);
+  const partial = mkdtempSync(resolve(tmpdir(), "pcp-migrations-"));
+  mkdirSync(resolve(partial, "meta"));
+  for (const entry of journal.entries.slice(0, last + 1)) {
+    copyFileSync(resolve(source, `${entry.tag}.sql`), resolve(partial, `${entry.tag}.sql`));
+  }
+  writeFileSync(
+    resolve(partial, "meta/_journal.json"),
+    JSON.stringify({ ...journal, entries: journal.entries.slice(0, last + 1) }),
+  );
+  const pg = new PGlite();
+  await pg.exec(readFileSync(resolve(here, "supabase-stub.sql"), "utf8"));
+  await pg.exec(supabaseDefaults[defaults]);
+  await migrate(drizzle(pg), { migrationsFolder: partial });
+  return {
+    pg,
+    migrateRest: async () => {
+      await migrate(drizzle(pg), { migrationsFolder: source });
+      rmSync(partial, { recursive: true, force: true });
+    },
+  };
 }
 
 /** Assurance level: aal2 after two-factor verification (Supabase MFA). */

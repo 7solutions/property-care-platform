@@ -24,7 +24,7 @@ describe("propertyInputSchema (AP-20)", () => {
       street: "Vidovdanska 12",
       postalCode: null,
       city: "Gradiška",
-      area: null,
+      areaId: null,
       latitude: null,
       longitude: null,
       type: "house",
@@ -62,7 +62,7 @@ describe("propertyInputSchema (AP-20)", () => {
       plotAreaM2: "1.200",
       features: ["garden", "boiler_room", "garden"],
       status: "inactive",
-      area: "Laktaši",
+      areaId: "00000000-0000-4000-8000-000000000101",
       postalCode: "78400",
     });
     expect(parsed).toMatchObject({
@@ -71,7 +71,7 @@ describe("propertyInputSchema (AP-20)", () => {
       plotAreaM2: 1200,
       features: ["garden", "boiler_room"],
       status: "inactive",
-      area: "Laktaši",
+      areaId: "00000000-0000-4000-8000-000000000101",
       postalCode: "78400",
     });
     expect(propertyInputSchema.parse({ ...minimal, features: "pool" }).features).toEqual(["pool"]);
@@ -89,6 +89,7 @@ describe("propertyInputSchema (AP-20)", () => {
           livingAreaM2: "-5",
           plotAreaM2: "lots",
           features: ["helipad"],
+          areaId: "Laktaši",
         }),
       ),
     ).toEqual({
@@ -100,6 +101,7 @@ describe("propertyInputSchema (AP-20)", () => {
       livingAreaM2: "outOfRange",
       plotAreaM2: "invalidNumber",
       features: "invalid",
+      areaId: "invalid",
     });
   });
 });

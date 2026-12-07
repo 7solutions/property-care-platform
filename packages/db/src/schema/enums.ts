@@ -1,5 +1,6 @@
 import {
   assetTypes,
+  contractStatuses,
   currencies,
   customerRoles,
   customerSources,
@@ -10,6 +11,7 @@ import {
   propertyStatuses,
   propertyTypes,
   roomConditions,
+  serviceUnits,
   staffRoles,
 } from "@pcp/shared";
 import { pgEnum } from "drizzle-orm/pg-core";
@@ -30,3 +32,6 @@ export const assetTypeEnum = pgEnum("asset_type", assetTypes);
 export const inspectionKindEnum = pgEnum("inspection_kind", ["initial"]);
 export const inspectionStatusEnum = pgEnum("inspection_status", inspectionStatuses);
 export const roomConditionEnum = pgEnum("room_condition", roomConditions);
+
+export const contractStatusEnum = pgEnum("contract_status", contractStatuses);
+export const serviceUnitEnum = pgEnum("service_unit", serviceUnits);

@@ -1,6 +1,7 @@
 /**
  * Development seed: one tenant, its admin user and optionally a second admin
- * (SEED_SECOND_ADMIN_*, e.g. to test resetting another admin's two-factor login).
+ * (SEED_SECOND_ADMIN_*, e.g. to test resetting another admin's two-factor login), plus
+ * development values for areas, packages and the price list.
  *
  *   pnpm db:seed
  *
@@ -10,9 +11,10 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import { eq } from "drizzle-orm";
+import type { PgColumn } from "drizzle-orm/pg-core";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "./client";
-import { profiles, tenant } from "./schema";
+import { area, profiles, serviceCatalogItem, servicePackage, servicePrice, tenant } from "./schema";
 
 const envFile = resolve(process.cwd(), "../../.env.local");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -80,6 +82,109 @@ async function ensureAdmin(
   );
 }
 
+// DEVELOPMENT VALUES (decided 2026-12-07), not the company's real prices: the admin sets
+// those in the portal (Postavke > Paketi, Cjenovnik). Final prices the customer pays.
+const devAreas = ["Gradiška", "Laktaši", "Banja Luka", "Prijedor"];
+const devPackages = [
+  {
+    name: "Basic",
+    visitsPerMonth: 1,
+    priceCents: 3900,
+    includedServices: ["Kontrolni obilazak", "Provjetravanje", "Foto izvještaj"],
+  },
+  {
+    name: "Comfort",
+    visitsPerMonth: 2,
+    priceCents: 7900,
+    includedServices: [
+      "Kontrolni obilazak",
+      "Provjetravanje",
+      "Foto izvještaj",
+      "Pregled nakon nevremena",
+    ],
+  },
+  {
+    name: "Premium",
+    visitsPerMonth: 4,
+    priceCents: 14900,
+    includedServices: [
+      "Kontrolni obilazak",
+      "Provjetravanje",
+      "Foto izvještaj",
+      "Pregled nakon nevremena",
+      "Očitanje brojila",
+      "Preuzimanje pošte",
+    ],
+  },
+];
+const devServices = [
+  { name: "Dodatna posjeta", unit: "visit", priceCents: 3000 },
+  { name: "Košenje trave", unit: "visit", priceCents: 4000 },
+  { name: "Generalno čišćenje", unit: "flat", priceCents: 12000 },
+  { name: "Priprema za dolazak", unit: "flat", priceCents: 8000 },
+  { name: "Izlazak na teren", unit: "flat", priceCents: 6000 },
+] as const;
+
+/** Adds what is missing, matched by name (case ignored); never changes existing rows. */
+async function seedCatalog(db: ReturnType<typeof createDb>, tenantId: string) {
+  const byName = (
+    table: { tenantId: PgColumn; name: PgColumn; deletedAt: PgColumn },
+    name: string,
+  ) =>
+    and(
+      eq(table.tenantId, tenantId),
+      sql`lower(${table.name}) = lower(${name})`,
+      isNull(table.deletedAt),
+    );
+
+  const areaIds: string[] = [];
+  for (const [index, name] of devAreas.entries()) {
+    let [row] = await db.select({ id: area.id }).from(area).where(byName(area, name));
+    if (!row) {
+      [row] = await db
+        .insert(area)
+        .values({ tenantId, name, sortOrder: index + 1 })
+        .returning({ id: area.id });
+      console.log(`created area ${name}`);
+    }
+    areaIds.push(row!.id);
+  }
+
+  for (const [index, pkg] of devPackages.entries()) {
+    const [row] = await db
+      .select({ id: servicePackage.id })
+      .from(servicePackage)
+      .where(byName(servicePackage, pkg.name));
+    if (!row) {
+      await db.insert(servicePackage).values({ tenantId, ...pkg, sortOrder: index + 1 });
+      console.log(`created package ${pkg.name} (development price)`);
+    }
+  }
+
+  for (const [index, service] of devServices.entries()) {
+    let [item] = await db
+      .select({ id: serviceCatalogItem.id })
+      .from(serviceCatalogItem)
+      .where(byName(serviceCatalogItem, service.name));
+    if (!item) {
+      [item] = await db
+        .insert(serviceCatalogItem)
+        .values({ tenantId, name: service.name, unit: service.unit, sortOrder: index + 1 })
+        .returning({ id: serviceCatalogItem.id });
+      console.log(`created service ${service.name}`);
+    }
+    for (const areaId of areaIds) {
+      await db
+        .insert(servicePrice)
+        .values({ tenantId, itemId: item!.id, areaId, priceCents: service.priceCents })
+        .onConflictDoNothing({
+          target: [servicePrice.itemId, servicePrice.areaId],
+          where: sql`${servicePrice.deletedAt} is null`,
+        });
+    }
+  }
+}
+
 async function main() {
   if (process.env.APP_ENV === "production") {
     throw new Error("Refusing to seed with APP_ENV=production.");
@@ -122,6 +227,7 @@ async function main() {
     for (const admin of admins) {
       await ensureAdmin(supabase, db, tenantId, admin);
     }
+    await seedCatalog(db, tenantId);
   } finally {
     await db.$client.end();
   }

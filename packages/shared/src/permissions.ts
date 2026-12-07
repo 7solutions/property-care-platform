@@ -17,7 +17,12 @@ export const actions = [
   "inspection.edit",
   "inspection.complete",
   "inspection.addendum",
+  "contract.view",
+  "contract.draft",
+  "contract.manage",
   "contract.changePackage",
+  "package.manage",
+  "priceList.manage",
   "visit.plan",
   "visit.perform",
   "report.publish",
@@ -64,7 +69,15 @@ const rules: Record<Action, Rule> = {
   "inspection.complete": office,
   // A completed inspection stays locked; corrections go into an admin addendum below it.
   "inspection.addendum": ["admin"],
+  // Decided 2026-12-07: the office prepares draft contracts at the package price; an admin
+  // activates them, sets prices and changes active contracts (§3: package and price).
+  "contract.view": office,
+  "contract.draft": office,
+  "contract.manage": ["admin"],
   "contract.changePackage": ["admin"],
+  // §3: price lists are the administrator's.
+  "package.manage": ["admin"],
+  "priceList.manage": ["admin"],
   "visit.plan": office,
   "visit.perform": ["technician"],
   "report.publish": office,

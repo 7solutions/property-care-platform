@@ -128,7 +128,7 @@ export default async function PropertiesPage(props: PageProps<"/properties">) {
                         <span>{row.street}</span>
                         <span>
                           {[row.postal_code, row.city].filter(Boolean).join(" ")}
-                          {row.area ? ` · ${row.area}` : ""}
+                          {row.area ? ` · ${row.area.name}` : ""}
                         </span>
                       </div>
                     </td>

@@ -5,6 +5,7 @@ import { NoAccess } from "@/components/layout/no-access";
 import { PageHeader } from "@/components/layout/page-header";
 import { canAct } from "@/lib/auth/access";
 import { requirePortalPage } from "@/lib/auth/session";
+import { listAreas } from "@/lib/catalog/data";
 import { getMessages } from "@/lib/i18n";
 import { listCustomerOptions } from "@/lib/properties/data";
 import { PropertyForm } from "../property-form";
@@ -22,7 +23,7 @@ export default async function NewPropertyPage(props: PageProps<"/properties/new"
     return <NoAccess session={session} body={p.errors.notAllowed} />;
   }
 
-  const customers = await listCustomerOptions();
+  const [customers, areas] = await Promise.all([listCustomerOptions(), listAreas()]);
   const requested = z.uuid().safeParse((await props.searchParams).customer);
   const preselected =
     requested.success && customers.some((c) => c.id === requested.data) ? requested.data : "";
@@ -35,6 +36,7 @@ export default async function NewPropertyPage(props: PageProps<"/properties/new"
         <PropertyForm
           initial={{ customerId: preselected, features: [] }}
           customers={customers}
+          areas={areas.filter((area) => area.active)}
           cancelHref={back}
         />
       </main>
