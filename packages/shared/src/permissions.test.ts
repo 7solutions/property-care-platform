@@ -36,9 +36,11 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
   },
   {
     row: "Plan visits, assign technician",
-    actions: ["visit.plan"],
+    actions: ["visit.plan", "workOrder.view", "workOrder.manage"],
     allowed: ["admin", "dispatcher"],
   },
+  // Decided 2026-12-07: checklist templates are settings; admins edit, dispatchers read them.
+  { row: "Edit checklist templates", actions: ["checklist.manage"], allowed: ["admin"] },
   {
     row: "Perform visit and submit report",
     actions: ["visit.perform"],

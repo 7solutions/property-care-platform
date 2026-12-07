@@ -274,3 +274,148 @@ export async function seedCatalog(pg: PGlite) {
     );
   }
 }
+
+/** More staff for work orders: a second technician, one in tenant B and a removed one. */
+export const technicians = {
+  technician2: { id: id(201), tenant: tenantA, name: "technician2" },
+  technicianB: { id: id(202), tenant: tenantB, name: "technicianB" },
+  retired: { id: id(203), tenant: tenantA, name: "retiredTechnician" },
+} as const;
+
+/** Item ids of the checklist templates (answers will refer to them). */
+export const itemIds = { ventilate: id(224), basicCheck: id(225) } as const;
+
+export const templates = {
+  visitDefault: {
+    id: id(221),
+    tenant: tenantA,
+    name: "Obilazak",
+    type: "visit",
+    packageId: null,
+    items: [{ id: itemIds.ventilate, text: "Provjetriti", photoRequired: false, perRoom: true }],
+  },
+  visitBasic: {
+    id: id(222),
+    tenant: tenantA,
+    name: "Obilazak Basic",
+    type: "visit",
+    packageId: packages.basic.id,
+    items: [{ id: itemIds.basicCheck, text: "Basic pregled", photoRequired: true, perRoom: false }],
+  },
+  visitB: {
+    id: id(223),
+    tenant: tenantB,
+    name: "Visit B",
+    type: "visit",
+    packageId: null,
+    items: [],
+  },
+} as const;
+
+/**
+ * Contracts for visit generation (months in 2030, so "this month or later" holds for years):
+ * Basic on p1 from 2026-11-01 open-ended; Comfort on p2 from mid-February to mid-March 2030;
+ * a draft on p1; tenant B's contract on pB.
+ */
+export const contracts = {
+  basicP1: {
+    id: id(211),
+    tenant: tenantA,
+    customer: customers.c1.id,
+    property: properties.p1.id,
+    pkg: packages.basic.id,
+    start: "2026-11-01",
+    end: null,
+    status: "active",
+  },
+  comfortP2: {
+    id: id(212),
+    tenant: tenantA,
+    customer: customers.c2.id,
+    property: properties.p2.id,
+    pkg: packages.comfort.id,
+    start: "2030-02-15",
+    end: "2030-03-15",
+    status: "active",
+  },
+  draftP1: {
+    id: id(213),
+    tenant: tenantA,
+    customer: customers.c1.id,
+    property: properties.p1.id,
+    pkg: packages.comfort.id,
+    start: "2031-01-01",
+    end: null,
+    status: "draft",
+  },
+  contractB: {
+    id: id(214),
+    tenant: tenantB,
+    customer: customers.cB.id,
+    property: properties.pB.id,
+    pkg: packages.packageB.id,
+    start: "2026-11-01",
+    end: null,
+    status: "active",
+  },
+} as const;
+
+/** wo1: p1 visit scheduled for technicianA; wo2: p2 intervention, a draft without technician. */
+export const workOrders = {
+  wo1: {
+    id: id(231),
+    tenant: tenantA,
+    property: properties.p1.id,
+    type: "visit",
+    technician: people.technicianA.id,
+    from: "2030-01-08T07:00:00Z",
+    to: "2030-01-08T09:00:00Z",
+  },
+  wo2: {
+    id: id(232),
+    tenant: tenantA,
+    property: properties.p2.id,
+    type: "intervention",
+    technician: null,
+    from: null,
+    to: null,
+  },
+} as const;
+
+/** Technicians, templates, contracts and work orders (on top of seed, seedProperties, seedCatalog). */
+export async function seedWorkOrders(pg: PGlite) {
+  for (const t of Object.values(technicians)) {
+    await pg.query("insert into auth.users (id, email) values ($1, $2)", [
+      t.id,
+      `${t.name}@example.test`,
+    ]);
+    await pg.query(
+      "insert into profiles (id, tenant_id, full_name, email, role, deleted_at) values ($1, $2, $3, $4, 'technician', $5)",
+      [
+        t.id,
+        t.tenant,
+        t.name,
+        `${t.name}@example.test`,
+        t === technicians.retired ? "2026-12-01T00:00:00Z" : null,
+      ],
+    );
+  }
+  for (const t of Object.values(templates)) {
+    await pg.query(
+      "insert into checklist_template (id, tenant_id, name, work_order_type, package_id, items) values ($1, $2, $3, $4, $5, $6)",
+      [t.id, t.tenant, t.name, t.type, t.packageId, JSON.stringify(t.items)],
+    );
+  }
+  for (const c of Object.values(contracts)) {
+    await pg.query(
+      "insert into contract (id, tenant_id, customer_id, property_id, package_id, start_date, end_date, status) values ($1, $2, $3, $4, $5, $6, $7, $8)",
+      [c.id, c.tenant, c.customer, c.property, c.pkg, c.start, c.end, c.status],
+    );
+  }
+  for (const w of Object.values(workOrders)) {
+    await pg.query(
+      "insert into work_order (id, tenant_id, property_id, type, technician_id, window_from, window_to) values ($1, $2, $3, $4, $5, $6, $7)",
+      [w.id, w.tenant, w.property, w.type, w.technician, w.from, w.to],
+    );
+  }
+}
