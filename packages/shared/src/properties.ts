@@ -55,6 +55,10 @@ export const inspectionStatuses = ["draft", "completed"] as const;
 export type InspectionStatus = (typeof inspectionStatuses)[number];
 
 /** Photos: the browser uploads a JPEG of at most 1600 px (FA-22); the bucket allows 10 MB. */
+/** Private Supabase Storage bucket for inspection photos (created by `pnpm storage:setup`). */
+export const photoBucket = "property-photos";
+/** What the bucket accepts (the database check allows the same); the portal always uploads JPEG. */
+export const photoBucketContentTypes = ["image/jpeg", "image/png", "image/webp"] as const;
 export const photoContentTypes = ["image/jpeg"] as const;
 export const photoMaxBytes = 10 * 1024 * 1024;
 export const photoMaxEdge = 1600;
