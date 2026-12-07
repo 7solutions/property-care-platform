@@ -6,3 +6,4 @@ export * from "./permissions";
 export * from "./properties";
 export * from "./roles";
 export * from "./time";
+export * from "./work-orders";

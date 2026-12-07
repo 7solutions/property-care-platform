@@ -34,11 +34,14 @@ import { customer, profiles, tenant } from "./tenancy";
 // Properties, access details, rooms, equipment and the initial inspection (docs/fsd.md §5 C,
 // §8). Office staff (aal2) read and write; owners and members read their own properties
 // (app.is_property_member, migration 0008) and the initial inspection once it is completed.
-// Access details are for office staff only (§12). Technicians come with work orders.
+// Access details are for office staff only (§12). Technicians read the property, rooms and
+// equipment of their assigned work orders, and access details while such an order is open,
+// once technician access is switched on (migration 0013, decided 2026-12-07).
 
 const inTenant = sql`tenant_id = ${currentTenant}`;
 const memberOfProperty = sql`(deleted_at is null and app.is_property_member(property_id))`;
 const completedForMember = sql`app.is_completed_inspection_member(inspection_id)`;
+const assignedToTechnician = sql`(deleted_at is null and app.is_assigned_property(property_id))`;
 
 export const officeWrites = (table: string) => [
   pgPolicy(`${table}_insert`, {
@@ -143,7 +146,7 @@ export const property = pgTable(
     pgPolicy("property_select", {
       for: "select",
       to: authenticatedRole,
-      using: sql`${inTenant} and (${isOffice} or (deleted_at is null and app.is_customer_member(customer_id)))`,
+      using: sql`${inTenant} and (${isOffice} or (deleted_at is null and (app.is_customer_member(customer_id) or app.is_assigned_property(id))))`,
     }),
     ...officeWrites("property"),
   ],
@@ -174,7 +177,7 @@ export const propertyAccess = pgTable(
     pgPolicy("property_access_select", {
       for: "select",
       to: authenticatedRole,
-      using: sql`${inTenant} and ${isOffice}`,
+      using: sql`${inTenant} and (${isOffice} or (deleted_at is null and app.is_open_assignment_property(property_id)))`,
     }),
     ...officeWrites("property_access"),
   ],
@@ -199,7 +202,7 @@ export const room = pgTable(
     pgPolicy("room_select", {
       for: "select",
       to: authenticatedRole,
-      using: sql`${inTenant} and (${isOffice} or ${memberOfProperty})`,
+      using: sql`${inTenant} and (${isOffice} or ${memberOfProperty} or ${assignedToTechnician})`,
     }),
     ...officeWrites("room"),
   ],
@@ -229,7 +232,7 @@ export const asset = pgTable(
     pgPolicy("asset_select", {
       for: "select",
       to: authenticatedRole,
-      using: sql`${inTenant} and (${isOffice} or ${memberOfProperty})`,
+      using: sql`${inTenant} and (${isOffice} or ${memberOfProperty} or ${assignedToTechnician})`,
     }),
     ...officeWrites("asset"),
   ],

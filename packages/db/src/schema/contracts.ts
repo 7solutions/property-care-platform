@@ -114,6 +114,8 @@ export const contract = pgTable(
       foreignColumns: [servicePackage.id, servicePackage.tenantId],
     }),
     foreignKey({ columns: [t.activatedBy], foreignColumns: [profiles.id] }),
+    // Lets a work order require that its contract belongs to its property.
+    unique("contract_id_property_unique").on(t.id, t.propertyId),
     index("contract_property_idx").on(t.propertyId),
     index("contract_customer_idx").on(t.customerId),
     uniqueIndex("contract_one_draft_per_property")

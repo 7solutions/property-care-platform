@@ -4,3 +4,4 @@ export * from "./contracts";
 export * from "./enums";
 export * from "./properties";
 export * from "./tenancy";
+export * from "./work-orders";
