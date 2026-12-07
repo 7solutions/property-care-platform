@@ -63,10 +63,10 @@ export type ContractListRow = Pick<
 >;
 
 const contractColumns =
-  "id, customer_id, property_id, package_id, status, package_name, visits_per_month, included_services, price_cents, currency, start_date, end_date, notice_period_days, limit_without_approval_cents, emergency_limit_cents, response_deadline_hours, scope_of_authority, notes, activated_at, updated_at, property:property(id, name, street, city), customer:customer(id, name), activated_by_profile:profiles(full_name)";
+  "id, customer_id, property_id, package_id, status, package_name, visits_per_month, included_services, price_cents, currency, start_date, end_date, notice_period_days, limit_without_approval_cents, emergency_limit_cents, response_deadline_hours, scope_of_authority, notes, activated_at, updated_at, property:property!contract_property_customer_fk(id, name, street, city), customer:customer(id, name), activated_by_profile:profiles(full_name)";
 
 const listColumns =
-  "id, status, package_name, price_cents, currency, start_date, end_date, property:property(id, name, street, city), customer:customer(id, name)";
+  "id, status, package_name, price_cents, currency, start_date, end_date, property:property!contract_property_customer_fk(id, name, street, city), customer:customer(id, name)";
 
 function withEffectiveStatus<T extends { status: ContractStatus; end_date: string | null }>(
   row: T,
