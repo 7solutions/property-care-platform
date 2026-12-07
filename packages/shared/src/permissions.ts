@@ -11,6 +11,12 @@ export const actions = [
   "customer.delete",
   "customer.manageMembers",
   "property.create",
+  "property.update",
+  "property.delete",
+  "property.viewAccess",
+  "inspection.edit",
+  "inspection.complete",
+  "inspection.addendum",
   "contract.changePackage",
   "visit.plan",
   "visit.perform",
@@ -48,6 +54,16 @@ const rules: Record<Action, Rule> = {
   // AP-12: family members and their approval right; owners invite members later (MA-82).
   "customer.manageMembers": office,
   "property.create": office,
+  // AP-20 to AP-22; deletion (soft) is the administrator's (§3).
+  "property.update": office,
+  "property.delete": ["admin"],
+  // §12: access codes visible only to roles that need them; technicians come with work orders.
+  "property.viewAccess": office,
+  // AP-21: the office records the initial inspection until the field app exists.
+  "inspection.edit": office,
+  "inspection.complete": office,
+  // A completed inspection stays locked; corrections go into an admin addendum below it.
+  "inspection.addendum": ["admin"],
   "contract.changePackage": ["admin"],
   "visit.plan": office,
   "visit.perform": ["technician"],

@@ -104,3 +104,56 @@ export async function seed(pg: PGlite) {
     );
   }
 }
+
+export const properties = {
+  p1: { id: id(51), tenant: tenantA, customer: customers.c1.id, name: "Kuća Jovanović" },
+  p2: { id: id(52), tenant: tenantA, customer: customers.c2.id, name: "Stan Babić" },
+  pB: { id: id(53), tenant: tenantB, customer: customers.cB.id, name: "House B" },
+} as const;
+
+export const rooms = {
+  r1Kitchen: { id: id(61), tenant: tenantA, property: properties.p1.id, name: "Kuhinja", sort: 1 },
+  r1Boiler: { id: id(62), tenant: tenantA, property: properties.p1.id, name: "Kotlovnica", sort: 2 },
+  r2Living: { id: id(63), tenant: tenantA, property: properties.p2.id, name: "Dnevna soba", sort: 1 },
+  rBHall: { id: id(64), tenant: tenantB, property: properties.pB.id, name: "Hall", sort: 1 },
+} as const;
+
+export const assets = {
+  a1Boiler: { id: id(71), tenant: tenantA, property: properties.p1.id, type: "boiler" },
+  aBHeatPump: { id: id(72), tenant: tenantB, property: properties.pB.id, type: "heat_pump" },
+} as const;
+
+export const accessRows = {
+  p1Access: { id: id(81), tenant: tenantA, property: properties.p1.id, doorCode: "4711" },
+  pBAccess: { id: id(82), tenant: tenantB, property: properties.pB.id, doorCode: "1234" },
+} as const;
+
+/** Properties with rooms, equipment and access details (on top of seed). */
+export async function seedProperties(pg: PGlite) {
+  for (const p of Object.values(properties)) {
+    await pg.query(
+      "insert into property (id, tenant_id, customer_id, name, street, city) values ($1, $2, $3, $4, 'Street 1', 'Gradiška')",
+      [p.id, p.tenant, p.customer, p.name],
+    );
+  }
+  for (const r of Object.values(rooms)) {
+    await pg.query(
+      "insert into room (id, tenant_id, property_id, name, sort_order) values ($1, $2, $3, $4, $5)",
+      [r.id, r.tenant, r.property, r.name, r.sort],
+    );
+  }
+  for (const a of Object.values(assets)) {
+    await pg.query("insert into asset (id, tenant_id, property_id, type) values ($1, $2, $3, $4)", [
+      a.id,
+      a.tenant,
+      a.property,
+      a.type,
+    ]);
+  }
+  for (const a of Object.values(accessRows)) {
+    await pg.query(
+      "insert into property_access (id, tenant_id, property_id, door_code) values ($1, $2, $3, $4)",
+      [a.id, a.tenant, a.property, a.doorCode],
+    );
+  }
+}

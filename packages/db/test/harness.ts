@@ -77,3 +77,22 @@ export function asOwner<T>(pg: PGlite, fn: (tx: Transaction) => Promise<T>) {
 export async function rows<T>(tx: Transaction | PGlite, sql: string, params: unknown[] = []) {
   return (await tx.query<T>(sql, params)).rows;
 }
+
+/**
+ * Inside an asOwner transaction: act as a logged-in user from here on ("reset role" goes back
+ * to the migration owner). Lets a test prepare data as the owner, then check a user's view.
+ */
+export async function become(tx: Transaction, claims: Claims) {
+  await tx.exec("reset role");
+  await tx.query("select set_config('request.jwt.claims', $1, true)", [
+    JSON.stringify({ role: "authenticated", ...claims }),
+  ]);
+  await tx.exec("set local role authenticated");
+}
+
+/** Inside an asOwner transaction: act as the service role from here on. */
+export async function becomeService(tx: Transaction) {
+  await tx.exec("reset role");
+  await tx.query("select set_config('request.jwt.claims', '', true)");
+  await tx.exec("set local role service_role");
+}

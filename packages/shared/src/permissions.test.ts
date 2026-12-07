@@ -66,6 +66,16 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
     allowed: ["admin", "dispatcher"],
   },
   { row: "Delete a customer", actions: ["customer.delete"], allowed: ["admin"] },
+  // AP-20 to AP-22: properties, rooms, equipment, access details and the initial inspection are
+  // kept by the office until the field app exists; §12: access codes only for roles that need them.
+  {
+    row: "Edit a property, its access details, rooms, equipment and initial inspection",
+    actions: ["property.update", "property.viewAccess", "inspection.edit", "inspection.complete"],
+    allowed: ["admin", "dispatcher"],
+  },
+  { row: "Delete a property", actions: ["property.delete"], allowed: ["admin"] },
+  // A completed inspection stays locked; an admin may add an addendum below it.
+  { row: "Add an addendum to a completed inspection", actions: ["inspection.addendum"], allowed: ["admin"] },
 ];
 
 describe("permission matrix (docs/fsd.md, section 3)", () => {
