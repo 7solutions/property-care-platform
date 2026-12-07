@@ -67,7 +67,10 @@
     "properties": "Nekretnine",
     "contracts": "Ugovori",
     "packages": "Paketi",
-    "priceList": "Cjenovnik"
+    "priceList": "Cjenovnik",
+    "schedule": "Raspored",
+    "workOrders": "Radni nalozi",
+    "checklists": "Checkliste"
   },
   "users": {
     "title": "Korisnici",
@@ -123,7 +126,22 @@
     "total": "Ukupno: {count}",
     "pagination": "Stranice",
     "optional": "neobavezno",
-    "breadcrumb": "Putanja"
+    "breadcrumb": "Putanja",
+    "months": [
+      "januar",
+      "februar",
+      "mart",
+      "april",
+      "maj",
+      "juni",
+      "juli",
+      "august",
+      "septembar",
+      "oktobar",
+      "novembar",
+      "decembar"
+    ],
+    "weekdaysShort": ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"]
   },
   "form": {
     "checkFields": "Provjerite označena polja.",
@@ -744,6 +762,244 @@
       "unavailable": "Spremanje trenutno nije moguće. Pokušajte ponovo.",
       "nameTaken": "Usluga s tim nazivom već postoji.",
       "areaTaken": "Područje s tim nazivom već postoji."
+    }
+  },
+  "workOrders": {
+    "title": "Radni nalozi",
+    "subtitle": "Obilasci, intervencije i ostali poslovi na terenu.",
+    "new": "Novi nalog",
+    "empty": "Još nema radnih naloga.",
+    "noResults": "Nema naloga za ovu pretragu.",
+    "search": {
+      "label": "Pretraga naloga",
+      "placeholder": "Nekretnina, adresa ili klijent",
+      "submit": "Traži",
+      "clear": "Poništi"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "Svi statusi",
+      "type": "Vrsta",
+      "allTypes": "Sve vrste",
+      "technician": "Tehničar",
+      "allTechnicians": "Svi tehničari"
+    },
+    "columns": {
+      "property": "Nekretnina",
+      "type": "Vrsta",
+      "window": "Termin",
+      "technician": "Tehničar",
+      "status": "Status"
+    },
+    "type": {
+      "visit": "Obilazak",
+      "intervention": "Intervencija",
+      "arrival_preparation": "Priprema za dolazak",
+      "final_cleaning": "Završno čišćenje",
+      "seasonal": "Sezonski posao",
+      "sensor_installation": "Ugradnja senzora",
+      "initial_inspection": "Prvi pregled"
+    },
+    "status": {
+      "draft": "Nacrt",
+      "awaiting_approval": "Čeka odobrenje",
+      "scheduled": "Zakazan",
+      "in_progress": "U toku",
+      "completed": "Završen",
+      "reviewed": "Pregledan",
+      "invoiced": "Fakturisan",
+      "cancelled": "Otkazan",
+      "rejected": "Odbijen"
+    },
+    "priority": {
+      "low": "Nizak",
+      "normal": "Normalan",
+      "high": "Visok",
+      "urgent": "Hitno"
+    },
+    "origin": {
+      "package": "Paket",
+      "alarm": "Alarm",
+      "owner": "Vlasnik",
+      "finding": "Nalaz",
+      "arrival": "Dolazak",
+      "office": "Kancelarija"
+    },
+    "fields": {
+      "property": "Nekretnina",
+      "type": "Vrsta",
+      "priority": "Prioritet",
+      "description": "Opis",
+      "date": "Datum",
+      "timeFrom": "Od",
+      "timeTo": "Do",
+      "timeHint": "Bez vremena: 08:00–10:00.",
+      "technician": "Tehničar",
+      "checklistTemplate": "Checklista",
+      "checklistHint": "Bez izbora: standardna checklista za tu vrstu, ako postoji.",
+      "origin": "Porijeklo",
+      "contract": "Ugovor",
+      "visit": "Posjeta",
+      "window": "Termin",
+      "cancelReason": "Razlog otkazivanja",
+      "checklist": "Checklista naloga"
+    },
+    "chooseProperty": "Izaberite nekretninu",
+    "noTechnician": "Bez tehničara",
+    "noTemplate": "Standardna",
+    "notPlanned": "Nije zakazan",
+    "visitLabel": "{package}, posjeta {number} · {month}",
+    "form": {
+      "newTitle": "Novi radni nalog",
+      "editTitle": "Uredi nalog",
+      "create": "Kreiraj nalog",
+      "update": "Sačuvaj promjene"
+    },
+    "detail": {
+      "draftNote": "Nalog je nacrt dok nema i termin i tehničara.",
+      "lockedNote": "Nalog je na terenu ili kasnije u toku i više se ne mijenja u portalu.",
+      "cancelledNote": "Otkazan: {reason}",
+      "checklistEmpty": "Nalog nema checklistu.",
+      "photo": "foto",
+      "perRoom": "po prostoriji",
+      "created": "Kreiran {date}"
+    },
+    "assign": {
+      "button": "Rasporedi",
+      "title": "Rasporedi nalog",
+      "submit": "Sačuvaj raspored",
+      "submitting": "Čuvanje…",
+      "hint": "Termin i tehničar zajedno zakazuju nalog."
+    },
+    "cancel": {
+      "button": "Otkaži nalog",
+      "question": "Nalog se otkazuje i nestaje iz rasporeda. Razlog se čuva.",
+      "confirm": "Otkaži nalog",
+      "confirming": "Otkazivanje…"
+    },
+    "restore": {
+      "button": "Vrati nalog",
+      "question": "Nalog se vraća kao nacrt (ili zakazan, ako ima termin i tehničara).",
+      "confirm": "Vrati nalog",
+      "confirming": "Vraćanje…"
+    },
+    "card": {
+      "title": "Radni nalozi",
+      "create": "Novi nalog",
+      "none": "Nema otvorenih naloga.",
+      "all": "Svi nalozi ove nekretnine"
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Nalog nije pronađen.",
+      "conflict": "Nalog je u međuvremenu promijenjen. Otvorite ga ponovo.",
+      "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo.",
+      "locked": "Ovaj nalog se više ne mijenja u portalu.",
+      "technician": "Izaberite aktivnog tehničara.",
+      "template": "Checklista nije dostupna za ovu vrstu naloga.",
+      "statusNotAllowed": "Ova promjena statusa nije dozvoljena.",
+      "cancelledOnly": "Otkazani nalog se može samo vratiti."
+    }
+  },
+  "schedule": {
+    "title": "Raspored",
+    "week": "Sedmica {range}",
+    "weekSame": "{from}.–{to}. {month} {year}",
+    "weekSplit": "{from}. {fromMonth} – {to}. {toMonth} {year}",
+    "orders": {
+      "one": "{count} nalog",
+      "few": "{count} naloga",
+      "many": "{count} naloga"
+    },
+    "unassignedCount": {
+      "one": "{count} neraspoređen",
+      "few": "{count} neraspoređena",
+      "many": "{count} neraspoređenih"
+    },
+    "previousWeek": "Prethodna sedmica",
+    "nextWeek": "Sljedeća sedmica",
+    "views": {
+      "label": "Prikaz",
+      "day": "Dan",
+      "week": "Sedmica",
+      "map": "Mapa",
+      "soon": "Uskoro"
+    },
+    "generate": {
+      "button": "Generiši posjete za {month}",
+      "generating": "Generisanje…",
+      "done": {
+        "one": "Kreirana {count} posjeta.",
+        "few": "Kreirane {count} posjete.",
+        "many": "Kreirano {count} posjeta."
+      },
+      "none": "Sve posjete za {month} već postoje."
+    },
+    "technician": "Tehničar",
+    "dayLabel": "{day} {date}.",
+    "today": "danas",
+    "ordersShort": {
+      "one": "{count} nalog",
+      "few": "{count} naloga",
+      "many": "{count} naloga"
+    },
+    "noTechnicians": "Nema aktivnih tehničara. Dodajte ih u Korisnici.",
+    "unassigned": "Neraspoređeno ({count})",
+    "unassignedHint": "Prevucite nalog na tehničara i dan.",
+    "unassignedEmpty": "Svi nalozi su raspoređeni.",
+    "cardTime": "{time} · {type}",
+    "visitSubline": "{package} · posjeta {number}",
+    "moving": "Premještanje…",
+    "moveFailed": "Nalog nije premješten: {error}",
+    "assignTitle": "Rasporedi bez prevlačenja",
+    "assignHint": "Izaberite nalog, tehničara, dan i vrijeme.",
+    "order": "Nalog",
+    "chooseOrder": "Izaberite nalog"
+  },
+  "checklists": {
+    "title": "Checkliste",
+    "subtitle": "Šabloni stavki za obilaske i druge naloge, po paketu.",
+    "readOnly": "Samo administrator ih mijenja.",
+    "new": "Nova checklista",
+    "empty": "Još nema checklisti.",
+    "columns": {
+      "name": "Naziv",
+      "type": "Vrsta naloga",
+      "package": "Paket",
+      "items": "Stavke",
+      "status": "Status"
+    },
+    "allPackages": "Svi paketi (standardna)",
+    "status": {
+      "active": "Aktivna",
+      "inactive": "Neaktivna"
+    },
+    "fields": {
+      "name": "Naziv",
+      "workOrderType": "Vrsta naloga",
+      "package": "Paket",
+      "packageHint": "Bez paketa: standardna checklista za tu vrstu.",
+      "active": "Aktivna",
+      "items": "Stavke",
+      "itemText": "Stavka {number}",
+      "photoRequired": "Foto obavezan",
+      "perRoom": "Po prostoriji"
+    },
+    "addItem": "Dodaj stavku",
+    "removeItem": "Ukloni stavku",
+    "copyNote": "Nalozi kopiraju stavke kad se kreiraju; izmjene ne mijenjaju postojeće naloge.",
+    "form": {
+      "newTitle": "Nova checklista",
+      "editTitle": "Uredi checklistu",
+      "create": "Kreiraj checklistu",
+      "update": "Sačuvaj promjene"
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Checklista nije pronađena.",
+      "conflict": "Checklista je u međuvremenu promijenjena. Otvorite je ponovo.",
+      "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo.",
+      "duplicate": "Već postoji aktivna checklista za ovu vrstu i paket."
     }
   }
 }

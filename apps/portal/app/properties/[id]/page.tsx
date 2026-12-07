@@ -11,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { canAct } from "@/lib/auth/access";
 import { requirePortalPage } from "@/lib/auth/session";
 import { listContractsOf } from "@/lib/contracts/data";
+import { listOpenWorkOrdersOf } from "@/lib/work-orders/data";
 import { formatDate } from "@/lib/format";
 import { format, getMessages } from "@/lib/i18n";
 import {
@@ -23,6 +24,7 @@ import {
 import { formatNumber, propertyStatusTone } from "@/lib/properties/display";
 import { mapLink } from "@/lib/properties/query";
 import { PropertyContractCard } from "../../contracts/contract-card";
+import { PropertyWorkOrderCard } from "../../work-orders/work-order-card";
 import { AccessDetails } from "./access";
 import { Assets } from "./assets";
 import { DeletePropertyControl } from "./delete-control";
@@ -45,12 +47,14 @@ export default async function PropertyPage(props: PageProps<"/properties/[id]">)
   const deleted = property.deleted_at !== null;
   const canViewAccess = canAct(session, "property.viewAccess");
   const canViewContracts = canAct(session, "contract.view");
-  const [accessRow, rooms, assets, inspection, contracts] = await Promise.all([
+  const canViewWorkOrders = canAct(session, "workOrder.view");
+  const [accessRow, rooms, assets, inspection, contracts, workOrders] = await Promise.all([
     canViewAccess ? getAccess(property.id) : Promise.resolve(null),
     listRooms(property.id),
     listAssets(property.id),
     getInitialInspection(property.id),
     canViewContracts ? listContractsOf("property_id", property.id) : Promise.resolve([]),
+    canViewWorkOrders ? listOpenWorkOrdersOf(property.id) : Promise.resolve([]),
   ]);
   const canEdit = !deleted && canAct(session, "property.update");
   const map = mapLink(property.latitude, property.longitude);
@@ -105,6 +109,13 @@ export default async function PropertyPage(props: PageProps<"/properties/[id]">)
                 propertyId={property.id}
                 contracts={contracts}
                 canCreate={!deleted && canAct(session, "contract.draft")}
+              />
+            ) : null}
+            {canViewWorkOrders ? (
+              <PropertyWorkOrderCard
+                propertyId={property.id}
+                orders={workOrders}
+                canCreate={!deleted && canAct(session, "workOrder.manage")}
               />
             ) : null}
             <Card title={p.inspection.title} description={p.inspection.subtitle}>

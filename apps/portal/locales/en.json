@@ -67,7 +67,10 @@
     "properties": "Properties",
     "contracts": "Contracts",
     "packages": "Packages",
-    "priceList": "Price list"
+    "priceList": "Price list",
+    "schedule": "Schedule",
+    "workOrders": "Work orders",
+    "checklists": "Checklists"
   },
   "users": {
     "title": "Users",
@@ -123,7 +126,22 @@
     "total": "Total: {count}",
     "pagination": "Pages",
     "optional": "optional",
-    "breadcrumb": "Breadcrumb"
+    "breadcrumb": "Breadcrumb",
+    "months": [
+      "January",
+      "February",
+      "March",
+      "April",
+      "May",
+      "June",
+      "July",
+      "August",
+      "September",
+      "October",
+      "November",
+      "December"
+    ],
+    "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
   },
   "form": {
     "checkFields": "Please check the marked fields.",
@@ -744,6 +762,244 @@
       "unavailable": "Saving is not possible right now. Please try again.",
       "nameTaken": "A service with this name already exists.",
       "areaTaken": "An area with this name already exists."
+    }
+  },
+  "workOrders": {
+    "title": "Work orders",
+    "subtitle": "Visits, interventions and other field work.",
+    "new": "New work order",
+    "empty": "No work orders yet.",
+    "noResults": "No work orders match this search.",
+    "search": {
+      "label": "Search work orders",
+      "placeholder": "Property, address or customer",
+      "submit": "Search",
+      "clear": "Clear"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "type": "Type",
+      "allTypes": "All types",
+      "technician": "Technician",
+      "allTechnicians": "All technicians"
+    },
+    "columns": {
+      "property": "Property",
+      "type": "Type",
+      "window": "Time",
+      "technician": "Technician",
+      "status": "Status"
+    },
+    "type": {
+      "visit": "Visit",
+      "intervention": "Intervention",
+      "arrival_preparation": "Arrival preparation",
+      "final_cleaning": "Final cleaning",
+      "seasonal": "Seasonal work",
+      "sensor_installation": "Sensor installation",
+      "initial_inspection": "Initial inspection"
+    },
+    "status": {
+      "draft": "Draft",
+      "awaiting_approval": "Awaiting approval",
+      "scheduled": "Scheduled",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "reviewed": "Reviewed",
+      "invoiced": "Invoiced",
+      "cancelled": "Cancelled",
+      "rejected": "Rejected"
+    },
+    "priority": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "origin": {
+      "package": "Package",
+      "alarm": "Alarm",
+      "owner": "Owner",
+      "finding": "Finding",
+      "arrival": "Arrival",
+      "office": "Office"
+    },
+    "fields": {
+      "property": "Property",
+      "type": "Type",
+      "priority": "Priority",
+      "description": "Description",
+      "date": "Date",
+      "timeFrom": "From",
+      "timeTo": "To",
+      "timeHint": "Without a time: 08:00–10:00.",
+      "technician": "Technician",
+      "checklistTemplate": "Checklist",
+      "checklistHint": "None chosen: the default checklist of this type, if there is one.",
+      "origin": "Origin",
+      "contract": "Contract",
+      "visit": "Visit",
+      "window": "Time",
+      "cancelReason": "Cancellation reason",
+      "checklist": "Work order checklist"
+    },
+    "chooseProperty": "Choose a property",
+    "noTechnician": "No technician",
+    "noTemplate": "Default",
+    "notPlanned": "Not scheduled",
+    "visitLabel": "{package}, visit {number} · {month}",
+    "form": {
+      "newTitle": "New work order",
+      "editTitle": "Edit work order",
+      "create": "Create work order",
+      "update": "Save changes"
+    },
+    "detail": {
+      "draftNote": "The work order stays a draft until it has both a time and a technician.",
+      "lockedNote": "The work order is in the field or later and is no longer changed in the portal.",
+      "cancelledNote": "Cancelled: {reason}",
+      "checklistEmpty": "The work order has no checklist.",
+      "photo": "photo",
+      "perRoom": "per room",
+      "created": "Created {date}"
+    },
+    "assign": {
+      "button": "Assign",
+      "title": "Assign work order",
+      "submit": "Save",
+      "submitting": "Saving…",
+      "hint": "A time and a technician together schedule the work order."
+    },
+    "cancel": {
+      "button": "Cancel work order",
+      "question": "The work order is cancelled and leaves the schedule. The reason is kept.",
+      "confirm": "Cancel work order",
+      "confirming": "Cancelling…"
+    },
+    "restore": {
+      "button": "Restore work order",
+      "question": "The work order becomes a draft again (or scheduled, if it has a time and a technician).",
+      "confirm": "Restore",
+      "confirming": "Restoring…"
+    },
+    "card": {
+      "title": "Work orders",
+      "create": "New work order",
+      "none": "No open work orders.",
+      "all": "All work orders of this property"
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "Work order not found.",
+      "conflict": "The work order was changed in the meantime. Open it again.",
+      "unavailable": "This is not possible right now. Try again.",
+      "locked": "This work order is no longer changed in the portal.",
+      "technician": "Choose an active technician.",
+      "template": "The checklist is not available for this type of work order.",
+      "statusNotAllowed": "This status change is not allowed.",
+      "cancelledOnly": "A cancelled work order can only be restored."
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "week": "Week {range}",
+    "weekSame": "{from}–{to} {month} {year}",
+    "weekSplit": "{from} {fromMonth} – {to} {toMonth} {year}",
+    "orders": {
+      "one": "{count} work order",
+      "few": "{count} work orders",
+      "many": "{count} work orders"
+    },
+    "unassignedCount": {
+      "one": "{count} unassigned",
+      "few": "{count} unassigned",
+      "many": "{count} unassigned"
+    },
+    "previousWeek": "Previous week",
+    "nextWeek": "Next week",
+    "views": {
+      "label": "View",
+      "day": "Day",
+      "week": "Week",
+      "map": "Map",
+      "soon": "Coming soon"
+    },
+    "generate": {
+      "button": "Generate visits for {month}",
+      "generating": "Generating…",
+      "done": {
+        "one": "{count} visit created.",
+        "few": "{count} visits created.",
+        "many": "{count} visits created."
+      },
+      "none": "All visits for {month} exist already."
+    },
+    "technician": "Technician",
+    "dayLabel": "{day} {date}",
+    "today": "today",
+    "ordersShort": {
+      "one": "{count} order",
+      "few": "{count} orders",
+      "many": "{count} orders"
+    },
+    "noTechnicians": "No active technicians. Add them under Users.",
+    "unassigned": "Unassigned ({count})",
+    "unassignedHint": "Drag a work order onto a technician and day.",
+    "unassignedEmpty": "All work orders are assigned.",
+    "cardTime": "{time} · {type}",
+    "visitSubline": "{package} · visit {number}",
+    "moving": "Moving…",
+    "moveFailed": "Work order not moved: {error}",
+    "assignTitle": "Assign without dragging",
+    "assignHint": "Choose a work order, technician, day and time.",
+    "order": "Work order",
+    "chooseOrder": "Choose a work order"
+  },
+  "checklists": {
+    "title": "Checklists",
+    "subtitle": "Item templates for visits and other work orders, per package.",
+    "readOnly": "Only admins change them.",
+    "new": "New checklist",
+    "empty": "No checklists yet.",
+    "columns": {
+      "name": "Name",
+      "type": "Work order type",
+      "package": "Package",
+      "items": "Items",
+      "status": "Status"
+    },
+    "allPackages": "All packages (default)",
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "fields": {
+      "name": "Name",
+      "workOrderType": "Work order type",
+      "package": "Package",
+      "packageHint": "Without a package: the default checklist of this type.",
+      "active": "Active",
+      "items": "Items",
+      "itemText": "Item {number}",
+      "photoRequired": "Photo required",
+      "perRoom": "Per room"
+    },
+    "addItem": "Add item",
+    "removeItem": "Remove item",
+    "copyNote": "Work orders copy the items when they are created; changes do not reach existing work orders.",
+    "form": {
+      "newTitle": "New checklist",
+      "editTitle": "Edit checklist",
+      "create": "Create checklist",
+      "update": "Save changes"
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "Checklist not found.",
+      "conflict": "The checklist was changed in the meantime. Open it again.",
+      "unavailable": "This is not possible right now. Try again.",
+      "duplicate": "There is already an active checklist for this type and package."
     }
   }
 }
