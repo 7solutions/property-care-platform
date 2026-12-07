@@ -78,7 +78,10 @@ describe("portalAccess", () => {
   it("asks admin and dispatcher for the second factor at aal1", () => {
     expect(portalAccess(session("admin", "aal1"))).toBe("secondFactor");
     expect(portalAccess(session("dispatcher", "aal1"))).toBe("secondFactor");
-    expect(portalAccess(session("admin", undefined))).toBe("secondFactor");
+    // A token without aal (e.g. issued before two-factor login existed).
+    expect(portalAccess(parseClaims({ sub, tenant_id: tenant, staff_role: "admin" }))).toBe(
+      "secondFactor",
+    );
   });
 
   it("denies technicians, owners and members at any level (they use the mobile app)", () => {
