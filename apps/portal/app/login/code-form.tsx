@@ -41,7 +41,6 @@ export function CodeForm({
           maxLength={7}
           aria-invalid={state.error ? true : undefined}
           aria-describedby={state.error ? "code-error" : undefined}
-          className="tracking-widest"
         />
       </div>
       {state.error ? (
