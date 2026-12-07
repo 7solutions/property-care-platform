@@ -7,6 +7,7 @@ import { Label } from "./label";
  * control gets id, name, aria-invalid and aria-describedby from the field.
  */
 export function Field({
+  id: givenId,
   name,
   label,
   error,
@@ -14,6 +15,8 @@ export function Field({
   className,
   children,
 }: {
+  /** Needed when the same field name appears more than once on a page. */
+  id?: string;
   name: string;
   label: string;
   error?: string;
@@ -21,7 +24,7 @@ export function Field({
   className?: string;
   children: ReactElement<Record<string, unknown>>;
 }) {
-  const id = `field-${name}`;
+  const id = givenId ?? `field-${name}`;
   const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null]
     .filter(Boolean)
     .join(" ");

@@ -63,7 +63,8 @@
     "label": "Hauptnavigation",
     "dashboard": "Übersicht",
     "users": "Benutzer",
-    "customers": "Kunden"
+    "customers": "Kunden",
+    "properties": "Objekte"
   },
   "users": {
     "title": "Benutzer",
@@ -251,5 +252,260 @@
       }
     },
     "deletedPill": "Gelöscht"
+  },
+  "properties": {
+    "title": "Objekte",
+    "subtitle": "Häuser und Wohnungen in unserer Betreuung, mit Zugang, Räumen und Ausstattung.",
+    "new": "Neues Objekt",
+    "empty": "Noch keine Objekte.",
+    "noResults": "Kein Objekt entspricht der Suche.",
+    "search": {
+      "label": "Objekte suchen",
+      "placeholder": "Name, Adresse, Ort oder Gebiet",
+      "submit": "Suchen",
+      "clear": "Zurücksetzen"
+    },
+    "filter": {
+      "label": "Status",
+      "all": "Alle Status"
+    },
+    "columns": {
+      "name": "Name",
+      "address": "Adresse",
+      "customer": "Kunde",
+      "type": "Art",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Aktiv",
+      "inactive": "Inaktiv"
+    },
+    "deletedPill": "Gelöscht",
+    "type": {
+      "house": "Haus",
+      "apartment": "Wohnung",
+      "holiday_home": "Ferienhaus",
+      "other": "Sonstiges"
+    },
+    "feature": {
+      "garden": "Garten",
+      "pool": "Pool",
+      "boiler_room": "Heizraum",
+      "garage": "Garage",
+      "basement": "Keller",
+      "fireplace": "Kamin",
+      "solar_panels": "Solaranlage"
+    },
+    "fields": {
+      "customerId": "Kunde",
+      "name": "Name",
+      "street": "Straße und Hausnummer",
+      "postalCode": "Postleitzahl",
+      "city": "Ort",
+      "area": "Gebiet",
+      "gps": "GPS-Koordinaten",
+      "gpsHint": "Z. B. 45.1456, 17.2551 (aus der Karte kopiert)",
+      "type": "Art",
+      "livingAreaM2": "Wohnfläche (m²)",
+      "plotAreaM2": "Grundstücksfläche (m²)",
+      "features": "Merkmale",
+      "status": "Status",
+      "notes": "Notizen"
+    },
+    "chooseCustomer": "Kunden wählen",
+    "sections": {
+      "location": "Adresse und Lage",
+      "details": "Objekt",
+      "notes": "Notizen"
+    },
+    "detail": {
+      "since": "Erfasst am {date}",
+      "map": "Auf der Karte öffnen",
+      "noGps": "Keine GPS-Daten.",
+      "noFeatures": "Keine Merkmale angegeben.",
+      "noNotes": "Keine Notizen.",
+      "deleted": "Das Objekt wurde am {date} gelöscht.",
+      "areas": "Flächen",
+      "area": "{value} m²"
+    },
+    "form": {
+      "newTitle": "Neues Objekt",
+      "editTitle": "Objekt bearbeiten",
+      "create": "Objekt speichern",
+      "update": "Änderungen speichern"
+    },
+    "delete": {
+      "button": "Objekt löschen",
+      "question": "Objekt „{name}“ löschen? Die Eigentümer sehen es dann nicht mehr.",
+      "confirm": "Ja, löschen",
+      "confirming": "Wird gelöscht…"
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+      "notFound": "Das Objekt wurde nicht gefunden oder ist gelöscht.",
+      "conflict": "Jemand hat das Objekt inzwischen geändert. Öffnen Sie es erneut und geben Sie Ihre Änderungen ein.",
+      "unavailable": "Speichern ist gerade nicht möglich. Bitte versuchen Sie es erneut."
+    },
+    "customerCard": {
+      "title": "Objekte",
+      "empty": "Der Kunde hat noch keine Objekte.",
+      "add": "Objekt hinzufügen"
+    },
+    "access": {
+      "title": "Zugang",
+      "subtitle": "Nur für das Büro sichtbar. Das Änderungsprotokoll hält fest, welche Felder geändert wurden, nie die Codes selbst.",
+      "keyLocation": "Wo ist der Schlüssel",
+      "doorCode": "Türcode",
+      "alarmCode": "Alarmcode",
+      "neighbourName": "Nachbar",
+      "neighbourPhone": "Telefon des Nachbarn",
+      "notes": "Hinweise zum Zugang",
+      "empty": "Noch keine Zugangsdaten.",
+      "edit": "Zugang bearbeiten",
+      "add": "Zugang erfassen",
+      "save": "Zugang speichern",
+      "saved": "Zugang gespeichert.",
+      "show": "Codes anzeigen",
+      "hide": "Codes verbergen",
+      "hidden": "••••"
+    },
+    "rooms": {
+      "title": "Räume",
+      "subtitle": "In dieser Reihenfolge erscheinen die Räume in der Begehung.",
+      "empty": "Noch keine Räume.",
+      "add": "Raum hinzufügen",
+      "name": "Raumname",
+      "rename": "Umbenennen",
+      "save": "Speichern",
+      "remove": "Entfernen",
+      "removeQuestion": "Raum „{name}“ entfernen?",
+      "moveUp": "„{name}“ nach oben",
+      "moveDown": "„{name}“ nach unten"
+    },
+    "assets": {
+      "title": "Ausstattung",
+      "subtitle": "Kessel, Klimaanlagen, Öfen… mit Einbaujahr, Garantie und Wartung.",
+      "empty": "Noch keine Ausstattung.",
+      "add": "Ausstattung hinzufügen",
+      "edit": "Bearbeiten",
+      "save": "Speichern",
+      "remove": "Entfernen",
+      "removeQuestion": "„{name}“ entfernen?",
+      "type": "Art",
+      "makeModel": "Hersteller und Modell",
+      "installedYear": "Einbaujahr",
+      "warrantyUntil": "Garantie bis",
+      "lastServiceOn": "Letzte Wartung",
+      "notes": "Notizen",
+      "chooseType": "Art wählen",
+      "installed": "eingebaut {year}",
+      "warranty": "Garantie bis {date}",
+      "service": "letzte Wartung {date}",
+      "types": {
+        "boiler": "Heizkessel",
+        "air_conditioner": "Klimaanlage",
+        "furnace": "Ofen",
+        "heat_pump": "Wärmepumpe",
+        "water_heater": "Warmwasserspeicher",
+        "other": "Sonstiges"
+      }
+    },
+    "inspection": {
+      "title": "Erstbegehung",
+      "subtitle": "Zustand des Objekts bei Übernahme: Installationen, Zähler, Räume, Fotos und Risiken.",
+      "none": "Die Erstbegehung wurde noch nicht begonnen.",
+      "start": "Begehung beginnen",
+      "continue": "Begehung fortsetzen",
+      "view": "Begehung ansehen",
+      "status": {
+        "draft": "In Bearbeitung",
+        "completed": "Abgeschlossen"
+      },
+      "completed": "Abgeschlossen am {date} · {name}",
+      "inspectedOn": "Begehung am {date}",
+      "sections": {
+        "general": "Allgemein",
+        "installations": "Installationen",
+        "meters": "Zähler",
+        "rooms": "Räume",
+        "risks": "Risiken und Notizen",
+        "photos": "Fotos des Objekts"
+      },
+      "fields": {
+        "inspectedOn": "Datum der Begehung",
+        "state": "Zustand",
+        "note": "Notiz",
+        "meterNumber": "Zählernummer",
+        "reading": "Zählerstand",
+        "risks": "Festgestellte Risiken",
+        "notes": "Notizen",
+        "condition": "Zustand des Raums"
+      },
+      "installation": {
+        "electricity": "Strom",
+        "water": "Wasser",
+        "heating": "Heizung",
+        "gas": "Gas"
+      },
+      "meter": {
+        "electricity": "Strom (kWh)",
+        "water": "Wasser (m³)",
+        "gas": "Gas (m³)"
+      },
+      "state": {
+        "ok": "In Ordnung",
+        "attention": "Beachten",
+        "defect": "Defekt",
+        "none": "Keine Installation"
+      },
+      "condition": {
+        "good": "Gut",
+        "attention": "Beachten",
+        "defect": "Schaden"
+      },
+      "notRated": "Nicht bewertet",
+      "notEntered": "Nicht erfasst",
+      "save": "Speichern",
+      "saved": "Gespeichert.",
+      "saveRoom": "Raum speichern",
+      "noRooms": "Das Objekt hat keine Räume. Fügen Sie sie auf der Objektseite hinzu.",
+      "removedRoom": "{name} (entfernt)",
+      "photos": {
+        "add": "Fotos hinzufügen",
+        "uploading": "Hochladen {done} von {total}…",
+        "none": "Keine Fotos.",
+        "remove": "Foto entfernen",
+        "taken": "Aufgenommen {date}",
+        "failed": "„{name}“ wurde nicht hochgeladen.",
+        "notImage": "„{name}“ ist kein Bild.",
+        "alt": "Foto, {place}",
+        "expired": "Die Fotoansicht ist nach 10 Minuten abgelaufen. Laden Sie die Seite neu.",
+        "hint": "Fotos werden auf höchstens 1600 px verkleinert; das Aufnahmedatum bleibt erhalten."
+      },
+      "complete": {
+        "button": "Begehung abschließen",
+        "question": "Nach dem Abschluss kann die Begehung nicht mehr geändert werden, auch nicht ihre Fotos. Korrekturen sind nur als Nachtrag eines Administrators möglich.",
+        "confirm": "Ja, abschließen",
+        "confirming": "Wird abgeschlossen…"
+      },
+      "locked": "Die Begehung ist abgeschlossen und kann nicht mehr geändert werden.",
+      "addenda": {
+        "title": "Nachträge",
+        "subtitle": "Korrekturen eines Administrators. Die ursprüngliche Begehung bleibt unverändert.",
+        "empty": "Keine Nachträge.",
+        "text": "Text des Nachtrags",
+        "add": "Nachtrag hinzufügen",
+        "adding": "Wird gespeichert…",
+        "by": "{name} · {date}"
+      },
+      "errors": {
+        "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+        "notFound": "Begehung oder Raum nicht gefunden.",
+        "locked": "Die Begehung ist abgeschlossen und kann nicht mehr geändert werden.",
+        "missingDate": "Geben Sie das Datum der Begehung ein und speichern Sie, bevor Sie abschließen.",
+        "uploadFailed": "Hochladen fehlgeschlagen. Bitte versuchen Sie es erneut.",
+        "unavailable": "Speichern ist gerade nicht möglich. Bitte versuchen Sie es erneut."
+      }
+    }
   }
 }

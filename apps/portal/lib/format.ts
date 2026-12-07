@@ -28,3 +28,15 @@ export function formatDate(iso: string, locale: Locale = defaultLocale): string 
     timeZone: PROPERTY_TIME_ZONE,
   }).format(new Date(iso));
 }
+
+/** Date and time in the office's time zone, e.g. "8. decembar 2026. u 14:05". */
+export function formatDateTime(iso: string, locale: Locale = defaultLocale): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: PROPERTY_TIME_ZONE,
+  }).format(new Date(iso));
+}
