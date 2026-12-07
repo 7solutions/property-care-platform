@@ -1,10 +1,11 @@
 /**
- * Development seed: one tenant and one admin user.
+ * Development seed: one tenant, its admin user and optionally a second admin
+ * (SEED_SECOND_ADMIN_*, e.g. to test resetting another admin's two-factor login).
  *
  *   pnpm db:seed
  *
- * Reads the root .env.local. Creates the Supabase Auth user through the admin API,
- * then the tenant and the admin profile. Safe to run again. Never runs with APP_ENV=production.
+ * Reads the root .env.local. Creates the Supabase Auth users through the admin API,
+ * then the tenant and the admin profiles. Safe to run again. Never runs with APP_ENV=production.
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
@@ -22,6 +23,24 @@ function required(name: string): string {
   return value;
 }
 
+interface SeedAdmin {
+  email: string;
+  password: string;
+  fullName: string;
+}
+
+/** The second admin is optional: set all of its variables or none. */
+function secondAdmin(): SeedAdmin | null {
+  const names = [
+    "SEED_SECOND_ADMIN_EMAIL",
+    "SEED_SECOND_ADMIN_NAME",
+    "SEED_SECOND_ADMIN_PASSWORD",
+  ] as const;
+  if (names.every((name) => !process.env[name])) return null;
+  const [email, fullName, password] = names.map(required) as [string, string, string];
+  return { email, fullName, password };
+}
+
 async function findAuthUserId(supabase: SupabaseClient, email: string): Promise<string | null> {
   for (let page = 1; page <= 50; page++) {
     const { data, error } = await supabase.auth.admin.listUsers({ page, perPage: 200 });
@@ -33,12 +52,52 @@ async function findAuthUserId(supabase: SupabaseClient, email: string): Promise<
   return null;
 }
 
+async function ensureAdmin(
+  supabase: SupabaseClient,
+  db: ReturnType<typeof createDb>,
+  tenantId: string,
+  { email, password, fullName }: SeedAdmin,
+) {
+  let userId = await findAuthUserId(supabase, email);
+  if (!userId) {
+    const { data, error } = await supabase.auth.admin.createUser({
+      email,
+      password,
+      email_confirm: true,
+    });
+    if (error) throw error;
+    userId = data.user.id;
+    console.log(`created auth user ${email}`);
+  }
+
+  const inserted = await db
+    .insert(profiles)
+    .values({ id: userId, tenantId, fullName, email, role: "admin" })
+    .onConflictDoNothing({ target: profiles.id })
+    .returning({ id: profiles.id });
+  console.log(
+    inserted.length ? `created admin profile for ${email}` : `admin profile for ${email} exists`,
+  );
+}
+
 async function main() {
   if (process.env.APP_ENV === "production") {
     throw new Error("Refusing to seed with APP_ENV=production.");
   }
-  const email = required("SEED_ADMIN_EMAIL");
-  const password = required("SEED_ADMIN_PASSWORD");
+  const admins: SeedAdmin[] = [
+    {
+      email: required("SEED_ADMIN_EMAIL"),
+      password: required("SEED_ADMIN_PASSWORD"),
+      fullName: "Administrator",
+    },
+  ];
+  const second = secondAdmin();
+  if (second) {
+    if (second.email.toLowerCase() === admins[0]!.email.toLowerCase()) {
+      throw new Error("SEED_SECOND_ADMIN_EMAIL must differ from SEED_ADMIN_EMAIL.");
+    }
+    admins.push(second);
+  }
   const tenantName = process.env.SEED_TENANT_NAME || "Pazikuća (development)";
 
   const supabase = createClient(
@@ -60,26 +119,9 @@ async function main() {
     }
     const tenantId = existingTenant!.id;
 
-    let userId = await findAuthUserId(supabase, email);
-    if (!userId) {
-      const { data, error } = await supabase.auth.admin.createUser({
-        email,
-        password,
-        email_confirm: true,
-      });
-      if (error) throw error;
-      userId = data.user.id;
-      console.log(`created auth user ${email}`);
+    for (const admin of admins) {
+      await ensureAdmin(supabase, db, tenantId, admin);
     }
-
-    const inserted = await db
-      .insert(profiles)
-      .values({ id: userId, tenantId, fullName: "Administrator", email, role: "admin" })
-      .onConflictDoNothing({ target: profiles.id })
-      .returning({ id: profiles.id });
-    console.log(
-      inserted.length ? `created admin profile for ${email}` : `admin profile for ${email} exists`,
-    );
   } finally {
     await db.$client.end();
   }
