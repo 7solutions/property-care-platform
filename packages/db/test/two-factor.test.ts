@@ -140,7 +140,12 @@ describe("app.log_mfa_reset", () => {
   it("lets the service role record a reset by an admin, readable by the tenant's admins", async () => {
     const audit = await asService(pg, async (tx) => {
       await tx.query(log(people.dispatcherA.id, people.adminA.id));
+      // Read back as the tenant's admin (aal2), through RLS.
       await tx.exec("reset role");
+      await tx.query("select set_config('request.jwt.claims', $1, true)", [
+        JSON.stringify({ role: "authenticated", ...claimsFor("adminA", "aal2") }),
+      ]);
+      await tx.exec("set local role authenticated");
       return rows<{
         tenant_id: string;
         actor_id: string;
@@ -151,7 +156,7 @@ describe("app.log_mfa_reset", () => {
         new_values: unknown;
       }>(
         tx,
-        "select tenant_id, actor_id, object_type, object_id, action, old_values, new_values from audit_log where object_id = $1",
+        "select tenant_id, actor_id, object_type, object_id, action, old_values, new_values from audit_log where object_id = $1 and new_values ? 'mfa_reset'",
         [people.dispatcherA.id],
       );
     });
