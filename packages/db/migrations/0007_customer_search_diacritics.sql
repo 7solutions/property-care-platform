@@ -1,0 +1,2 @@
+ALTER TABLE "customer" drop column "search_text";--> statement-breakpoint
+ALTER TABLE "customer" ADD COLUMN "search_text" text GENERATED ALWAYS AS (translate(coalesce(name, '') || ' ' || coalesce(email, '') || ' ' || coalesce(phone, '') || ' ' || coalesce(whatsapp, ''), 'ČĆŠŽĐčćšžđ', 'CCSZDccszd')) STORED NOT NULL;

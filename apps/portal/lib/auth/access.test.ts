@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  canAct,
   canResetSecondFactor,
   parseClaims,
   portalAccess,
@@ -182,5 +183,25 @@ describe("canResetSecondFactor", () => {
     expect(canResetSecondFactor(session("technician", "aal2"), other)).toBe(false);
     expect(canResetSecondFactor(session("admin", "aal2", null), other)).toBe(false);
     expect(canResetSecondFactor(null, other)).toBe(false);
+  });
+});
+
+describe("canAct (server actions: portal access plus the permission)", () => {
+  it("lets office staff with a two-factor session edit customers", () => {
+    expect(canAct(session("dispatcher"), "customer.update")).toBe(true);
+    expect(canAct(session("admin"), "customer.manageMembers")).toBe(true);
+  });
+
+  it("keeps deletion for admins", () => {
+    expect(canAct(session("admin"), "customer.delete")).toBe(true);
+    expect(canAct(session("dispatcher"), "customer.delete")).toBe(false);
+  });
+
+  it("refuses without two-factor login, without a tenant, or outside the office", () => {
+    expect(canAct(session("admin", "aal1"), "customer.update")).toBe(false);
+    expect(canAct(session("admin", "aal2", null), "customer.update")).toBe(false);
+    expect(canAct(session("technician"), "customer.update")).toBe(false);
+    expect(canAct(session(null), "customer.update")).toBe(false);
+    expect(canAct(null, "customer.update")).toBe(false);
   });
 });

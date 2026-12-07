@@ -7,6 +7,9 @@ import type { ActorRole } from "./roles";
  */
 export const actions = [
   "customer.create",
+  "customer.update",
+  "customer.delete",
+  "customer.manageMembers",
   "property.create",
   "contract.changePackage",
   "visit.plan",
@@ -39,6 +42,11 @@ const staff = ["admin", "dispatcher", "technician"] as const;
 
 const rules: Record<Action, Rule> = {
   "customer.create": office,
+  // §3: the dispatcher works with customers; deletion (soft) is the administrator's.
+  "customer.update": office,
+  "customer.delete": ["admin"],
+  // AP-12: family members and their approval right; owners invite members later (MA-82).
+  "customer.manageMembers": office,
   "property.create": office,
   "contract.changePackage": ["admin"],
   "visit.plan": office,

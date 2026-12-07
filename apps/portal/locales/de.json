@@ -62,7 +62,8 @@
   "nav": {
     "label": "Hauptnavigation",
     "dashboard": "Übersicht",
-    "users": "Benutzer"
+    "users": "Benutzer",
+    "customers": "Kunden"
   },
   "users": {
     "title": "Benutzer",
@@ -101,5 +102,151 @@
         "unavailable": "Die Aktion ist derzeit nicht möglich. Versuchen Sie es in einigen Minuten erneut."
       }
     }
+  },
+  "common": {
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "cancel": "Abbrechen",
+    "edit": "Bearbeiten",
+    "notEntered": "Nicht angegeben",
+    "previous": "Zurück",
+    "next": "Weiter",
+    "pageOf": "Seite {page} von {pages}",
+    "total": "Gesamt: {count}",
+    "pagination": "Seiten",
+    "optional": "optional",
+    "breadcrumb": "Pfad"
+  },
+  "form": {
+    "checkFields": "Bitte prüfen Sie die markierten Felder.",
+    "errors": {
+      "required": "Pflichtfeld.",
+      "tooLong": "Der Text ist zu lang.",
+      "invalid": "Ungültiger Wert.",
+      "invalidEmail": "Bitte geben Sie eine gültige E-Mail-Adresse ein.",
+      "invalidPhone": "Bitte geben Sie eine gültige Telefonnummer ein, z. B. +49 170 1234567."
+    }
+  },
+  "customers": {
+    "title": "Kunden",
+    "subtitle": "Eigentümer der Immobilien und ihre Familien.",
+    "new": "Neuer Kunde",
+    "search": {
+      "label": "Kunden suchen",
+      "placeholder": "Nach Name, E-Mail oder Telefon suchen",
+      "submit": "Suchen",
+      "clear": "Zurücksetzen"
+    },
+    "filter": {
+      "label": "Status",
+      "all": "Alle Status"
+    },
+    "columns": {
+      "name": "Name",
+      "country": "Wohnsitzland",
+      "contact": "Kontakt",
+      "status": "Status",
+      "source": "Quelle"
+    },
+    "empty": "Noch keine Kunden. Legen Sie den ersten Kunden an.",
+    "noResults": "Kein Kunde entspricht der Suche.",
+    "status": {
+      "lead": "Interessent",
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "cancelled": "Gekündigt"
+    },
+    "source": {
+      "facebook": "Facebook",
+      "referral": "Empfehlung",
+      "agency": "Agentur",
+      "other": "Sonstiges"
+    },
+    "fields": {
+      "name": "Vor- und Nachname oder Firma",
+      "countryOfResidence": "Wohnsitzland",
+      "language": "Sprache",
+      "phone": "Telefon",
+      "email": "E-Mail",
+      "whatsapp": "WhatsApp",
+      "billingStreet": "Straße und Hausnummer",
+      "billingPostalCode": "Postleitzahl",
+      "billingCity": "Ort",
+      "billingCountry": "Land",
+      "taxNumber": "Steuernummer",
+      "notes": "Notizen",
+      "status": "Status",
+      "source": "Quelle"
+    },
+    "chooseCountry": "Land wählen",
+    "unknownSource": "Unbekannt",
+    "sections": {
+      "contact": "Kontakt",
+      "billing": "Rechnungsadresse",
+      "crm": "Status und Quelle",
+      "notes": "Notizen"
+    },
+    "form": {
+      "newTitle": "Neuer Kunde",
+      "editTitle": "Kunde bearbeiten",
+      "create": "Kunde speichern",
+      "update": "Änderungen speichern"
+    },
+    "detail": {
+      "since": "Kunde seit {date}",
+      "noBilling": "Keine Rechnungsadresse angegeben.",
+      "noNotes": "Keine Notizen.",
+      "deleted": "Der Kunde wurde am {date} gelöscht. Eigentümer und Familienmitglieder haben keinen Zugang zur App."
+    },
+    "delete": {
+      "button": "Kunde löschen",
+      "question": "Kunde {name} löschen? Eigentümer und Familienmitglieder verlieren den Zugang zur App. Die Daten bleiben im System gespeichert.",
+      "confirm": "Ja, löschen",
+      "confirming": "Wird gelöscht…"
+    },
+    "errors": {
+      "notAllowed": "Sie sind für diese Aktion nicht berechtigt.",
+      "notFound": "Kunde nicht gefunden.",
+      "conflict": "Jemand hat diesen Kunden inzwischen geändert. Öffnen Sie die Seite erneut und geben Sie Ihre Änderungen noch einmal ein.",
+      "unavailable": "Speichern ist gerade nicht möglich. Bitte versuchen Sie es in einigen Minuten erneut."
+    },
+    "members": {
+      "title": "Familienmitglieder",
+      "subtitle": "Wer für diesen Kunden Zugang zur App hat und wer Kosten freigeben darf.",
+      "empty": "Noch keine Familienmitglieder.",
+      "roles": {
+        "owner": "Eigentümer",
+        "member": "Familienmitglied"
+      },
+      "approves": "Gibt Kosten frei",
+      "doesNotApprove": "Gibt keine Kosten frei",
+      "ownerApproves": "Der Eigentümer gibt Kosten immer frei.",
+      "grant": "Freigabe erlauben",
+      "revoke": "Freigaberecht entziehen",
+      "remove": "Entfernen",
+      "removeQuestion": "{name} entfernen? Der Zugang zu diesem Kunden in der App endet.",
+      "removeConfirm": "Ja, entfernen",
+      "noInvitation": "Die Einladung zur App kommt in der nächsten Version. Bis dahin hat das Mitglied keinen Zugang.",
+      "add": {
+        "title": "Mitglied hinzufügen",
+        "fullName": "Vor- und Nachname",
+        "email": "E-Mail",
+        "phone": "Telefon",
+        "role": "Rolle",
+        "canApprove": "Darf Kosten freigeben",
+        "submit": "Mitglied hinzufügen",
+        "submitting": "Wird hinzugefügt…",
+        "done": "Mitglied hinzugefügt: {name}."
+      },
+      "errors": {
+        "emailUnavailable": "Diese E-Mail-Adresse kann nicht verwendet werden.",
+        "emailIsStaff": "Diese E-Mail-Adresse gehört einem Mitarbeiter. Verwenden Sie für das Familienmitglied eine andere.",
+        "alreadyMember": "Diese Person ist bereits Mitglied dieses Kunden.",
+        "notAllowed": "Sie sind für diese Aktion nicht berechtigt.",
+        "unavailable": "Die Aktion ist gerade nicht möglich. Bitte versuchen Sie es in einigen Minuten erneut.",
+        "notFound": "Mitglied nicht gefunden."
+      }
+    },
+    "deletedPill": "Gelöscht"
   }
 }

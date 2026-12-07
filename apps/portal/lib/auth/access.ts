@@ -1,4 +1,4 @@
-import { can, canUsePortal, isStaffRole, type StaffRole } from "@pcp/shared";
+import { can, canUsePortal, isStaffRole, type Action, type StaffRole } from "@pcp/shared";
 import { z } from "zod";
 
 /** Supabase assurance level: aal2 once the second factor (TOTP) is verified in this session. */
@@ -88,6 +88,15 @@ export function routeRequest(
     case "allowed":
       return isLogin || isSecondFactor ? paths.home : null;
   }
+}
+
+/**
+ * May this session perform the action from the permission matrix in the portal? Server actions
+ * check this first; RLS enforces the same in the database (rule 3).
+ */
+export function canAct(actor: Session | null, action: Action): actor is Session {
+  if (portalAccess(actor) !== "allowed" || !actor?.staffRole) return false;
+  return can(actor.staffRole, action);
 }
 
 /** An admin with a two-factor session may reset another user's second factor, never their own. */

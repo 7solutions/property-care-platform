@@ -2,6 +2,22 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-07 – Customers and family members
+
+- First half of the customers and properties module (docs/fsd.md §5 B, AP-10 to AP-12); properties, rooms, equipment and the initial inspection follow in the next PR. Invitations (AP-13), communication history (AP-14) and the referral programme (AP-15) come later.
+- Portal layout follows the admin portal mockup: side navigation (`nav-width`), page header with breadcrumb, title, status pill and actions, content in cards. Navigation items appear as their modules are built.
+- Permissions: `customer.update` and `customer.manageMembers` for office staff, `customer.delete` for admins (§3 role descriptions). Server actions check `canAct` (portal access at aal2 plus the permission); RLS enforces the same.
+- Deleting a customer is a soft delete, and only an admin may set or clear `deleted_at` (trigger `app.guard_soft_delete`, generic for later tables). Owners and members lose access at once (`app.is_customer_member`).
+- Audit (rule 7): customer status changes and deletion are logged by a trigger (`app.audit_customer`); other edits are not. Family member changes, including the approval right, were already logged.
+- An owner always has the approval right (check constraint); `can_approve` matters for family members. Owners and members no longer see removed memberships of their customers.
+- Adding a family member: a person already in the tenant is reused; otherwise the server creates a Supabase account without a password and the profile with the service role, then writes the membership with the user's own session (so the audit log has the real actor). If the membership fails, the new account is deleted again. An email that exists elsewhere (another tenant, a removed account) gets the generic "Ovaj e-mail se ne može koristiti", so the form never reveals other tenants' users. A member removed from a customer keeps their account (they may belong to other customers).
+- Until invitations exist, a new member cannot log in with a password. Supabase would still let them sign in with a one-time email link if email links are enabled; that only proves they own the email the office entered, and the mobile app does not exist yet. Invitations (AP-13) decide the final activation flow.
+- Edits save only if `updated_at` is unchanged since the form was opened (like the version check in §9); otherwise the user is told someone else changed the customer.
+- Search: `customer.search_text` is a generated column (name, email, phone, WhatsApp) without Bosnian diacritics, so "jovanovic" finds "Jovanović"; the portal folds the typed text the same way and escapes `%` and `_`. Plain ILIKE without an index is enough for the first version's size (§12: up to 500 properties).
+- Country and language names come from `Intl.DisplayNames` (no hand-translated lists); the countries offered are a list of ISO codes in `@pcp/shared`, diaspora countries first.
+- Validation schemas live in `@pcp/shared` (`customerInputSchema`, `memberInputSchema`) for the portal now and the REST API later; the database enums are built from the same constants.
+- Verified on the dev project with temporary users (24 checks): create, search, status filter, the `updated_at` check, adding a member without a password, `email_exists` for a known email, the profile join, the approval right, the owner rule, audit rows, and admin-only deletion.
+
 ## 2026-12-07 – Portal two-factor login
 
 - TOTP through Supabase MFA (docs/fsd.md §9, AP-112). After the password, office staff (admin, dispatcher) without a verified authenticator go to `/login/enroll` (QR code from Supabase plus the key as text, confirmed with the first code); everyone else enters a code at `/login/verify` at every login. A half-finished enrollment is removed before a new one. Technicians, owners and members are never asked; they see the no-access screen.
