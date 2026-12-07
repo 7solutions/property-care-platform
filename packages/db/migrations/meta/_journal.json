@@ -36,6 +36,13 @@
       "when": 1796639863484,
       "tag": "0004_staff_aal2_mfa_reset",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796640755577,
+      "tag": "0005_explicit_service_role_grants",
+      "breakpoints": true
     }
   ]
 }
