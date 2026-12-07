@@ -134,7 +134,11 @@ describe("customerInputSchema (AP-10, AP-11)", () => {
 describe("memberInputSchema (AP-12)", () => {
   it("accepts a family member without the approval right", () => {
     expect(
-      memberInputSchema.parse({ fullName: " Ana Jovanović ", email: "ANA@example.com", role: "member" }),
+      memberInputSchema.parse({
+        fullName: " Ana Jovanović ",
+        email: "ANA@example.com",
+        role: "member",
+      }),
     ).toEqual({
       fullName: "Ana Jovanović",
       email: "ana@example.com",
@@ -146,14 +150,19 @@ describe("memberInputSchema (AP-12)", () => {
 
   it("reads the approval checkbox", () => {
     expect(
-      memberInputSchema.parse({ fullName: "Ana", email: "a@example.com", role: "member", canApprove: "on" })
-        .canApprove,
+      memberInputSchema.parse({
+        fullName: "Ana",
+        email: "a@example.com",
+        role: "member",
+        canApprove: "on",
+      }).canApprove,
     ).toBe(true);
   });
 
   it("an owner can always approve", () => {
     expect(
-      memberInputSchema.parse({ fullName: "Milan", email: "m@example.com", role: "owner" }).canApprove,
+      memberInputSchema.parse({ fullName: "Milan", email: "m@example.com", role: "owner" })
+        .canApprove,
     ).toBe(true);
   });
 

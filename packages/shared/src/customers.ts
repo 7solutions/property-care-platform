@@ -17,9 +17,48 @@ export type CustomerSource = (typeof customerSources)[number];
  * from Intl.DisplayNames in the UI language.
  */
 export const residenceCountries = [
-  "DE", "AT", "CH", "SI", "BA", "HR", "RS", "ME", "MK", "IT", "FR", "NL", "BE", "LU", "DK",
-  "SE", "NO", "FI", "IS", "IE", "GB", "ES", "PT", "PL", "CZ", "SK", "HU", "RO", "BG", "GR",
-  "LI", "MT", "CY", "EE", "LV", "LT", "AL", "TR", "US", "CA", "AU", "NZ",
+  "DE",
+  "AT",
+  "CH",
+  "SI",
+  "BA",
+  "HR",
+  "RS",
+  "ME",
+  "MK",
+  "IT",
+  "FR",
+  "NL",
+  "BE",
+  "LU",
+  "DK",
+  "SE",
+  "NO",
+  "FI",
+  "IS",
+  "IE",
+  "GB",
+  "ES",
+  "PT",
+  "PL",
+  "CZ",
+  "SK",
+  "HU",
+  "RO",
+  "BG",
+  "GR",
+  "LI",
+  "MT",
+  "CY",
+  "EE",
+  "LV",
+  "LT",
+  "AL",
+  "TR",
+  "US",
+  "CA",
+  "AU",
+  "NZ",
 ] as const;
 export type ResidenceCountry = (typeof residenceCountries)[number];
 
@@ -56,7 +95,10 @@ const enumWithDefault = <const T extends readonly [string, ...string[]]>(
   values: T,
   fallback: T[number],
 ) => z.preprocess(blankToUndefined, z.enum(values, { error: "invalid" }).default(fallback));
-const checkbox = z.preprocess((value) => value === true || value === "on" || value === "true", z.boolean());
+const checkbox = z.preprocess(
+  (value) => value === true || value === "on" || value === "true",
+  z.boolean(),
+);
 
 /**
  * A customer from the portal form. Empty fields become null; the billing address is stored
@@ -108,10 +150,7 @@ export type BillingAddress = NonNullable<CustomerInput["billingAddress"]>;
 export const memberInputSchema = z
   .object({
     fullName: requiredText(200),
-    email: z.preprocess(
-      blankToUndefined,
-      z.string({ error: "required" }).trim().pipe(email),
-    ),
+    email: z.preprocess(blankToUndefined, z.string({ error: "required" }).trim().pipe(email)),
     phone: optional(phone),
     role: z.enum(customerRoles, { error: "invalid" }),
     canApprove: checkbox,
