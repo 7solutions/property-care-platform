@@ -23,10 +23,83 @@
     "noAccess": {
       "title": "Das Portal ist für das Büro",
       "body": "Ihr Konto hat keinen Zugang zum Portal. Eigentümer, Familienmitglieder und Techniker nutzen die mobile App."
+    },
+    "secondFactor": {
+      "factorName": "Pazikuća Portal",
+      "otherAccount": "Mit einem anderen Konto anmelden",
+      "code": "Code aus der App",
+      "verify": {
+        "title": "Anmeldung bestätigen",
+        "subtitle": "Geben Sie den sechsstelligen Code aus der Authenticator-App auf Ihrem Telefon ein.",
+        "submit": "Bestätigen",
+        "submitting": "Wird geprüft…"
+      },
+      "enroll": {
+        "title": "Zwei-Faktor-Anmeldung einrichten",
+        "intro": "Das Portal schützt die Daten der Eigentümer mit einer Zwei-Faktor-Anmeldung. Sie brauchen eine Authenticator-App auf Ihrem Telefon, zum Beispiel Google Authenticator, Microsoft Authenticator oder 1Password.",
+        "start": "Einrichtung starten",
+        "starting": "Wird vorbereitet…",
+        "scan": "Scannen Sie den QR-Code mit Ihrer Authenticator-App.",
+        "qrAlt": "QR-Code für die Authenticator-App",
+        "manual": "Sie können den Code nicht scannen? Geben Sie diesen Schlüssel manuell ein:",
+        "confirm": "Geben Sie dann den sechsstelligen Code ein, den die App anzeigt.",
+        "submit": "Bestätigen und weiter",
+        "submitting": "Wird geprüft…"
+      },
+      "errors": {
+        "invalidFormat": "Geben Sie sechs Ziffern ein.",
+        "invalidCode": "Der Code ist nicht korrekt. Prüfen Sie, ob die Uhrzeit auf dem Telefon stimmt, und versuchen Sie es erneut.",
+        "codeExpired": "Der Code ist abgelaufen. Geben Sie einen neuen Code aus der App ein.",
+        "tooManyAttempts": "Zu viele Versuche. Versuchen Sie es in einigen Minuten erneut.",
+        "unavailable": "Die Prüfung ist derzeit nicht möglich. Versuchen Sie es in einigen Minuten erneut."
+      }
     }
   },
   "dashboard": {
     "title": "Übersicht",
     "empty": "Hier erscheinen offene Alarme, die heutigen Arbeitsaufträge und Kosten, die auf Freigabe warten."
+  },
+  "nav": {
+    "label": "Hauptnavigation",
+    "dashboard": "Übersicht",
+    "users": "Benutzer"
+  },
+  "users": {
+    "title": "Benutzer",
+    "subtitle": "Mitarbeitende Ihrer Firma. Für das Portal ist die Zwei-Faktor-Anmeldung Pflicht.",
+    "empty": "Keine Mitarbeitenden.",
+    "you": "Sie",
+    "columns": {
+      "name": "Name",
+      "email": "E-Mail",
+      "role": "Rolle",
+      "secondFactor": "Zwei-Faktor-Anmeldung",
+      "actions": "Aktionen"
+    },
+    "roles": {
+      "admin": "Administrator",
+      "dispatcher": "Disponent",
+      "technician": "Techniker"
+    },
+    "status": {
+      "set": "Eingerichtet",
+      "notSet": "Nicht eingerichtet",
+      "unknown": "Unbekannt"
+    },
+    "reset": {
+      "button": "Zurücksetzen",
+      "question": "Zwei-Faktor-Anmeldung für {name} zurücksetzen? Die Person muss sie bei der nächsten Anmeldung neu einrichten.",
+      "confirm": "Ja, zurücksetzen",
+      "confirming": "Wird zurückgesetzt…",
+      "cancel": "Abbrechen",
+      "done": "Die Zwei-Faktor-Anmeldung für {name} wurde zurückgesetzt.",
+      "errors": {
+        "notAllowed": "Sie sind für diese Aktion nicht berechtigt.",
+        "nothingToReset": "Für diese Person ist keine Zwei-Faktor-Anmeldung eingerichtet.",
+        "resetFailed": "Das Zurücksetzen ist fehlgeschlagen. Versuchen Sie es erneut.",
+        "logFailed": "Die Zwei-Faktor-Anmeldung wurde gelöscht, aber der Eintrag im Änderungsprotokoll ist fehlgeschlagen. Informieren Sie den technischen Support.",
+        "unavailable": "Die Aktion ist derzeit nicht möglich. Versuchen Sie es in einigen Minuten erneut."
+      }
+    }
   }
 }

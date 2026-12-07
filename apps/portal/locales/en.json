@@ -23,10 +23,83 @@
     "noAccess": {
       "title": "The portal is for the office",
       "body": "Your account has no access to the portal. Owners, family members and technicians use the mobile app."
+    },
+    "secondFactor": {
+      "factorName": "Pazikuća portal",
+      "otherAccount": "Sign in with another account",
+      "code": "Code from the app",
+      "verify": {
+        "title": "Confirm sign-in",
+        "subtitle": "Enter the six-digit code from the authenticator app on your phone.",
+        "submit": "Confirm",
+        "submitting": "Checking…"
+      },
+      "enroll": {
+        "title": "Set up two-factor sign-in",
+        "intro": "The portal protects owners' data with two-factor sign-in. You need an authenticator app on your phone, for example Google Authenticator, Microsoft Authenticator or 1Password.",
+        "start": "Start setup",
+        "starting": "Preparing…",
+        "scan": "Scan the QR code with your authenticator app.",
+        "qrAlt": "QR code for the authenticator app",
+        "manual": "Can't scan the code? Enter this key manually:",
+        "confirm": "Then enter the six-digit code the app shows.",
+        "submit": "Confirm and continue",
+        "submitting": "Checking…"
+      },
+      "errors": {
+        "invalidFormat": "Enter six digits.",
+        "invalidCode": "The code is not correct. Check that the time on your phone is right and try again.",
+        "codeExpired": "The code has expired. Enter a new code from the app.",
+        "tooManyAttempts": "Too many attempts. Try again in a few minutes.",
+        "unavailable": "Checking is not possible right now. Try again in a few minutes."
+      }
     }
   },
   "dashboard": {
     "title": "Overview",
     "empty": "Open alarms, today's work orders and costs awaiting approval will appear here."
+  },
+  "nav": {
+    "label": "Main navigation",
+    "dashboard": "Overview",
+    "users": "Users"
+  },
+  "users": {
+    "title": "Users",
+    "subtitle": "Staff of your company. Two-factor sign-in is required for the portal.",
+    "empty": "No staff yet.",
+    "you": "you",
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "role": "Role",
+      "secondFactor": "Two-factor sign-in",
+      "actions": "Actions"
+    },
+    "roles": {
+      "admin": "Administrator",
+      "dispatcher": "Dispatcher",
+      "technician": "Technician"
+    },
+    "status": {
+      "set": "Set up",
+      "notSet": "Not set up",
+      "unknown": "Unknown"
+    },
+    "reset": {
+      "button": "Reset",
+      "question": "Reset two-factor sign-in for {name}? They will have to set it up again at their next sign-in.",
+      "confirm": "Yes, reset",
+      "confirming": "Resetting…",
+      "cancel": "Cancel",
+      "done": "Two-factor sign-in for {name} has been reset.",
+      "errors": {
+        "notAllowed": "You are not allowed to do this.",
+        "nothingToReset": "This user has no two-factor sign-in set up.",
+        "resetFailed": "The reset failed. Try again.",
+        "logFailed": "Two-factor sign-in was removed, but writing the audit log failed. Tell technical support.",
+        "unavailable": "This is not possible right now. Try again in a few minutes."
+      }
+    }
   }
 }

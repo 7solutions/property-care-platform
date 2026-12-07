@@ -23,10 +23,83 @@
     "noAccess": {
       "title": "Portal je namijenjen uredu",
       "body": "Vaš nalog nema pristup portalu. Vlasnici, članovi porodice i tehničari koriste mobilnu aplikaciju."
+    },
+    "secondFactor": {
+      "factorName": "Pazikuća portal",
+      "otherAccount": "Prijava drugim nalogom",
+      "code": "Kod iz aplikacije",
+      "verify": {
+        "title": "Potvrda prijave",
+        "subtitle": "Unesite šestocifreni kod iz aplikacije za autentifikaciju na telefonu.",
+        "submit": "Potvrdi",
+        "submitting": "Provjera…"
+      },
+      "enroll": {
+        "title": "Postavite dvostepenu prijavu",
+        "intro": "Portal štiti podatke vlasnika dvostepenom prijavom. Trebat će vam aplikacija za autentifikaciju na telefonu, na primjer Google Authenticator, Microsoft Authenticator ili 1Password.",
+        "start": "Započni postavljanje",
+        "starting": "Priprema…",
+        "scan": "Skenirajte QR kod aplikacijom za autentifikaciju.",
+        "qrAlt": "QR kod za aplikaciju za autentifikaciju",
+        "manual": "Ne možete skenirati kod? Unesite ovaj ključ ručno:",
+        "confirm": "Zatim unesite šestocifreni kod koji aplikacija prikaže.",
+        "submit": "Potvrdi i nastavi",
+        "submitting": "Provjera…"
+      },
+      "errors": {
+        "invalidFormat": "Unesite šest cifara.",
+        "invalidCode": "Kod nije tačan. Provjerite da je vrijeme na telefonu tačno i pokušajte ponovo.",
+        "codeExpired": "Kod je istekao. Unesite novi kod iz aplikacije.",
+        "tooManyAttempts": "Previše pokušaja. Pokušajte ponovo za nekoliko minuta.",
+        "unavailable": "Provjera trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
+      }
     }
   },
   "dashboard": {
     "title": "Pregled",
     "empty": "Ovdje će se prikazivati otvoreni alarmi, današnji radni nalozi i troškovi koji čekaju odobrenje."
+  },
+  "nav": {
+    "label": "Glavna navigacija",
+    "dashboard": "Pregled",
+    "users": "Korisnici"
+  },
+  "users": {
+    "title": "Korisnici",
+    "subtitle": "Zaposleni u vašoj firmi. Dvostepena prijava je obavezna za portal.",
+    "empty": "Nema zaposlenih.",
+    "you": "vi",
+    "columns": {
+      "name": "Ime",
+      "email": "E-mail",
+      "role": "Uloga",
+      "secondFactor": "Dvostepena prijava",
+      "actions": "Radnje"
+    },
+    "roles": {
+      "admin": "Administrator",
+      "dispatcher": "Dispečer",
+      "technician": "Tehničar"
+    },
+    "status": {
+      "set": "Postavljena",
+      "notSet": "Nije postavljena",
+      "unknown": "Nepoznato"
+    },
+    "reset": {
+      "button": "Resetuj",
+      "question": "Resetovati dvostepenu prijavu za {name}? Korisnik će je morati ponovo postaviti pri sljedećoj prijavi.",
+      "confirm": "Da, resetuj",
+      "confirming": "Resetovanje…",
+      "cancel": "Odustani",
+      "done": "Dvostepena prijava za {name} je resetovana.",
+      "errors": {
+        "notAllowed": "Nemate pravo na ovu radnju.",
+        "nothingToReset": "Ovaj korisnik nema postavljenu dvostepenu prijavu.",
+        "resetFailed": "Resetovanje nije uspjelo. Pokušajte ponovo.",
+        "logFailed": "Dvostepena prijava je obrisana, ali upis u dnevnik promjena nije uspio. Obavijestite tehničku podršku.",
+        "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
+      }
+    }
   }
 }
