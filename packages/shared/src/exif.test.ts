@@ -12,7 +12,10 @@ function jpegWithExif({
   exif?: Record<number, string>;
 }): ArrayBuffer {
   const ascii = (s: string) => [...new TextEncoder().encode(s), 0];
-  const ifd0Entries = Object.entries(ifd0).map(([tag, value]) => ({ tag: Number(tag), bytes: ascii(value) }));
+  const ifd0Entries = Object.entries(ifd0).map(([tag, value]) => ({
+    tag: Number(tag),
+    bytes: ascii(value),
+  }));
   const exifEntries = exif
     ? Object.entries(exif).map(([tag, value]) => ({ tag: Number(tag), bytes: ascii(value) }))
     : [];
@@ -27,7 +30,11 @@ function jpegWithExif({
   tiff.setUint16(2, 42, le);
   tiff.setUint32(4, ifd0Start, le);
   let data = dataStart;
-  const writeIfd = (start: number, entries: { tag: number; bytes: number[] }[], pointer?: number) => {
+  const writeIfd = (
+    start: number,
+    entries: { tag: number; bytes: number[] }[],
+    pointer?: number,
+  ) => {
     const count = entries.length + (pointer !== undefined ? 1 : 0);
     tiff.setUint16(start, count, le);
     let at = start + 2;
@@ -56,13 +63,26 @@ function jpegWithExif({
   const header = [0x45, 0x78, 0x69, 0x66, 0, 0]; // "Exif\0\0"
   const segmentLength = 2 + header.length + tiffBytes.length;
   return new Uint8Array([
-    0xff, 0xd8, // SOI
-    0xff, 0xe0, 0x00, 0x04, 0x00, 0x00, // an empty APP0 before EXIF, as many cameras write
-    0xff, 0xe1, segmentLength >> 8, segmentLength & 0xff,
+    0xff,
+    0xd8, // SOI
+    0xff,
+    0xe0,
+    0x00,
+    0x04,
+    0x00,
+    0x00, // an empty APP0 before EXIF, as many cameras write
+    0xff,
+    0xe1,
+    segmentLength >> 8,
+    segmentLength & 0xff,
     ...header,
     ...tiffBytes,
-    0xff, 0xda, 0x00, 0x02, // start of scan
-    0xff, 0xd9,
+    0xff,
+    0xda,
+    0x00,
+    0x02, // start of scan
+    0xff,
+    0xd9,
   ]).buffer;
 }
 
@@ -90,7 +110,10 @@ describe("readExifCaptureTime", () => {
   });
 
   it("reads big-endian (Motorola) EXIF too", () => {
-    const jpeg = jpegWithExif({ littleEndian: false, exif: { [DATE_TIME_ORIGINAL]: "2026:12:07 10:15:30" } });
+    const jpeg = jpegWithExif({
+      littleEndian: false,
+      exif: { [DATE_TIME_ORIGINAL]: "2026:12:07 10:15:30" },
+    });
     expect(readExifCaptureTime(jpeg)).toBe("2026-12-07T09:15:30.000Z");
   });
 
@@ -98,21 +121,27 @@ describe("readExifCaptureTime", () => {
     expect(
       readExifCaptureTime(jpegWithExif({ exif: { [DATE_TIME_DIGITIZED]: "2026:12:07 08:00:00" } })),
     ).toBe("2026-12-07T07:00:00.000Z");
-    expect(readExifCaptureTime(jpegWithExif({ ifd0: { [DATE_TIME]: "2026:12:07 08:00:00" } }))).toBe(
-      "2026-12-07T07:00:00.000Z",
-    );
+    expect(
+      readExifCaptureTime(jpegWithExif({ ifd0: { [DATE_TIME]: "2026:12:07 08:00:00" } })),
+    ).toBe("2026-12-07T07:00:00.000Z");
   });
 
   it("ignores empty or impossible dates", () => {
     for (const value of ["0000:00:00 00:00:00", "    :  :     :  :  ", "2026:13:40 25:61:00"]) {
-      expect(readExifCaptureTime(jpegWithExif({ exif: { [DATE_TIME_ORIGINAL]: value } }))).toBeNull();
+      expect(
+        readExifCaptureTime(jpegWithExif({ exif: { [DATE_TIME_ORIGINAL]: value } })),
+      ).toBeNull();
     }
   });
 
   it("returns null for images without EXIF, other formats and broken files", () => {
     expect(readExifCaptureTime(new Uint8Array([0xff, 0xd8, 0xff, 0xd9]).buffer)).toBeNull();
-    expect(readExifCaptureTime(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]).buffer)).toBeNull();
-    const full = new Uint8Array(jpegWithExif({ exif: { [DATE_TIME_ORIGINAL]: "2026:12:07 10:15:30" } }));
+    expect(
+      readExifCaptureTime(new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a]).buffer),
+    ).toBeNull();
+    const full = new Uint8Array(
+      jpegWithExif({ exif: { [DATE_TIME_ORIGINAL]: "2026:12:07 10:15:30" } }),
+    );
     expect(readExifCaptureTime(full.slice(0, 30).buffer)).toBeNull();
     expect(readExifCaptureTime(new ArrayBuffer(0))).toBeNull();
   });

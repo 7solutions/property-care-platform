@@ -85,13 +85,19 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             [tenantA, customers.c1.id],
           );
           const p = property!.id;
-          await tx.query("insert into property_access (tenant_id, property_id, door_code) values ($1, $2, '1')", [tenantA, p]);
+          await tx.query(
+            "insert into property_access (tenant_id, property_id, door_code) values ($1, $2, '1')",
+            [tenantA, p],
+          );
           const [room] = await rows<{ id: string }>(
             tx,
             "insert into room (tenant_id, property_id, name) values ($1, $2, 'R') returning id",
             [tenantA, p],
           );
-          await tx.query("insert into asset (tenant_id, property_id, type) values ($1, $2, 'boiler')", [tenantA, p]);
+          await tx.query(
+            "insert into asset (tenant_id, property_id, type) values ($1, $2, 'boiler')",
+            [tenantA, p],
+          );
           const [inspection] = await rows<{ id: string }>(
             tx,
             "insert into inspection (tenant_id, property_id) values ($1, $2) returning id",

@@ -45,7 +45,13 @@ async function draft(tx: Transaction) {
   const [photo] = await rows<{ id: string }>(
     tx,
     "insert into photo (tenant_id, property_id, inspection_id, room_id, storage_path, content_type, size_bytes) values ($1, $2, $3, $4, $5, 'image/jpeg', 1000) returning id",
-    [tenantA, properties.p1.id, inspectionId, rooms.r1Kitchen.id, `${tenantA}/${properties.p1.id}/${inspectionId}/a.jpg`],
+    [
+      tenantA,
+      properties.p1.id,
+      inspectionId,
+      rooms.r1Kitchen.id,
+      `${tenantA}/${properties.p1.id}/${inspectionId}/a.jpg`,
+    ],
   );
   return { inspectionId, entryId: entry!.id, photoId: photo!.id };
 }
@@ -59,9 +65,15 @@ async function complete(tx: Transaction, inspectionId: string, person: Person = 
 describe("draft inspection", () => {
   it("office staff create one initial inspection per property", async () => {
     await asUser(pg, claimsFor("dispatcherA"), async (tx) => {
-      await tx.query("insert into inspection (tenant_id, property_id) values ($1, $2)", [tenantA, properties.p1.id]);
+      await tx.query("insert into inspection (tenant_id, property_id) values ($1, $2)", [
+        tenantA,
+        properties.p1.id,
+      ]);
       await expect(
-        tx.query("insert into inspection (tenant_id, property_id) values ($1, $2)", [tenantA, properties.p1.id]),
+        tx.query("insert into inspection (tenant_id, property_id) values ($1, $2)", [
+          tenantA,
+          properties.p1.id,
+        ]),
       ).rejects.toThrow(/duplicate key/);
     });
   });
@@ -70,7 +82,10 @@ describe("draft inspection", () => {
     for (const person of ["owner1", "technicianA"] as const) {
       await expect(
         asUser(pg, claimsFor(person), (tx) =>
-          tx.query("insert into inspection (tenant_id, property_id) values ($1, $2)", [tenantA, properties.p1.id]),
+          tx.query("insert into inspection (tenant_id, property_id) values ($1, $2)", [
+            tenantA,
+            properties.p1.id,
+          ]),
         ),
       ).rejects.toThrow();
     }
@@ -95,8 +110,14 @@ describe("draft inspection", () => {
     await asOwner(pg, async (tx) => {
       const { inspectionId, photoId, entryId } = await draft(tx);
       await become(tx, claimsFor("dispatcherA"));
-      expect((await tx.query("update inspection set risks = 'Stablo' where id = $1", [inspectionId])).affectedRows).toBe(1);
-      expect((await tx.query("update inspection_room set condition = 'good' where id = $1", [entryId])).affectedRows).toBe(1);
+      expect(
+        (await tx.query("update inspection set risks = 'Stablo' where id = $1", [inspectionId]))
+          .affectedRows,
+      ).toBe(1);
+      expect(
+        (await tx.query("update inspection_room set condition = 'good' where id = $1", [entryId]))
+          .affectedRows,
+      ).toBe(1);
       expect((await tx.query("delete from photo where id = $1", [photoId])).affectedRows).toBe(1);
     });
   });
@@ -180,7 +201,11 @@ describe("completing the inspection", () => {
         [inspectionId],
       );
       expect(audited).toEqual([
-        { actor_id: people.dispatcherA.id, old_values: { status: "draft" }, new_values: { status: "completed" } },
+        {
+          actor_id: people.dispatcherA.id,
+          old_values: { status: "draft" },
+          new_values: { status: "completed" },
+        },
       ]);
     });
   });
@@ -189,7 +214,9 @@ describe("completing the inspection", () => {
     await asOwner(pg, async (tx) => {
       const { inspectionId } = await draft(tx);
       await become(tx, claimsFor("owner1"));
-      const res = await tx.query("update inspection set status = 'completed' where id = $1", [inspectionId]);
+      const res = await tx.query("update inspection set status = 'completed' where id = $1", [
+        inspectionId,
+      ]);
       expect(res.affectedRows).toBe(0);
     });
   });
@@ -219,15 +246,16 @@ describe("completing the inspection", () => {
 });
 
 describe("a completed inspection is locked", () => {
-  const changes = (ids: { inspectionId: string; entryId: string; photoId: string }) => [
-    ["update inspection set risks = 'changed' where id = $1", ids.inspectionId],
-    ["update inspection set status = 'draft' where id = $1", ids.inspectionId],
-    ["delete from inspection where id = $1", ids.inspectionId],
-    ["update inspection_room set note = 'changed' where id = $1", ids.entryId],
-    ["delete from inspection_room where id = $1", ids.entryId],
-    ["update photo set taken_at = now() where id = $1", ids.photoId],
-    ["delete from photo where id = $1", ids.photoId],
-  ] as const;
+  const changes = (ids: { inspectionId: string; entryId: string; photoId: string }) =>
+    [
+      ["update inspection set risks = 'changed' where id = $1", ids.inspectionId],
+      ["update inspection set status = 'draft' where id = $1", ids.inspectionId],
+      ["delete from inspection where id = $1", ids.inspectionId],
+      ["update inspection_room set note = 'changed' where id = $1", ids.entryId],
+      ["delete from inspection_room where id = $1", ids.entryId],
+      ["update photo set taken_at = now() where id = $1", ids.photoId],
+      ["delete from photo where id = $1", ids.photoId],
+    ] as const;
 
   for (const actor of ["office", "service role", "table owner"] as const) {
     it(`for ${actor}: no change or deletion of the inspection, its rooms or photos`, async () => {
@@ -243,7 +271,9 @@ describe("a completed inspection is locked", () => {
             if ((res.affectedRows ?? 0) === 0) throw new Error("nothing changed");
           }),
           // Office staff have no grant for some of these; either way nothing changes.
-        ).rejects.toThrow(actor === "office" ? /completed inspection cannot be changed|permission denied/ : locked);
+        ).rejects.toThrow(
+          actor === "office" ? /completed inspection cannot be changed|permission denied/ : locked,
+        );
       }
     });
   }
@@ -285,7 +315,12 @@ describe("a completed inspection is locked", () => {
 });
 
 describe("addendum to a completed inspection", () => {
-  const addAs = async (tx: Transaction, person: Person, inspectionId: string, author = people[person].id) => {
+  const addAs = async (
+    tx: Transaction,
+    person: Person,
+    inspectionId: string,
+    author = people[person].id,
+  ) => {
     await become(tx, claimsFor(person));
     return tx.query(
       "insert into inspection_addendum (tenant_id, property_id, inspection_id, text, author_id) values ($1, $2, $3, 'Brojilo zamijenjeno', $4)",
@@ -346,7 +381,10 @@ describe("addendum to a completed inspection", () => {
 
   it("can never be changed or deleted, not even by the service role or the table owner", async () => {
     for (const actor of ["service role", "table owner"] as const) {
-      for (const sql of ["update inspection_addendum set text = 'x'", "delete from inspection_addendum"]) {
+      for (const sql of [
+        "update inspection_addendum set text = 'x'",
+        "delete from inspection_addendum",
+      ]) {
         await expect(
           asOwner(pg, async (tx) => {
             const { inspectionId } = await draft(tx);
@@ -356,7 +394,12 @@ describe("addendum to a completed inspection", () => {
             else await tx.exec("reset role");
             await tx.query(sql);
           }),
-        ).rejects.toThrow(/addendum cannot be changed/);
+        ).rejects.toThrow(
+          // The service role has no UPDATE/DELETE grant at all; the trigger stops the owner.
+          actor === "service role"
+            ? /permission denied|addendum cannot be changed/
+            : /addendum cannot be changed/,
+        );
       }
     }
   });

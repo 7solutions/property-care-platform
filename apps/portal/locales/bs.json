@@ -124,7 +124,10 @@
       "tooLong": "Tekst je predug.",
       "invalid": "Neispravna vrijednost.",
       "invalidEmail": "Unesite ispravnu e-mail adresu.",
-      "invalidPhone": "Unesite ispravan broj telefona, npr. +49 170 1234567."
+      "invalidPhone": "Unesite ispravan broj telefona, npr. +49 170 1234567.",
+      "invalidNumber": "Unesite broj, npr. 120 ili 85,5.",
+      "outOfRange": "Vrijednost je izvan dozvoljenog raspona.",
+      "invalidDate": "Unesite ispravan datum."
     }
   },
   "customers": {

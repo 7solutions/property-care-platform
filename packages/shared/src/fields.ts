@@ -66,9 +66,7 @@ export const checkbox = z.preprocess(
 export const decimal = (min: number, max: number) =>
   z.preprocess(
     (value) =>
-      typeof value === "string"
-        ? value.trim().replace(/[\s.]/g, "").replace(",", ".")
-        : value,
+      typeof value === "string" ? value.trim().replace(/[\s.]/g, "").replace(",", ".") : value,
     z
       .string()
       .regex(/^-?[0-9]+(\.[0-9]+)?$/, { error: "invalidNumber" })
@@ -91,9 +89,14 @@ export const integer = (min: number, max: number) =>
 export const isoDate = z
   .string()
   .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, { error: "invalidDate" })
-  .refine((value) => !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) && new Date(`${value}T00:00:00Z`).toISOString().startsWith(value), {
-    error: "invalidDate",
-  });
+  .refine(
+    (value) =>
+      !Number.isNaN(Date.parse(`${value}T00:00:00Z`)) &&
+      new Date(`${value}T00:00:00Z`).toISOString().startsWith(value),
+    {
+      error: "invalidDate",
+    },
+  );
 
 /** The first error of each field, as a message key. */
 export function fieldErrors(error: z.ZodError): Record<string, FieldErrorKey> {

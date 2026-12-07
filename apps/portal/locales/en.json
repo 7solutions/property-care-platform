@@ -124,7 +124,10 @@
       "tooLong": "The text is too long.",
       "invalid": "Invalid value.",
       "invalidEmail": "Enter a valid email address.",
-      "invalidPhone": "Enter a valid phone number, e.g. +49 170 1234567."
+      "invalidPhone": "Enter a valid phone number, e.g. +49 170 1234567.",
+      "invalidNumber": "Enter a number, e.g. 120 or 85,5.",
+      "outOfRange": "The value is outside the allowed range.",
+      "invalidDate": "Enter a valid date."
     }
   },
   "customers": {

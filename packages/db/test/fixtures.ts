@@ -113,8 +113,20 @@ export const properties = {
 
 export const rooms = {
   r1Kitchen: { id: id(61), tenant: tenantA, property: properties.p1.id, name: "Kuhinja", sort: 1 },
-  r1Boiler: { id: id(62), tenant: tenantA, property: properties.p1.id, name: "Kotlovnica", sort: 2 },
-  r2Living: { id: id(63), tenant: tenantA, property: properties.p2.id, name: "Dnevna soba", sort: 1 },
+  r1Boiler: {
+    id: id(62),
+    tenant: tenantA,
+    property: properties.p1.id,
+    name: "Kotlovnica",
+    sort: 2,
+  },
+  r2Living: {
+    id: id(63),
+    tenant: tenantA,
+    property: properties.p2.id,
+    name: "Dnevna soba",
+    sort: 1,
+  },
   rBHall: { id: id(64), tenant: tenantB, property: properties.pB.id, name: "Hall", sort: 1 },
 } as const;
 

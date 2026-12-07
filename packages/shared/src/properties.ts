@@ -65,7 +65,9 @@ const gps = z.preprocess(
   z
     .string()
     .transform((value, ctx) => {
-      const match = /^(-?[0-9]{1,2}(?:\.[0-9]+)?)\s*[,\s]\s*(-?[0-9]{1,3}(?:\.[0-9]+)?)$/.exec(value);
+      const match = /^(-?[0-9]{1,2}(?:\.[0-9]+)?)\s*[,\s]\s*(-?[0-9]{1,3}(?:\.[0-9]+)?)$/.exec(
+        value,
+      );
       const latitude = match ? Number(match[1]) : NaN;
       const longitude = match ? Number(match[2]) : NaN;
       if (!match || Math.abs(latitude) > 90 || Math.abs(longitude) > 180) {

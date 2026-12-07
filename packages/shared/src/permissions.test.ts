@@ -75,7 +75,11 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
   },
   { row: "Delete a property", actions: ["property.delete"], allowed: ["admin"] },
   // A completed inspection stays locked; an admin may add an addendum below it.
-  { row: "Add an addendum to a completed inspection", actions: ["inspection.addendum"], allowed: ["admin"] },
+  {
+    row: "Add an addendum to a completed inspection",
+    actions: ["inspection.addendum"],
+    allowed: ["admin"],
+  },
 ];
 
 describe("permission matrix (docs/fsd.md, section 3)", () => {

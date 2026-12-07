@@ -52,7 +52,9 @@ const audit = async (tx: Transaction, objectType: string, objectId: string) => {
 
 describe("property: who sees what", () => {
   it("office staff at aal2 see every property of their tenant only", async () => {
-    expect(await visible("adminA", "property")).toEqual([properties.p1.id, properties.p2.id].sort());
+    expect(await visible("adminA", "property")).toEqual(
+      [properties.p1.id, properties.p2.id].sort(),
+    );
     expect(await visible("dispatcherA", "property")).toEqual(
       [properties.p1.id, properties.p2.id].sort(),
     );
@@ -83,12 +85,12 @@ describe("property: who sees what", () => {
         };
       });
     const empty = { properties: [], rooms: [], assets: [] };
-    expect(await seen("update property set deleted_at = now() where id = $1", properties.p1.id)).toEqual(
-      empty,
-    );
-    expect(await seen("update customer set deleted_at = now() where id = $1", customers.c1.id)).toEqual(
-      empty,
-    );
+    expect(
+      await seen("update property set deleted_at = now() where id = $1", properties.p1.id),
+    ).toEqual(empty);
+    expect(
+      await seen("update customer set deleted_at = now() where id = $1", customers.c1.id),
+    ).toEqual(empty);
   });
 });
 
@@ -99,7 +101,9 @@ describe("property: changes", () => {
         "insert into property (tenant_id, customer_id, name, street, city) values ($1, $2, 'New', 'S', 'Laktaši')",
         [tenantA, customers.c2.id],
       );
-      expect(await affected(tx, "update property set notes = 'x' where id = $1", [properties.p1.id])).toBe(1);
+      expect(
+        await affected(tx, "update property set notes = 'x' where id = $1", [properties.p1.id]),
+      ).toBe(1);
     });
   });
 
@@ -125,7 +129,9 @@ describe("property: changes", () => {
         ),
       ).rejects.toThrow();
       await asUser(pg, claimsFor(person), async (tx) => {
-        expect(await affected(tx, "update property set notes = 'x' where id = $1", [properties.p1.id])).toBe(0);
+        expect(
+          await affected(tx, "update property set notes = 'x' where id = $1", [properties.p1.id]),
+        ).toBe(0);
       });
     }
   });
@@ -138,7 +144,9 @@ describe("property: changes", () => {
     ).rejects.toThrow(/Only an admin/);
     await asUser(pg, claimsFor("adminA"), async (tx) => {
       expect(
-        await affected(tx, "update property set deleted_at = now() where id = $1", [properties.p1.id]),
+        await affected(tx, "update property set deleted_at = now() where id = $1", [
+          properties.p1.id,
+        ]),
       ).toBe(1);
       const rowsAudited = await audit(tx, "property", properties.p1.id);
       expect(rowsAudited).toHaveLength(1);
@@ -148,7 +156,9 @@ describe("property: changes", () => {
 
   it("status changes are audited, other edits are not", async () => {
     await asUser(pg, claimsFor("dispatcherA"), async (tx) => {
-      await tx.query("update property set notes = 'n', city = 'Banja Luka' where id = $1", [properties.p2.id]);
+      await tx.query("update property set notes = 'n', city = 'Banja Luka' where id = $1", [
+        properties.p2.id,
+      ]);
       await tx.query("update property set status = 'inactive' where id = $1", [properties.p2.id]);
       expect(await audit(tx, "property", properties.p2.id)).toEqual([
         {
@@ -164,19 +174,25 @@ describe("property: changes", () => {
   it("a property never moves to another customer, not even by the service role", async () => {
     await expect(
       asService(pg, (tx) =>
-        tx.query("update property set customer_id = $1 where id = $2", [customers.c2.id, properties.p1.id]),
+        tx.query("update property set customer_id = $1 where id = $2", [
+          customers.c2.id,
+          properties.p1.id,
+        ]),
       ),
     ).rejects.toThrow(/customer_id of property cannot be changed/);
   });
 
   it("the search text has no Bosnian diacritics", async () => {
     await asUser(pg, claimsFor("dispatcherA"), async (tx) => {
-      await tx.query("update property set name = 'Vikendica Đurić', city = 'Laktaši' where id = $1", [
-        properties.p1.id,
-      ]);
-      const [row] = await rows<{ search_text: string }>(tx, "select search_text from property where id = $1", [
-        properties.p1.id,
-      ]);
+      await tx.query(
+        "update property set name = 'Vikendica Đurić', city = 'Laktaši' where id = $1",
+        [properties.p1.id],
+      );
+      const [row] = await rows<{ search_text: string }>(
+        tx,
+        "select search_text from property where id = $1",
+        [properties.p1.id],
+      );
       expect(row!.search_text).toContain("Vikendica Duric");
       expect(row!.search_text).toContain("Laktasi");
     });
@@ -254,28 +270,47 @@ describe("room and asset", () => {
 
   it("office staff add, rename, reorder and remove rooms and equipment", async () => {
     await asUser(pg, claimsFor("dispatcherA"), async (tx) => {
-      await tx.query("insert into room (tenant_id, property_id, name, sort_order) values ($1, $2, 'Garaža', 3)", [
-        tenantA,
-        properties.p1.id,
-      ]);
-      expect(await affected(tx, "update room set name = 'Kuhinja i trpezarija', sort_order = 5 where id = $1", [rooms.r1Kitchen.id])).toBe(1);
-      expect(await affected(tx, "update room set deleted_at = now() where id = $1", [rooms.r1Boiler.id])).toBe(1);
-      await tx.query("insert into asset (tenant_id, property_id, type, installed_year) values ($1, $2, 'air_conditioner', 2021)", [
-        tenantA,
-        properties.p1.id,
-      ]);
-      expect(await affected(tx, "update asset set deleted_at = now() where id = $1", [assets.a1Boiler.id])).toBe(1);
+      await tx.query(
+        "insert into room (tenant_id, property_id, name, sort_order) values ($1, $2, 'Garaža', 3)",
+        [tenantA, properties.p1.id],
+      );
+      expect(
+        await affected(
+          tx,
+          "update room set name = 'Kuhinja i trpezarija', sort_order = 5 where id = $1",
+          [rooms.r1Kitchen.id],
+        ),
+      ).toBe(1);
+      expect(
+        await affected(tx, "update room set deleted_at = now() where id = $1", [rooms.r1Boiler.id]),
+      ).toBe(1);
+      await tx.query(
+        "insert into asset (tenant_id, property_id, type, installed_year) values ($1, $2, 'air_conditioner', 2021)",
+        [tenantA, properties.p1.id],
+      );
+      expect(
+        await affected(tx, "update asset set deleted_at = now() where id = $1", [
+          assets.a1Boiler.id,
+        ]),
+      ).toBe(1);
     });
   });
 
   it("owners cannot change rooms or equipment", async () => {
     await asUser(pg, claimsFor("owner1"), async (tx) => {
-      expect(await affected(tx, "update room set name = 'x' where id = $1", [rooms.r1Kitchen.id])).toBe(0);
-      expect(await affected(tx, "update asset set notes = 'x' where id = $1", [assets.a1Boiler.id])).toBe(0);
+      expect(
+        await affected(tx, "update room set name = 'x' where id = $1", [rooms.r1Kitchen.id]),
+      ).toBe(0);
+      expect(
+        await affected(tx, "update asset set notes = 'x' where id = $1", [assets.a1Boiler.id]),
+      ).toBe(0);
     });
     await expect(
       asUser(pg, claimsFor("owner1"), (tx) =>
-        tx.query("insert into room (tenant_id, property_id, name) values ($1, $2, 'x')", [tenantA, properties.p1.id]),
+        tx.query("insert into room (tenant_id, property_id, name) values ($1, $2, 'x')", [
+          tenantA,
+          properties.p1.id,
+        ]),
       ),
     ).rejects.toThrow();
   });
@@ -283,18 +318,27 @@ describe("room and asset", () => {
   it("rooms and equipment stay with their property and tenant", async () => {
     await expect(
       asService(pg, (tx) =>
-        tx.query("update room set property_id = $1 where id = $2", [properties.p2.id, rooms.r1Kitchen.id]),
+        tx.query("update room set property_id = $1 where id = $2", [
+          properties.p2.id,
+          rooms.r1Kitchen.id,
+        ]),
       ),
     ).rejects.toThrow(/property_id of room cannot be changed/);
     await expect(
       asService(pg, (tx) =>
-        tx.query("insert into room (tenant_id, property_id, name) values ($1, $2, 'x')", [tenantA, properties.pB.id]),
+        tx.query("insert into room (tenant_id, property_id, name) values ($1, $2, 'x')", [
+          tenantA,
+          properties.pB.id,
+        ]),
       ),
     ).rejects.toThrow(/foreign key/);
     await expect(
       asOwner(pg, async (tx) => {
         await becomeService(tx);
-        await tx.query("update asset set property_id = $1 where id = $2", [properties.p2.id, assets.a1Boiler.id]);
+        await tx.query("update asset set property_id = $1 where id = $2", [
+          properties.p2.id,
+          assets.a1Boiler.id,
+        ]);
       }),
     ).rejects.toThrow(/property_id of asset cannot be changed/);
   });

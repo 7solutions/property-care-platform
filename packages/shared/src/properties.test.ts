@@ -48,7 +48,9 @@ describe("propertyInputSchema (AP-20)", () => {
 
   it("rejects GPS that is not two coordinates in range", () => {
     for (const gps of ["45.1", "abc, def", "91, 17", "45, 181", "45,1, 17,2"]) {
-      expect(errorsOf(propertyInputSchema.safeParse({ ...minimal, gps }))).toEqual({ gps: "invalid" });
+      expect(errorsOf(propertyInputSchema.safeParse({ ...minimal, gps }))).toEqual({
+        gps: "invalid",
+      });
     }
   });
 
@@ -105,7 +107,11 @@ describe("propertyInputSchema (AP-20)", () => {
 describe("accessInputSchema (AP-20 access)", () => {
   it("keeps what is entered and turns the rest into null", () => {
     expect(
-      accessInputSchema.parse({ keyLocation: "Ured, ormar A, K-017", doorCode: " 4711 ", neighbourPhone: "" }),
+      accessInputSchema.parse({
+        keyLocation: "Ured, ormar A, K-017",
+        doorCode: " 4711 ",
+        neighbourPhone: "",
+      }),
     ).toEqual({
       keyLocation: "Ured, ormar A, K-017",
       doorCode: "4711",
@@ -127,7 +133,9 @@ describe("roomInputSchema", () => {
   it("requires a short name", () => {
     expect(roomInputSchema.parse({ name: " Kotlovnica " })).toEqual({ name: "Kotlovnica" });
     expect(errorsOf(roomInputSchema.safeParse({ name: "" }))).toEqual({ name: "required" });
-    expect(errorsOf(roomInputSchema.safeParse({ name: "x".repeat(81) }))).toEqual({ name: "tooLong" });
+    expect(errorsOf(roomInputSchema.safeParse({ name: "x".repeat(81) }))).toEqual({
+      name: "tooLong",
+    });
   });
 });
 
@@ -233,11 +241,16 @@ describe("inspectionInputSchema (AP-21)", () => {
 
 describe("roomInspectionInputSchema and addendumInputSchema", () => {
   it("records a room's condition and note", () => {
-    expect(roomInspectionInputSchema.parse({ condition: "defect", note: "Vlaga na zidu" })).toEqual({
-      condition: "defect",
-      note: "Vlaga na zidu",
+    expect(roomInspectionInputSchema.parse({ condition: "defect", note: "Vlaga na zidu" })).toEqual(
+      {
+        condition: "defect",
+        note: "Vlaga na zidu",
+      },
+    );
+    expect(roomInspectionInputSchema.parse({ condition: "" })).toEqual({
+      condition: null,
+      note: null,
     });
-    expect(roomInspectionInputSchema.parse({ condition: "" })).toEqual({ condition: null, note: null });
     expect(errorsOf(roomInspectionInputSchema.safeParse({ condition: "awful" }))).toEqual({
       condition: "invalid",
     });

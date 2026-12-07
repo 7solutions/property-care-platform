@@ -122,7 +122,12 @@ function toUtc(value: string, offset: string | undefined, timeZone: string): Dat
   const match = /^(\d{4}):(\d{2}):(\d{2}) (\d{2}):(\d{2}):(\d{2})/.exec(value);
   if (!match) return null;
   const [year, month, day, hour, minute, second] = match.slice(1).map(Number) as [
-    number, number, number, number, number, number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
   ];
   const check = new Date(Date.UTC(year, month - 1, day, hour, minute, second));
   if (
@@ -165,7 +170,14 @@ export function zonedTimeToUtc(
       second: "2-digit",
     }).formatToParts(new Date(instant));
     const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
-    const local = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"), get("second"));
+    const local = Date.UTC(
+      get("year"),
+      get("month") - 1,
+      get("day"),
+      get("hour"),
+      get("minute"),
+      get("second"),
+    );
     return local - instant;
   };
   // Second pass corrects the guess when the offset differs at the result (DST change).
