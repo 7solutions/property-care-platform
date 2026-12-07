@@ -43,6 +43,13 @@
       "when": 1796640755577,
       "tag": "0005_explicit_service_role_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796648243354,
+      "tag": "0006_customers_members",
+      "breakpoints": true
     }
   ]
 }

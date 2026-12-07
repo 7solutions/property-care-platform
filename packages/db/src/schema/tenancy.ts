@@ -95,6 +95,12 @@ export const customer = pgTable(
     status: customerStatusEnum("status").notNull().default("lead"),
     source: customerSourceEnum("source"),
     referredByCustomerId: uuid("referred_by_customer_id"),
+    /** For the portal search (name, email, phone, WhatsApp); maintained by the database. */
+    searchText: text("search_text")
+      .notNull()
+      .generatedAlwaysAs(
+        sql`coalesce(name, '') || ' ' || coalesce(email, '') || ' ' || coalesce(phone, '') || ' ' || coalesce(whatsapp, '')`,
+      ),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),
@@ -146,10 +152,13 @@ export const customerMember = pgTable(
       .on(t.customerId, t.profileId)
       .where(sql`${t.deletedAt} is null`),
     index("customer_member_profile_idx").on(t.profileId),
+    // §3: an owner always approves; can_approve matters for family members only.
+    check("customer_member_owner_can_approve", sql`${t.role} <> 'owner' or ${t.canApprove}`),
     pgPolicy("customer_member_select", {
       for: "select",
       to: authenticatedRole,
-      using: sql`${inTenant} and (${isOffice} or app.is_customer_member(customer_id))`,
+      // Owners and members see the active memberships of their customers; office staff all.
+      using: sql`${inTenant} and (${isOffice} or (deleted_at is null and app.is_customer_member(customer_id)))`,
     }),
     pgPolicy("customer_member_insert", {
       for: "insert",
