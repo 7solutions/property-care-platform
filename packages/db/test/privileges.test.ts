@@ -6,7 +6,21 @@ import { asOwner, asService, asUser, createTestDb, rows, type SupabaseDefaults }
 // Table privileges must not depend on which default privileges a Supabase project has
 // (older projects grant everything on new tables, newer ones almost nothing).
 
-const tables = ["tenant", "profiles", "customer", "customer_member", "audit_log"] as const;
+const tables = [
+  "tenant",
+  "profiles",
+  "customer",
+  "customer_member",
+  "audit_log",
+  "property",
+  "property_access",
+  "room",
+  "asset",
+  "inspection",
+  "inspection_room",
+  "photo",
+  "inspection_addendum",
+] as const;
 
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
   "with %s Supabase defaults",
@@ -61,6 +75,42 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             asService(pg, (tx) => tx.query(`truncate ${table} cascade`)),
           ).rejects.toThrow(/permission denied|cannot be changed/);
         }
+      });
+
+      it("writes properties and everything below them (server code, e.g. photo uploads)", async () => {
+        const done = await asService(pg, async (tx) => {
+          const [property] = await rows<{ id: string }>(
+            tx,
+            "insert into property (tenant_id, customer_id, name, street, city) values ($1, $2, 'P', 'S', 'C') returning id",
+            [tenantA, customers.c1.id],
+          );
+          const p = property!.id;
+          await tx.query(
+            "insert into property_access (tenant_id, property_id, door_code) values ($1, $2, '1')",
+            [tenantA, p],
+          );
+          const [room] = await rows<{ id: string }>(
+            tx,
+            "insert into room (tenant_id, property_id, name) values ($1, $2, 'R') returning id",
+            [tenantA, p],
+          );
+          await tx.query(
+            "insert into asset (tenant_id, property_id, type) values ($1, $2, 'boiler')",
+            [tenantA, p],
+          );
+          const [inspection] = await rows<{ id: string }>(
+            tx,
+            "insert into inspection (tenant_id, property_id) values ($1, $2) returning id",
+            [tenantA, p],
+          );
+          await tx.query(
+            "insert into photo (tenant_id, property_id, inspection_id, room_id, storage_path, content_type, size_bytes) values ($1, $2, $3, $4, 'p.jpg', 'image/jpeg', 1)",
+            [tenantA, p, inspection!.id, room!.id],
+          );
+          await tx.query("delete from photo where storage_path = 'p.jpg'");
+          return true;
+        });
+        expect(done).toBe(true);
       });
 
       it("cannot write audit rows directly", async () => {

@@ -63,7 +63,8 @@
     "label": "Main navigation",
     "dashboard": "Dashboard",
     "users": "Users",
-    "customers": "Customers"
+    "customers": "Customers",
+    "properties": "Properties"
   },
   "users": {
     "title": "Users",
@@ -124,7 +125,10 @@
       "tooLong": "The text is too long.",
       "invalid": "Invalid value.",
       "invalidEmail": "Enter a valid email address.",
-      "invalidPhone": "Enter a valid phone number, e.g. +49 170 1234567."
+      "invalidPhone": "Enter a valid phone number, e.g. +49 170 1234567.",
+      "invalidNumber": "Enter a number, e.g. 120 or 85,5.",
+      "outOfRange": "The value is outside the allowed range.",
+      "invalidDate": "Enter a valid date."
     }
   },
   "customers": {
@@ -248,5 +252,260 @@
       }
     },
     "deletedPill": "Deleted"
+  },
+  "properties": {
+    "title": "Properties",
+    "subtitle": "Houses and apartments we look after, with access, rooms and equipment.",
+    "new": "New property",
+    "empty": "No properties yet.",
+    "noResults": "No property matches the search.",
+    "search": {
+      "label": "Search properties",
+      "placeholder": "Name, address, town or area",
+      "submit": "Search",
+      "clear": "Clear"
+    },
+    "filter": {
+      "label": "Status",
+      "all": "All statuses"
+    },
+    "columns": {
+      "name": "Name",
+      "address": "Address",
+      "customer": "Customer",
+      "type": "Type",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "deletedPill": "Deleted",
+    "type": {
+      "house": "House",
+      "apartment": "Apartment",
+      "holiday_home": "Holiday home",
+      "other": "Other"
+    },
+    "feature": {
+      "garden": "Garden",
+      "pool": "Pool",
+      "boiler_room": "Boiler room",
+      "garage": "Garage",
+      "basement": "Basement",
+      "fireplace": "Fireplace",
+      "solar_panels": "Solar panels"
+    },
+    "fields": {
+      "customerId": "Customer",
+      "name": "Name",
+      "street": "Street and number",
+      "postalCode": "Postal code",
+      "city": "Town",
+      "area": "Area",
+      "gps": "GPS coordinates",
+      "gpsHint": "E.g. 45.1456, 17.2551 (copied from a map)",
+      "type": "Type",
+      "livingAreaM2": "Living area (m²)",
+      "plotAreaM2": "Plot area (m²)",
+      "features": "Features",
+      "status": "Status",
+      "notes": "Notes"
+    },
+    "chooseCustomer": "Choose a customer",
+    "sections": {
+      "location": "Address and location",
+      "details": "Building",
+      "notes": "Notes"
+    },
+    "detail": {
+      "since": "Added {date}",
+      "map": "Open on a map",
+      "noGps": "No GPS entered.",
+      "noFeatures": "No features marked.",
+      "noNotes": "No notes.",
+      "deleted": "The property was deleted on {date}.",
+      "areas": "Areas",
+      "area": "{value} m²"
+    },
+    "form": {
+      "newTitle": "New property",
+      "editTitle": "Edit property",
+      "create": "Save property",
+      "update": "Save changes"
+    },
+    "delete": {
+      "button": "Delete property",
+      "question": "Delete the property “{name}”? Its owners will no longer see it.",
+      "confirm": "Yes, delete",
+      "confirming": "Deleting…"
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "The property was not found or has been deleted.",
+      "conflict": "Someone changed the property in the meantime. Open it again and enter your changes.",
+      "unavailable": "Saving is not possible right now. Please try again."
+    },
+    "customerCard": {
+      "title": "Properties",
+      "empty": "The customer has no properties yet.",
+      "add": "Add property"
+    },
+    "access": {
+      "title": "Access",
+      "subtitle": "Visible to the office only. The audit log records which fields changed, never the codes themselves.",
+      "keyLocation": "Where the key is",
+      "doorCode": "Door code",
+      "alarmCode": "Alarm code",
+      "neighbourName": "Neighbour",
+      "neighbourPhone": "Neighbour's phone",
+      "notes": "Access notes",
+      "empty": "No access details yet.",
+      "edit": "Edit access",
+      "add": "Enter access",
+      "save": "Save access",
+      "saved": "Access saved.",
+      "show": "Show codes",
+      "hide": "Hide codes",
+      "hidden": "••••"
+    },
+    "rooms": {
+      "title": "Rooms",
+      "subtitle": "Rooms appear in the inspection in this order.",
+      "empty": "No rooms yet.",
+      "add": "Add room",
+      "name": "Room name",
+      "rename": "Rename",
+      "save": "Save",
+      "remove": "Remove",
+      "removeQuestion": "Remove the room “{name}”?",
+      "moveUp": "Move “{name}” up",
+      "moveDown": "Move “{name}” down"
+    },
+    "assets": {
+      "title": "Equipment",
+      "subtitle": "Boilers, air conditioners, furnaces… with year, warranty and service.",
+      "empty": "No equipment yet.",
+      "add": "Add equipment",
+      "edit": "Edit",
+      "save": "Save",
+      "remove": "Remove",
+      "removeQuestion": "Remove “{name}”?",
+      "type": "Type",
+      "makeModel": "Make and model",
+      "installedYear": "Year installed",
+      "warrantyUntil": "Warranty until",
+      "lastServiceOn": "Last service",
+      "notes": "Notes",
+      "chooseType": "Choose a type",
+      "installed": "installed {year}",
+      "warranty": "warranty until {date}",
+      "service": "last service {date}",
+      "types": {
+        "boiler": "Boiler",
+        "air_conditioner": "Air conditioner",
+        "furnace": "Furnace",
+        "heat_pump": "Heat pump",
+        "water_heater": "Water heater",
+        "other": "Other"
+      }
+    },
+    "inspection": {
+      "title": "Initial inspection",
+      "subtitle": "The property's condition at handover: installations, meters, rooms, photos and risks.",
+      "none": "The initial inspection has not been started.",
+      "start": "Start inspection",
+      "continue": "Continue inspection",
+      "view": "View inspection",
+      "status": {
+        "draft": "Draft",
+        "completed": "Completed"
+      },
+      "completed": "Completed {date} · {name}",
+      "inspectedOn": "Inspected on {date}",
+      "sections": {
+        "general": "General",
+        "installations": "Installations",
+        "meters": "Meters",
+        "rooms": "Rooms",
+        "risks": "Risks and notes",
+        "photos": "Photos of the property"
+      },
+      "fields": {
+        "inspectedOn": "Inspection date",
+        "state": "Condition",
+        "note": "Note",
+        "meterNumber": "Meter number",
+        "reading": "Reading",
+        "risks": "Risks found",
+        "notes": "Notes",
+        "condition": "Room condition"
+      },
+      "installation": {
+        "electricity": "Electricity",
+        "water": "Water",
+        "heating": "Heating",
+        "gas": "Gas"
+      },
+      "meter": {
+        "electricity": "Electricity (kWh)",
+        "water": "Water (m³)",
+        "gas": "Gas (m³)"
+      },
+      "state": {
+        "ok": "OK",
+        "attention": "Needs attention",
+        "defect": "Defect",
+        "none": "No installation"
+      },
+      "condition": {
+        "good": "Good",
+        "attention": "Needs attention",
+        "defect": "Damaged"
+      },
+      "notRated": "Not rated",
+      "notEntered": "Not entered",
+      "save": "Save",
+      "saved": "Saved.",
+      "saveRoom": "Save room",
+      "noRooms": "The property has no rooms. Add them on the property page.",
+      "removedRoom": "{name} (removed)",
+      "photos": {
+        "add": "Add photos",
+        "uploading": "Uploading {done} of {total}…",
+        "none": "No photos.",
+        "remove": "Remove photo",
+        "taken": "Taken {date}",
+        "failed": "“{name}” was not uploaded.",
+        "notImage": "“{name}” is not an image.",
+        "alt": "Photo, {place}",
+        "expired": "Photo links expire after 10 minutes. Reload the page.",
+        "hint": "Photos are reduced to at most 1600 px; the capture date is kept."
+      },
+      "complete": {
+        "button": "Complete inspection",
+        "question": "Once completed, the inspection and its photos can no longer be changed. Corrections are only possible as an admin addendum.",
+        "confirm": "Yes, complete",
+        "confirming": "Completing…"
+      },
+      "locked": "The inspection is completed and can no longer be changed.",
+      "addenda": {
+        "title": "Addenda",
+        "subtitle": "Corrections by an admin. The original inspection stays unchanged.",
+        "empty": "No addenda.",
+        "text": "Addendum text",
+        "add": "Add addendum",
+        "adding": "Saving…",
+        "by": "{name} · {date}"
+      },
+      "errors": {
+        "notAllowed": "You are not allowed to do this.",
+        "notFound": "The inspection or room was not found.",
+        "locked": "The inspection is completed and can no longer be changed.",
+        "missingDate": "Enter the inspection date and save before completing.",
+        "uploadFailed": "The upload failed. Please try again.",
+        "unavailable": "Saving is not possible right now. Please try again."
+      }
+    }
   }
 }

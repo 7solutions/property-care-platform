@@ -1,9 +1,15 @@
 import {
+  assetTypes,
   currencies,
   customerRoles,
   customerSources,
   customerStatuses,
+  inspectionStatuses,
   languages,
+  propertyFeatures,
+  propertyStatuses,
+  propertyTypes,
+  roomConditions,
   staffRoles,
 } from "@pcp/shared";
 import { pgEnum } from "drizzle-orm/pg-core";
@@ -15,3 +21,12 @@ export const languageEnum = pgEnum("language", languages);
 export const customerStatusEnum = pgEnum("customer_status", customerStatuses);
 export const customerSourceEnum = pgEnum("customer_source", customerSources);
 export const auditActionEnum = pgEnum("audit_action", ["insert", "update", "delete"]);
+
+export const propertyTypeEnum = pgEnum("property_type", propertyTypes);
+export const propertyStatusEnum = pgEnum("property_status", propertyStatuses);
+export const propertyFeatureEnum = pgEnum("property_feature", propertyFeatures);
+export const assetTypeEnum = pgEnum("asset_type", assetTypes);
+/** Only the initial inspection for now; work orders bring visits and their reports. */
+export const inspectionKindEnum = pgEnum("inspection_kind", ["initial"]);
+export const inspectionStatusEnum = pgEnum("inspection_status", inspectionStatuses);
+export const roomConditionEnum = pgEnum("room_condition", roomConditions);

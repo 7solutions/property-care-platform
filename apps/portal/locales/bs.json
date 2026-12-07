@@ -63,7 +63,8 @@
     "label": "Glavna navigacija",
     "dashboard": "Kontrolna tabla",
     "users": "Korisnici",
-    "customers": "Klijenti"
+    "customers": "Klijenti",
+    "properties": "Nekretnine"
   },
   "users": {
     "title": "Korisnici",
@@ -124,7 +125,10 @@
       "tooLong": "Tekst je predug.",
       "invalid": "Neispravna vrijednost.",
       "invalidEmail": "Unesite ispravnu e-mail adresu.",
-      "invalidPhone": "Unesite ispravan broj telefona, npr. +49 170 1234567."
+      "invalidPhone": "Unesite ispravan broj telefona, npr. +49 170 1234567.",
+      "invalidNumber": "Unesite broj, npr. 120 ili 85,5.",
+      "outOfRange": "Vrijednost je izvan dozvoljenog raspona.",
+      "invalidDate": "Unesite ispravan datum."
     }
   },
   "customers": {
@@ -248,5 +252,260 @@
       }
     },
     "deletedPill": "Obrisan"
+  },
+  "properties": {
+    "title": "Nekretnine",
+    "subtitle": "Kuće i stanovi koje održavamo, s pristupom, prostorijama i opremom.",
+    "new": "Nova nekretnina",
+    "empty": "Još nema nekretnina.",
+    "noResults": "Nijedna nekretnina ne odgovara pretrazi.",
+    "search": {
+      "label": "Pretraga nekretnina",
+      "placeholder": "Naziv, adresa, mjesto ili područje",
+      "submit": "Traži",
+      "clear": "Poništi"
+    },
+    "filter": {
+      "label": "Status",
+      "all": "Svi statusi"
+    },
+    "columns": {
+      "name": "Naziv",
+      "address": "Adresa",
+      "customer": "Korisnik",
+      "type": "Vrsta",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Aktivna",
+      "inactive": "Neaktivna"
+    },
+    "deletedPill": "Obrisana",
+    "type": {
+      "house": "Kuća",
+      "apartment": "Stan",
+      "holiday_home": "Vikendica",
+      "other": "Ostalo"
+    },
+    "feature": {
+      "garden": "Bašta",
+      "pool": "Bazen",
+      "boiler_room": "Kotlovnica",
+      "garage": "Garaža",
+      "basement": "Podrum",
+      "fireplace": "Kamin",
+      "solar_panels": "Solarni paneli"
+    },
+    "fields": {
+      "customerId": "Korisnik",
+      "name": "Naziv",
+      "street": "Ulica i broj",
+      "postalCode": "Poštanski broj",
+      "city": "Mjesto",
+      "area": "Područje",
+      "gps": "GPS koordinate",
+      "gpsHint": "Npr. 45.1456, 17.2551 (kopirano iz mape)",
+      "type": "Vrsta",
+      "livingAreaM2": "Stambena površina (m²)",
+      "plotAreaM2": "Površina placa (m²)",
+      "features": "Karakteristike",
+      "status": "Status",
+      "notes": "Napomene"
+    },
+    "chooseCustomer": "Izaberite korisnika",
+    "sections": {
+      "location": "Adresa i lokacija",
+      "details": "Objekat",
+      "notes": "Napomene"
+    },
+    "detail": {
+      "since": "Unesena {date}",
+      "map": "Otvori na mapi",
+      "noGps": "GPS nije unesen.",
+      "noFeatures": "Nema označenih karakteristika.",
+      "noNotes": "Nema napomena.",
+      "deleted": "Nekretnina je obrisana {date}.",
+      "areas": "Površine",
+      "area": "{value} m²"
+    },
+    "form": {
+      "newTitle": "Nova nekretnina",
+      "editTitle": "Uredi nekretninu",
+      "create": "Sačuvaj nekretninu",
+      "update": "Sačuvaj izmjene"
+    },
+    "delete": {
+      "button": "Obriši nekretninu",
+      "question": "Obrisati nekretninu „{name}”? Vlasnici je više neće vidjeti.",
+      "confirm": "Da, obriši",
+      "confirming": "Brisanje…"
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Nekretnina nije pronađena ili je obrisana.",
+      "conflict": "Neko je u međuvremenu izmijenio nekretninu. Otvorite je ponovo i unesite izmjene.",
+      "unavailable": "Spremanje trenutno nije moguće. Pokušajte ponovo."
+    },
+    "customerCard": {
+      "title": "Nekretnine",
+      "empty": "Korisnik još nema nekretnina.",
+      "add": "Dodaj nekretninu"
+    },
+    "access": {
+      "title": "Pristup",
+      "subtitle": "Vidljivo samo uredu. Dnevnik promjena bilježi koja su polja izmijenjena, nikad same šifre.",
+      "keyLocation": "Gdje je ključ",
+      "doorCode": "Šifra vrata",
+      "alarmCode": "Šifra alarma",
+      "neighbourName": "Komšija",
+      "neighbourPhone": "Telefon komšije",
+      "notes": "Napomene o pristupu",
+      "empty": "Pristup još nije unesen.",
+      "edit": "Uredi pristup",
+      "add": "Unesi pristup",
+      "save": "Sačuvaj pristup",
+      "saved": "Pristup je sačuvan.",
+      "show": "Prikaži šifre",
+      "hide": "Sakrij šifre",
+      "hidden": "••••"
+    },
+    "rooms": {
+      "title": "Prostorije",
+      "subtitle": "Ovim redoslijedom prostorije se prikazuju u pregledu.",
+      "empty": "Još nema prostorija.",
+      "add": "Dodaj prostoriju",
+      "name": "Naziv prostorije",
+      "rename": "Preimenuj",
+      "save": "Sačuvaj",
+      "remove": "Ukloni",
+      "removeQuestion": "Ukloniti prostoriju „{name}”?",
+      "moveUp": "Pomjeri „{name}” gore",
+      "moveDown": "Pomjeri „{name}” dolje"
+    },
+    "assets": {
+      "title": "Oprema",
+      "subtitle": "Kotlovi, klime, peći… s godinom ugradnje, garancijom i servisom.",
+      "empty": "Još nema opreme.",
+      "add": "Dodaj opremu",
+      "edit": "Uredi",
+      "save": "Sačuvaj",
+      "remove": "Ukloni",
+      "removeQuestion": "Ukloniti „{name}”?",
+      "type": "Vrsta",
+      "makeModel": "Proizvođač i model",
+      "installedYear": "Godina ugradnje",
+      "warrantyUntil": "Garancija do",
+      "lastServiceOn": "Zadnji servis",
+      "notes": "Napomene",
+      "chooseType": "Izaberite vrstu",
+      "installed": "ugrađeno {year}",
+      "warranty": "garancija do {date}",
+      "service": "zadnji servis {date}",
+      "types": {
+        "boiler": "Kotao",
+        "air_conditioner": "Klima uređaj",
+        "furnace": "Peć",
+        "heat_pump": "Toplotna pumpa",
+        "water_heater": "Bojler",
+        "other": "Ostalo"
+      }
+    },
+    "inspection": {
+      "title": "Početni pregled",
+      "subtitle": "Stanje nekretnine pri preuzimanju: instalacije, brojila, prostorije, fotografije i rizici.",
+      "none": "Početni pregled još nije započet.",
+      "start": "Započni pregled",
+      "continue": "Nastavi pregled",
+      "view": "Pogledaj pregled",
+      "status": {
+        "draft": "U pripremi",
+        "completed": "Zaključen"
+      },
+      "completed": "Zaključeno {date} · {name}",
+      "inspectedOn": "Pregled obavljen {date}",
+      "sections": {
+        "general": "Opšte",
+        "installations": "Instalacije",
+        "meters": "Brojila",
+        "rooms": "Prostorije",
+        "risks": "Rizici i napomene",
+        "photos": "Fotografije objekta"
+      },
+      "fields": {
+        "inspectedOn": "Datum pregleda",
+        "state": "Stanje",
+        "note": "Napomena",
+        "meterNumber": "Broj brojila",
+        "reading": "Stanje brojila",
+        "risks": "Uočeni rizici",
+        "notes": "Napomene",
+        "condition": "Stanje prostorije"
+      },
+      "installation": {
+        "electricity": "Struja",
+        "water": "Voda",
+        "heating": "Grijanje",
+        "gas": "Plin"
+      },
+      "meter": {
+        "electricity": "Struja (kWh)",
+        "water": "Voda (m³)",
+        "gas": "Plin (m³)"
+      },
+      "state": {
+        "ok": "Uredno",
+        "attention": "Treba pažnju",
+        "defect": "Kvar",
+        "none": "Nema instalacije"
+      },
+      "condition": {
+        "good": "Dobro",
+        "attention": "Treba pažnju",
+        "defect": "Oštećenje"
+      },
+      "notRated": "Nije ocijenjeno",
+      "notEntered": "Nije uneseno",
+      "save": "Sačuvaj",
+      "saved": "Sačuvano.",
+      "saveRoom": "Sačuvaj prostoriju",
+      "noRooms": "Nekretnina nema prostorija. Dodajte ih na stranici nekretnine.",
+      "removedRoom": "{name} (uklonjena)",
+      "photos": {
+        "add": "Dodaj fotografije",
+        "uploading": "Otpremanje {done} od {total}…",
+        "none": "Nema fotografija.",
+        "remove": "Ukloni fotografiju",
+        "taken": "Snimljeno {date}",
+        "failed": "„{name}” nije otpremljena.",
+        "notImage": "„{name}” nije slika.",
+        "alt": "Fotografija, {place}",
+        "expired": "Pregled fotografija istekao je nakon 10 minuta. Osvježite stranicu.",
+        "hint": "Fotografije se smanjuju na najviše 1600 px; datum snimanja se čuva."
+      },
+      "complete": {
+        "button": "Zaključi pregled",
+        "question": "Nakon zaključivanja pregled se više ne može mijenjati, ni njegove fotografije. Ispravke su moguće samo kao dopuna administratora.",
+        "confirm": "Da, zaključi",
+        "confirming": "Zaključivanje…"
+      },
+      "locked": "Pregled je zaključen i više se ne može mijenjati.",
+      "addenda": {
+        "title": "Dopune",
+        "subtitle": "Ispravke administratora. Originalni pregled ostaje nepromijenjen.",
+        "empty": "Nema dopuna.",
+        "text": "Tekst dopune",
+        "add": "Dodaj dopunu",
+        "adding": "Spremanje…",
+        "by": "{name} · {date}"
+      },
+      "errors": {
+        "notAllowed": "Nemate pravo na ovu radnju.",
+        "notFound": "Pregled ili prostorija nije pronađena.",
+        "locked": "Pregled je zaključen i više se ne može mijenjati.",
+        "missingDate": "Unesite datum pregleda i sačuvajte prije zaključivanja.",
+        "uploadFailed": "Otpremanje nije uspjelo. Pokušajte ponovo.",
+        "unavailable": "Spremanje trenutno nije moguće. Pokušajte ponovo."
+      }
+    }
   }
 }

@@ -31,6 +31,7 @@ export function AppShell({
           <nav aria-label={t.nav.label} className="flex flex-row flex-wrap gap-1 md:flex-col">
             <NavLink href="/">{t.nav.dashboard}</NavLink>
             <NavLink href="/customers">{t.nav.customers}</NavLink>
+            <NavLink href="/properties">{t.nav.properties}</NavLink>
             {session.staffRole === "admin" ? <NavLink href="/users">{t.nav.users}</NavLink> : null}
           </nav>
         ) : null}

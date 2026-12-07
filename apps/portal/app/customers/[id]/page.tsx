@@ -14,6 +14,8 @@ import { getCustomer, listMembers } from "@/lib/customers/data";
 import { customerStatusTone } from "@/lib/customers/display";
 import { countryName, formatDate, languageName } from "@/lib/format";
 import { format, getMessages } from "@/lib/i18n";
+import { listCustomerProperties } from "@/lib/properties/data";
+import { propertyStatusTone } from "@/lib/properties/display";
 import { DeleteCustomerControl } from "./delete-control";
 import { Members } from "./members";
 
@@ -33,7 +35,11 @@ export default async function CustomerPage(props: PageProps<"/customers/[id]">) 
   const id = z.uuid().safeParse((await props.params).id);
   const customer = id.success ? await getCustomer(id.data) : null;
   if (!customer) notFound();
-  const members = await listMembers(customer.id);
+  const [members, properties] = await Promise.all([
+    listMembers(customer.id),
+    listCustomerProperties(customer.id),
+  ]);
+  const pc = t.properties.customerCard;
   const deleted = customer.deleted_at !== null;
   const address = customer.billing_address;
   const notEntered = <span className="text-ink-muted">{t.common.notEntered}</span>;
@@ -82,6 +88,48 @@ export default async function CustomerPage(props: PageProps<"/customers/[id]">) 
 
         <div className="grid items-start gap-5 lg:grid-cols-5">
           <div className="flex flex-col gap-5 lg:col-span-3">
+            <Card
+              title={pc.title}
+              action={
+                !deleted && canAct(session, "property.create") ? (
+                  <Link
+                    href={`/properties/new?customer=${customer.id}`}
+                    className={buttonVariants({ variant: "secondary" })}
+                  >
+                    {pc.add}
+                  </Link>
+                ) : null
+              }
+            >
+              {properties.length === 0 ? (
+                <p className="text-body text-ink-muted">{pc.empty}</p>
+              ) : (
+                <ul className="flex flex-col">
+                  {properties.map((property) => (
+                    <li
+                      key={property.id}
+                      className="flex flex-wrap items-center justify-between gap-3 border-t border-line py-3 first:border-t-0 first:pt-0"
+                    >
+                      <div className="flex min-w-0 flex-col gap-1">
+                        <Link
+                          href={`/properties/${property.id}`}
+                          className="text-label text-ink hover:text-brand"
+                        >
+                          {property.name}
+                        </Link>
+                        <span className="text-body-sm text-ink-muted">
+                          {[property.street, property.city].join(", ")} ·{" "}
+                          {t.properties.type[property.type]}
+                        </span>
+                      </div>
+                      <StatusPill tone={propertyStatusTone[property.status]}>
+                        {t.properties.status[property.status]}
+                      </StatusPill>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </Card>
             <Card title={c.members.title} description={c.members.subtitle}>
               <Members
                 customerId={customer.id}

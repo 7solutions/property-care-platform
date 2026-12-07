@@ -1,5 +1,18 @@
 import { z } from "zod";
+import {
+  checkbox,
+  email,
+  enumWithDefault,
+  optional,
+  phone,
+  requiredText,
+  text,
+  upper,
+  blankToUndefined,
+} from "./fields";
 import { customerRoles } from "./roles";
+
+export { fieldErrors, type FieldErrorKey } from "./fields";
 
 /** Customer fields from docs/fsd.md §5 B (AP-10, AP-11) and §8 (customer, customer_member). */
 export const languages = ["bs", "de", "en"] as const;
@@ -62,43 +75,7 @@ export const residenceCountries = [
 ] as const;
 export type ResidenceCountry = (typeof residenceCountries)[number];
 
-/** Message keys for field errors; the UI translates them (locales/*.json, form.errors). */
-export type FieldErrorKey = "required" | "tooLong" | "invalid" | "invalidEmail" | "invalidPhone";
-
-const blankToNull = (value: unknown) => {
-  if (typeof value === "string") return value.trim() === "" ? null : value.trim();
-  return value ?? null;
-};
-const blankToUndefined = (value: unknown) =>
-  typeof value === "string" && value.trim() === "" ? undefined : value;
-const upper = (value: unknown) => (typeof value === "string" ? value.toUpperCase() : value);
-
-const optional = <T extends z.ZodType>(schema: T) => z.preprocess(blankToNull, schema.nullable());
-const text = (max: number) => z.string().max(max, { error: "tooLong" });
-const requiredText = (max: number) =>
-  z
-    .string({ error: "required" })
-    .trim()
-    .min(1, { error: "required" })
-    .max(max, { error: "tooLong" });
-const email = z
-  .email({ error: "invalidEmail" })
-  .max(254, { error: "tooLong" })
-  .transform((value) => value.toLowerCase());
-const phone = z
-  .string()
-  .regex(/^\+?[0-9 ()/-]+$/, { error: "invalidPhone" })
-  .refine((value) => (value.match(/[0-9]/g) ?? []).length >= 6, { error: "invalidPhone" })
-  .refine((value) => value.length <= 30, { error: "invalidPhone" });
 const country = z.preprocess(upper, z.enum(residenceCountries, { error: "invalid" }));
-const enumWithDefault = <const T extends readonly [string, ...string[]]>(
-  values: T,
-  fallback: T[number],
-) => z.preprocess(blankToUndefined, z.enum(values, { error: "invalid" }).default(fallback));
-const checkbox = z.preprocess(
-  (value) => value === true || value === "on" || value === "true",
-  z.boolean(),
-);
 
 /**
  * A customer from the portal form. Empty fields become null; the billing address is stored
@@ -160,24 +137,3 @@ export const memberInputSchema = z
     canApprove: member.role === "owner" ? true : member.canApprove,
   }));
 export type MemberInput = z.output<typeof memberInputSchema>;
-
-/** The first error of each field, as a message key. */
-export function fieldErrors(error: z.ZodError): Record<string, FieldErrorKey> {
-  const result: Record<string, FieldErrorKey> = {};
-  for (const issue of error.issues) {
-    const field = issue.path[0];
-    if (typeof field !== "string" || field in result) continue;
-    result[field] = toKey(issue.message);
-  }
-  return result;
-}
-
-const keys: readonly string[] = [
-  "required",
-  "tooLong",
-  "invalid",
-  "invalidEmail",
-  "invalidPhone",
-] satisfies FieldErrorKey[];
-const toKey = (message: string): FieldErrorKey =>
-  keys.includes(message) ? (message as FieldErrorKey) : "invalid";
