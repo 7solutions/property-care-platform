@@ -17,6 +17,7 @@ Short notes on decisions: what, why, date. Newest first.
 - RLS is tested in `pnpm check` with PGlite (Postgres in WebAssembly, dev dependency) plus small stand-ins for Supabase (`test/supabase-stub.sql`: roles, `auth.uid()`, `auth.jwt()`, default grants). No Docker or cloud database needed. Tests run each case as each role in a rolled-back transaction, with two tenants.
 - Portal: `@supabase/ssr` with cookies; `proxy.ts` (Next 16) refreshes the session and sends visitors to `/login`; pages verify the JWT with `getClaims()` and only admin and dispatcher get past the "no access" screen. New dependencies: `@supabase/supabase-js`, `@supabase/ssr` (official clients), `server-only` (keeps server code out of client bundles), `@electric-sql/pglite` (tests only).
 - Session lifetimes from §9 are Supabase project settings: JWT expiry 900 s, refresh token reuse detection. Two-factor login and lockout are open questions (2FA is blocking for production).
+- The development Supabase project (`pazikuca-dev`) is in EU West (Ireland), not Frankfurt; kept, because it holds no real data and the region cannot be changed later. Production is created in Frankfurt (see Stack). Public sign-up is off in every project; users are created by the office or the seed.
 - Class merging (`cn`) is configured with the design-token names exported by the token generator, so type tokens such as `text-label` and colour tokens such as `text-ink` are not treated as conflicting.
 
 ## 2026-12-06 – Design tokens in code
