@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { isStaffRole, type StaffRole } from "@pcp/shared";
 import { AppShell } from "@/components/layout/app-shell";
 import { canResetSecondFactor } from "@/lib/auth/access";
+import { hasSingleAdmin } from "@/lib/users/admins";
 import { requirePortalPage } from "@/lib/auth/session";
 import { getMessages } from "@/lib/i18n";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -59,6 +60,15 @@ export default async function UsersPage() {
           <h1 className="text-heading-lg text-ink">{t.users.title}</h1>
           <p className="text-body text-ink-muted">{t.users.subtitle}</p>
         </header>
+        {hasSingleAdmin(staff) ? (
+          <section
+            role="status"
+            className="flex flex-col gap-1 rounded-lg border border-warning-line bg-warning-soft p-4"
+          >
+            <h2 className="text-label text-ink">{t.users.singleAdmin.title}</h2>
+            <p className="text-body-sm text-ink-secondary">{t.users.singleAdmin.body}</p>
+          </section>
+        ) : null}
         <section className="overflow-x-auto rounded-lg bg-surface-raised">
           {staff.length === 0 ? (
             <p className="p-5 text-body text-ink-muted">{t.users.empty}</p>

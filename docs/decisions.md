@@ -2,6 +2,33 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-07 – Contracts, packages and the price list
+
+- Contracts and packages module (docs/fsd.md §5 D, AP-30 to AP-32; §8). PDF contract and e-signature (AP-33), pro-rata changes (AP-34) and a second authenticator per user come later.
+- Tables: `area`, `package`, `contract`, `service_catalog_item`, `service_price`, all with the base columns (rule 4). Money is integer cents with a currency (rule 5). Prices are the final price the customer pays. Whether VAT has to be shown separately is an open question for the accountant.
+- Areas replace the free-text `property.area` (migration 0012). Each tenant's distinct texts, trimmed and compared case-insensitively, become areas, keeping the first spelling. Area names are unique per tenant, case ignored. Admins add areas on the price list page. The migration is split from 0011 so drizzle-kit never has to ask whether `area` was renamed.
+- A contract copies its package's name, visits per month, included services, currency and price when it is created. A draft that changes package copies the new package's terms. Package price changes never reach existing contracts. The package must be active and not deleted.
+- Who does what: office staff (aal2) read packages, areas, the price list and contracts. Dispatchers create and edit draft contracts at the package price (`contract.draft`). Only admins activate contracts, set another price, change limits on active contracts, end them, change their package, delete drafts, and edit packages, areas and prices (`contract.manage`, `contract.changePackage`, `package.manage`, `priceList.manage`). The owner reads their own active and ended contracts (`app.is_customer_owner`, migration 0010). Family members and technicians read none, and owners never see drafts.
+- Rules in the database (`app.contract_rules`, migration 0011). They apply to every role, including the service role and the table owner, unless noted:
+  - Once a contract is active, its package, price, currency, start date and package terms never change.
+  - Limits, response deadline, authority, notice period, notes and the end date still change on an active contract; only an admin may change them.
+  - An ended contract is locked.
+  - Active contracts of one property may not overlap. The check takes an advisory lock per property.
+  - At most one draft per property (partial unique index).
+  - Only drafts are deleted (soft delete, admins).
+  - Customer and property never change, and the property must belong to the customer (composite foreign key on `property(id, customer_id)`).
+- Ending: the end date is the contract's last day. An end date in the past sets the status to `ended` at once. One that passes later is derived by `app.contract_effective_status` in SQL and `effectiveContractStatus` in `@pcp/shared` until a daily job exists (open question).
+- "Promijeni paket" (admins) first writes a draft for the new package, keeping the limits and authority. It then sets the current contract's end date to the day before the new start. If ending fails, the draft is deleted again. The draft is activated as usual.
+- Defaults (decided 2026-12-07): 50 € without approval, 150 € emergency limit, 48 h owner response deadline, 30 days notice. In marks at the fixed rate.
+- Money in forms is typed in the Bosnian format ("1.250,50") and parsed as text into cents, never through floating point (`centsField`). It is shown with `Intl.NumberFormat` ("1.250,00 €", "293,37 KM").
+- Audit (rule 7): a generic trigger (`app.audit_columns`) logs the listed columns: all of them on insert, the changed ones on update.
+  - Package: price, currency, active and deletion.
+  - Contract: status, package, price, currency, dates, limits, deadline, notice, authority and deletion. Notes are not logged.
+  - Service price: price, currency and deletion.
+  - Service: approval rule, active and deletion.
+- Dev seed: four areas, Basic 39 €/1 visit, Comfort 79 €/2, Premium 149 €/4, and five extra services at the same price in every area. These are marked as development values; the admin sets the real ones.
+- The users page warns when a tenant has only one active admin (decided 2026-12-07: at least two admins).
+
 ## 2026-12-07 – Properties, rooms, equipment and the initial inspection
 
 - Second half of the customers and properties module (docs/fsd.md §5 C, AP-20 to AP-22). The timeline (AP-23), property checklist items (AP-24) and the referral programme (AP-15) come later.

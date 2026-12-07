@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
-import type { Session } from "@/lib/auth/access";
+import { canAct, type Session } from "@/lib/auth/access";
 import { getMessages } from "@/lib/i18n";
 import { NavLink } from "./nav-link";
 import { SignOutButton } from "./sign-out-button";
@@ -32,6 +32,13 @@ export function AppShell({
             <NavLink href="/">{t.nav.dashboard}</NavLink>
             <NavLink href="/customers">{t.nav.customers}</NavLink>
             <NavLink href="/properties">{t.nav.properties}</NavLink>
+            {canAct(session, "contract.view") ? (
+              <>
+                <NavLink href="/contracts">{t.nav.contracts}</NavLink>
+                <NavLink href="/settings/packages">{t.nav.packages}</NavLink>
+                <NavLink href="/settings/price-list">{t.nav.priceList}</NavLink>
+              </>
+            ) : null}
             {session.staffRole === "admin" ? <NavLink href="/users">{t.nav.users}</NavLink> : null}
           </nav>
         ) : null}

@@ -14,8 +14,10 @@ import { getCustomer, listMembers } from "@/lib/customers/data";
 import { customerStatusTone } from "@/lib/customers/display";
 import { countryName, formatDate, languageName } from "@/lib/format";
 import { format, getMessages } from "@/lib/i18n";
+import { listContractsOf } from "@/lib/contracts/data";
 import { listCustomerProperties } from "@/lib/properties/data";
 import { propertyStatusTone } from "@/lib/properties/display";
+import { CustomerContractsCard } from "../../contracts/contract-card";
 import { DeleteCustomerControl } from "./delete-control";
 import { Members } from "./members";
 
@@ -35,9 +37,11 @@ export default async function CustomerPage(props: PageProps<"/customers/[id]">) 
   const id = z.uuid().safeParse((await props.params).id);
   const customer = id.success ? await getCustomer(id.data) : null;
   if (!customer) notFound();
-  const [members, properties] = await Promise.all([
+  const canViewContracts = canAct(session, "contract.view");
+  const [members, properties, contracts] = await Promise.all([
     listMembers(customer.id),
     listCustomerProperties(customer.id),
+    canViewContracts ? listContractsOf("customer_id", customer.id) : Promise.resolve([]),
   ]);
   const pc = t.properties.customerCard;
   const deleted = customer.deleted_at !== null;
@@ -130,6 +134,7 @@ export default async function CustomerPage(props: PageProps<"/customers/[id]">) 
                 </ul>
               )}
             </Card>
+            {canViewContracts ? <CustomerContractsCard contracts={contracts} /> : null}
             <Card title={c.members.title} description={c.members.subtitle}>
               <Members
                 customerId={customer.id}

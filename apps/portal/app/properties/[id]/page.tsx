@@ -10,6 +10,7 @@ import { StatusPill } from "@/components/layout/status-pill";
 import { buttonVariants } from "@/components/ui/button";
 import { canAct } from "@/lib/auth/access";
 import { requirePortalPage } from "@/lib/auth/session";
+import { listContractsOf } from "@/lib/contracts/data";
 import { formatDate } from "@/lib/format";
 import { format, getMessages } from "@/lib/i18n";
 import {
@@ -21,6 +22,7 @@ import {
 } from "@/lib/properties/data";
 import { formatNumber, propertyStatusTone } from "@/lib/properties/display";
 import { mapLink } from "@/lib/properties/query";
+import { PropertyContractCard } from "../../contracts/contract-card";
 import { AccessDetails } from "./access";
 import { Assets } from "./assets";
 import { DeletePropertyControl } from "./delete-control";
@@ -42,11 +44,13 @@ export default async function PropertyPage(props: PageProps<"/properties/[id]">)
   if (!property) notFound();
   const deleted = property.deleted_at !== null;
   const canViewAccess = canAct(session, "property.viewAccess");
-  const [accessRow, rooms, assets, inspection] = await Promise.all([
+  const canViewContracts = canAct(session, "contract.view");
+  const [accessRow, rooms, assets, inspection, contracts] = await Promise.all([
     canViewAccess ? getAccess(property.id) : Promise.resolve(null),
     listRooms(property.id),
     listAssets(property.id),
     getInitialInspection(property.id),
+    canViewContracts ? listContractsOf("property_id", property.id) : Promise.resolve([]),
   ]);
   const canEdit = !deleted && canAct(session, "property.update");
   const map = mapLink(property.latitude, property.longitude);
@@ -96,6 +100,13 @@ export default async function PropertyPage(props: PageProps<"/properties/[id]">)
 
         <div className="grid items-start gap-5 lg:grid-cols-5">
           <div className="flex flex-col gap-5 lg:col-span-3">
+            {canViewContracts ? (
+              <PropertyContractCard
+                propertyId={property.id}
+                contracts={contracts}
+                canCreate={!deleted && canAct(session, "contract.draft")}
+              />
+            ) : null}
             <Card title={p.inspection.title} description={p.inspection.subtitle}>
               {inspection ? (
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -149,7 +160,7 @@ export default async function PropertyPage(props: PageProps<"/properties/[id]">)
                     <span>{[property.postal_code, property.city].filter(Boolean).join(" ")}</span>
                   </span>
                 </Detail>
-                <Detail label={p.fields.area}>{property.area ?? notEntered}</Detail>
+                <Detail label={p.fields.area}>{property.area?.name ?? notEntered}</Detail>
                 <Detail label={p.fields.gps}>
                   {map ? (
                     <span className="flex flex-col">

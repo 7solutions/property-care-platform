@@ -64,7 +64,10 @@
     "dashboard": "Kontrolna tabla",
     "users": "Korisnici",
     "customers": "Klijenti",
-    "properties": "Nekretnine"
+    "properties": "Nekretnine",
+    "contracts": "Ugovori",
+    "packages": "Paketi",
+    "priceList": "Cjenovnik"
   },
   "users": {
     "title": "Korisnici",
@@ -102,6 +105,10 @@
         "logFailed": "Dvostepena prijava je obrisana, ali upis u dnevnik promjena nije uspio. Obavijestite tehničku podršku.",
         "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
       }
+    },
+    "singleAdmin": {
+      "title": "Samo jedan administrator",
+      "body": "Svaki tenant treba najmanje dva administratora. Dodajte drugog administratora: ako jedini administrator izgubi pristup, račun se vraća samo postupkom iz priručnika."
     }
   },
   "common": {
@@ -261,7 +268,7 @@
     "noResults": "Nijedna nekretnina ne odgovara pretrazi.",
     "search": {
       "label": "Pretraga nekretnina",
-      "placeholder": "Naziv, adresa, mjesto ili područje",
+      "placeholder": "Naziv, adresa ili mjesto",
       "submit": "Traži",
       "clear": "Poništi"
     },
@@ -506,6 +513,237 @@
         "uploadFailed": "Otpremanje nije uspjelo. Pokušajte ponovo.",
         "unavailable": "Spremanje trenutno nije moguće. Pokušajte ponovo."
       }
+    },
+    "chooseArea": "Bez područja"
+  },
+  "contracts": {
+    "title": "Ugovori",
+    "subtitle": "Ugovori po nekretninama: paket, cijena, limiti i ovlaštenja.",
+    "new": "Novi ugovor",
+    "search": {
+      "label": "Pretraga ugovora",
+      "placeholder": "Klijent, nekretnina ili mjesto",
+      "submit": "Traži",
+      "clear": "Poništi"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "Svi statusi",
+      "package": "Paket",
+      "allPackages": "Svi paketi"
+    },
+    "status": {
+      "draft": "Nacrt",
+      "active": "Aktivan",
+      "ended": "Završen"
+    },
+    "columns": {
+      "property": "Nekretnina",
+      "customer": "Klijent",
+      "package": "Paket",
+      "price": "Cijena mjesečno",
+      "period": "Trajanje",
+      "status": "Status"
+    },
+    "empty": "Još nema ugovora.",
+    "noResults": "Nijedan ugovor ne odgovara pretrazi.",
+    "fromDate": "od {date}",
+    "period": "{start} – {end}",
+    "fields": {
+      "property": "Nekretnina",
+      "customer": "Klijent",
+      "package": "Paket",
+      "price": "Cijena mjesečno",
+      "priceHint": "Prazno: cijena paketa. Drugu cijenu unosi samo administrator, npr. 69,90.",
+      "packagePrice": "Cijena paketa",
+      "startDate": "Početak",
+      "endDate": "Posljednji dan",
+      "noticePeriodDays": "Otkazni rok (dana)",
+      "limitWithoutApproval": "Limit bez odobrenja",
+      "limitHint": "U valuti paketa, npr. 50 ili 50,00.",
+      "emergencyLimit": "Hitni limit",
+      "emergencyHint": "Do ovog iznosa dispečer smije zabilježiti telefonsko odobrenje.",
+      "responseDeadlineHours": "Rok za odgovor vlasnika (sati)",
+      "scopeOfAuthority": "Opseg ovlaštenja",
+      "notes": "Napomene",
+      "visitsPerMonth": "Posjeta mjesečno",
+      "includedServices": "Uključene usluge",
+      "activated": "Aktiviran"
+    },
+    "sections": {
+      "contract": "Ugovor",
+      "terms": "Limiti i ovlaštenja",
+      "package": "Uslovi paketa"
+    },
+    "choosePackage": "Odaberite paket",
+    "chooseProperty": "Odaberite nekretninu",
+    "form": {
+      "newTitle": "Novi ugovor",
+      "editTitle": "Uredi ugovor",
+      "create": "Sačuvaj nacrt",
+      "update": "Sačuvaj izmjene",
+      "termsOnly": "Kod aktivnog ugovora paket, cijena i početak se ne mijenjaju. Za drugi paket koristite „Promijeni paket”."
+    },
+    "detail": {
+      "draftNote": "Nacrt: vlasnik ga ne vidi dok ga administrator ne aktivira.",
+      "snapshot": "Uslovi paketa u trenutku sklapanja ugovora; kasnije izmjene paketa ih ne mijenjaju.",
+      "visits": "{count} mjesečno",
+      "noServices": "Nema navedenih usluga.",
+      "openEnded": "Na neodređeno",
+      "notice": "{days} dana",
+      "hours": "{hours} h",
+      "activatedBy": "{date} · {name}"
+    },
+    "activate": {
+      "button": "Aktiviraj",
+      "question": "Aktivirati ugovor? Paket, cijena i početak se poslije ne mogu mijenjati.",
+      "confirm": "Da, aktiviraj",
+      "confirming": "Aktiviranje…"
+    },
+    "end": {
+      "button": "Završi ugovor",
+      "hint": "Posljednji dan ugovora; od sljedećeg dana ugovor je završen.",
+      "confirm": "Završi ugovor",
+      "confirming": "Čuvanje…"
+    },
+    "changePackage": {
+      "button": "Promijeni paket",
+      "hint": "Trenutni ugovor završava dan prije početka novog. Novi ugovor se otvara kao nacrt s istim limitima i ovlaštenjima.",
+      "startDate": "Početak novog ugovora",
+      "submit": "Završi i otvori nacrt",
+      "submitting": "Čuvanje…"
+    },
+    "delete": {
+      "button": "Obriši nacrt",
+      "question": "Obrisati nacrt ugovora za „{name}”?",
+      "confirm": "Da, obriši",
+      "confirming": "Brisanje…"
+    },
+    "card": {
+      "title": "Ugovor",
+      "none": "Nema aktivnog ugovora.",
+      "create": "Novi ugovor",
+      "open": "Otvori",
+      "earlier": "Raniji i budući ugovori"
+    },
+    "customerCard": {
+      "title": "Ugovori",
+      "empty": "Klijent još nema ugovora."
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Ugovor nije pronađen ili je obrisan.",
+      "conflict": "Neko je u međuvremenu izmijenio ugovor. Otvorite ga ponovo i unesite izmjene.",
+      "unavailable": "Spremanje trenutno nije moguće. Pokušajte ponovo.",
+      "draftExists": "Za ovu nekretninu već postoji nacrt ugovora.",
+      "packageUnavailable": "Paket nije dostupan. Odaberite aktivan paket.",
+      "overlap": "Nekretnina u tom periodu već ima aktivan ugovor. Prvo završite postojeći.",
+      "ended": "Završen ugovor se ne može mijenjati.",
+      "priceNotAllowed": "Drugu cijenu može unijeti samo administrator.",
+      "startAfterCurrent": "Novi ugovor mora početi poslije početka trenutnog.",
+      "endBeforeStart": "Posljednji dan ne može biti prije početka ugovora.",
+      "notActive": "Ugovor nije aktivan."
+    }
+  },
+  "packages": {
+    "title": "Paketi",
+    "subtitle": "Katalog paketa. Izmjena cijene ili uslova ne mijenja postojeće ugovore.",
+    "new": "Novi paket",
+    "empty": "Još nema paketa.",
+    "readOnly": "Pakete i cijene mijenja administrator.",
+    "columns": {
+      "name": "Paket",
+      "visits": "Posjeta mjesečno",
+      "services": "Uključene usluge",
+      "price": "Cijena mjesečno",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Aktivan",
+      "inactive": "Neaktivan"
+    },
+    "fields": {
+      "name": "Naziv",
+      "description": "Opis",
+      "visitsPerMonth": "Posjeta mjesečno",
+      "includedServices": "Uključene usluge",
+      "includedServicesHint": "Jedna usluga po redu.",
+      "price": "Cijena mjesečno",
+      "priceHint": "Konačna cijena koju klijent plaća, npr. 79 ili 79,90.",
+      "currency": "Valuta",
+      "active": "Aktivan: može se birati za nove ugovore"
+    },
+    "currency": {
+      "EUR": "EUR (€)",
+      "BAM": "BAM (KM)"
+    },
+    "form": {
+      "newTitle": "Novi paket",
+      "editTitle": "Uredi paket",
+      "create": "Dodaj paket",
+      "update": "Sačuvaj paket",
+      "priceNote": "Postojeći ugovori zadržavaju cijenu i uslove iz vremena sklapanja."
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Paket nije pronađen.",
+      "conflict": "Neko je u međuvremenu izmijenio paket. Otvorite ga ponovo.",
+      "unavailable": "Spremanje trenutno nije moguće. Pokušajte ponovo.",
+      "nameTaken": "Paket s tim nazivom već postoji."
+    }
+  },
+  "priceList": {
+    "title": "Cjenovnik",
+    "subtitle": "Dodatne usluge i njihove cijene po području.",
+    "newItem": "Nova usluga",
+    "empty": "Još nema usluga u cjenovniku.",
+    "readOnly": "Cjenovnik mijenja administrator.",
+    "noAreas": "Prvo dodajte područja.",
+    "notOffered": "Ne nudi se",
+    "columns": {
+      "service": "Usluga",
+      "unit": "Jedinica"
+    },
+    "unit": {
+      "piece": "kom",
+      "hour": "sat",
+      "visit": "posjeta",
+      "m2": "m²",
+      "km": "km",
+      "flat": "paušal"
+    },
+    "approvalRequired": "Uvijek uz odobrenje",
+    "inactive": "Neaktivna",
+    "fields": {
+      "name": "Naziv usluge",
+      "description": "Opis",
+      "unit": "Jedinica",
+      "requiresApproval": "Uvijek traži odobrenje vlasnika",
+      "active": "Aktivna",
+      "prices": "Cijene po području (EUR)",
+      "pricesHint": "Prazno polje: usluga se ne nudi u tom području."
+    },
+    "form": {
+      "newTitle": "Nova usluga",
+      "editTitle": "Uredi uslugu",
+      "create": "Dodaj uslugu",
+      "update": "Sačuvaj uslugu"
+    },
+    "areas": {
+      "title": "Područja",
+      "description": "Područja za nekretnine, rute i cijene.",
+      "add": "Dodaj područje",
+      "adding": "Dodavanje…",
+      "name": "Novo područje",
+      "empty": "Još nema područja."
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Usluga nije pronađena.",
+      "conflict": "Neko je u međuvremenu izmijenio uslugu. Otvorite je ponovo.",
+      "unavailable": "Spremanje trenutno nije moguće. Pokušajte ponovo.",
+      "nameTaken": "Usluga s tim nazivom već postoji.",
+      "areaTaken": "Područje s tim nazivom već postoji."
     }
   }
 }

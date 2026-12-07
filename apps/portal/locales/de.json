@@ -64,7 +64,10 @@
     "dashboard": "Übersicht",
     "users": "Benutzer",
     "customers": "Kunden",
-    "properties": "Objekte"
+    "properties": "Objekte",
+    "contracts": "Verträge",
+    "packages": "Pakete",
+    "priceList": "Preisliste"
   },
   "users": {
     "title": "Benutzer",
@@ -102,6 +105,10 @@
         "logFailed": "Die Zwei-Faktor-Anmeldung wurde gelöscht, aber der Eintrag im Änderungsprotokoll ist fehlgeschlagen. Informieren Sie den technischen Support.",
         "unavailable": "Die Aktion ist derzeit nicht möglich. Versuchen Sie es in einigen Minuten erneut."
       }
+    },
+    "singleAdmin": {
+      "title": "Nur ein Administrator",
+      "body": "Jeder Mandant braucht mindestens zwei Administratoren. Fügen Sie einen zweiten hinzu: Verliert der einzige Administrator den Zugang, lässt sich das Konto nur mit dem Verfahren aus dem Betriebshandbuch wiederherstellen."
     }
   },
   "common": {
@@ -261,7 +268,7 @@
     "noResults": "Kein Objekt entspricht der Suche.",
     "search": {
       "label": "Objekte suchen",
-      "placeholder": "Name, Adresse, Ort oder Gebiet",
+      "placeholder": "Name, Adresse oder Ort",
       "submit": "Suchen",
       "clear": "Zurücksetzen"
     },
@@ -506,6 +513,237 @@
         "uploadFailed": "Hochladen fehlgeschlagen. Bitte versuchen Sie es erneut.",
         "unavailable": "Speichern ist gerade nicht möglich. Bitte versuchen Sie es erneut."
       }
+    },
+    "chooseArea": "Ohne Gebiet"
+  },
+  "contracts": {
+    "title": "Verträge",
+    "subtitle": "Verträge je Objekt: Paket, Preis, Limits und Befugnisse.",
+    "new": "Neuer Vertrag",
+    "search": {
+      "label": "Verträge suchen",
+      "placeholder": "Kunde, Objekt oder Ort",
+      "submit": "Suchen",
+      "clear": "Zurücksetzen"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "Alle Status",
+      "package": "Paket",
+      "allPackages": "Alle Pakete"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "active": "Aktiv",
+      "ended": "Beendet"
+    },
+    "columns": {
+      "property": "Objekt",
+      "customer": "Kunde",
+      "package": "Paket",
+      "price": "Preis pro Monat",
+      "period": "Laufzeit",
+      "status": "Status"
+    },
+    "empty": "Noch keine Verträge.",
+    "noResults": "Kein Vertrag entspricht der Suche.",
+    "fromDate": "ab {date}",
+    "period": "{start} – {end}",
+    "fields": {
+      "property": "Objekt",
+      "customer": "Kunde",
+      "package": "Paket",
+      "price": "Preis pro Monat",
+      "priceHint": "Leer: Paketpreis. Einen anderen Preis trägt nur ein Administrator ein, z. B. 69,90.",
+      "packagePrice": "Paketpreis",
+      "startDate": "Beginn",
+      "endDate": "Letzter Tag",
+      "noticePeriodDays": "Kündigungsfrist (Tage)",
+      "limitWithoutApproval": "Limit ohne Freigabe",
+      "limitHint": "In der Währung des Pakets, z. B. 50 oder 50,00.",
+      "emergencyLimit": "Notfall-Limit",
+      "emergencyHint": "Bis zu diesem Betrag darf die Disposition eine telefonische Freigabe erfassen.",
+      "responseDeadlineHours": "Antwortfrist des Eigentümers (Stunden)",
+      "scopeOfAuthority": "Umfang der Befugnisse",
+      "notes": "Notizen",
+      "visitsPerMonth": "Besuche pro Monat",
+      "includedServices": "Enthaltene Leistungen",
+      "activated": "Aktiviert"
+    },
+    "sections": {
+      "contract": "Vertrag",
+      "terms": "Limits und Befugnisse",
+      "package": "Paketbedingungen"
+    },
+    "choosePackage": "Paket wählen",
+    "chooseProperty": "Objekt wählen",
+    "form": {
+      "newTitle": "Neuer Vertrag",
+      "editTitle": "Vertrag bearbeiten",
+      "create": "Entwurf speichern",
+      "update": "Änderungen speichern",
+      "termsOnly": "Bei einem aktiven Vertrag ändern sich Paket, Preis und Beginn nicht. Für ein anderes Paket „Paket wechseln“ verwenden."
+    },
+    "detail": {
+      "draftNote": "Entwurf: Der Eigentümer sieht ihn erst, wenn ein Administrator ihn aktiviert.",
+      "snapshot": "Paketbedingungen zum Vertragsabschluss; spätere Paketänderungen gelten nicht.",
+      "visits": "{count} pro Monat",
+      "noServices": "Keine Leistungen angegeben.",
+      "openEnded": "Unbefristet",
+      "notice": "{days} Tage",
+      "hours": "{hours} h",
+      "activatedBy": "{date} · {name}"
+    },
+    "activate": {
+      "button": "Aktivieren",
+      "question": "Vertrag aktivieren? Paket, Preis und Beginn lassen sich danach nicht mehr ändern.",
+      "confirm": "Ja, aktivieren",
+      "confirming": "Wird aktiviert…"
+    },
+    "end": {
+      "button": "Vertrag beenden",
+      "hint": "Letzter Tag des Vertrags; ab dem Folgetag ist er beendet.",
+      "confirm": "Vertrag beenden",
+      "confirming": "Wird gespeichert…"
+    },
+    "changePackage": {
+      "button": "Paket wechseln",
+      "hint": "Der aktuelle Vertrag endet am Tag vor dem Beginn des neuen. Der neue Vertrag wird als Entwurf mit denselben Limits und Befugnissen angelegt.",
+      "startDate": "Beginn des neuen Vertrags",
+      "submit": "Beenden und Entwurf anlegen",
+      "submitting": "Wird gespeichert…"
+    },
+    "delete": {
+      "button": "Entwurf löschen",
+      "question": "Vertragsentwurf für „{name}“ löschen?",
+      "confirm": "Ja, löschen",
+      "confirming": "Wird gelöscht…"
+    },
+    "card": {
+      "title": "Vertrag",
+      "none": "Kein aktiver Vertrag.",
+      "create": "Neuer Vertrag",
+      "open": "Öffnen",
+      "earlier": "Frühere und künftige Verträge"
+    },
+    "customerCard": {
+      "title": "Verträge",
+      "empty": "Der Kunde hat noch keine Verträge."
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+      "notFound": "Vertrag nicht gefunden oder gelöscht.",
+      "conflict": "Jemand hat den Vertrag inzwischen geändert. Öffnen Sie ihn erneut und tragen Sie die Änderungen ein.",
+      "unavailable": "Speichern ist gerade nicht möglich. Bitte erneut versuchen.",
+      "draftExists": "Für dieses Objekt gibt es bereits einen Vertragsentwurf.",
+      "packageUnavailable": "Das Paket ist nicht verfügbar. Wählen Sie ein aktives Paket.",
+      "overlap": "Das Objekt hat in diesem Zeitraum bereits einen aktiven Vertrag. Beenden Sie zuerst den bestehenden.",
+      "ended": "Ein beendeter Vertrag kann nicht geändert werden.",
+      "priceNotAllowed": "Einen anderen Preis darf nur ein Administrator eintragen.",
+      "startAfterCurrent": "Der neue Vertrag muss nach dem Beginn des aktuellen starten.",
+      "endBeforeStart": "Der letzte Tag darf nicht vor dem Vertragsbeginn liegen.",
+      "notActive": "Der Vertrag ist nicht aktiv."
+    }
+  },
+  "packages": {
+    "title": "Pakete",
+    "subtitle": "Paketkatalog. Preis- oder Leistungsänderungen gelten nicht für bestehende Verträge.",
+    "new": "Neues Paket",
+    "empty": "Noch keine Pakete.",
+    "readOnly": "Pakete und Preise ändert ein Administrator.",
+    "columns": {
+      "name": "Paket",
+      "visits": "Besuche pro Monat",
+      "services": "Enthaltene Leistungen",
+      "price": "Preis pro Monat",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Aktiv",
+      "inactive": "Inaktiv"
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Beschreibung",
+      "visitsPerMonth": "Besuche pro Monat",
+      "includedServices": "Enthaltene Leistungen",
+      "includedServicesHint": "Eine Leistung pro Zeile.",
+      "price": "Preis pro Monat",
+      "priceHint": "Endpreis, den der Kunde zahlt, z. B. 79 oder 79,90.",
+      "currency": "Währung",
+      "active": "Aktiv: für neue Verträge wählbar"
+    },
+    "currency": {
+      "EUR": "EUR (€)",
+      "BAM": "BAM (KM)"
+    },
+    "form": {
+      "newTitle": "Neues Paket",
+      "editTitle": "Paket bearbeiten",
+      "create": "Paket hinzufügen",
+      "update": "Paket speichern",
+      "priceNote": "Bestehende Verträge behalten Preis und Bedingungen vom Vertragsabschluss."
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+      "notFound": "Paket nicht gefunden.",
+      "conflict": "Jemand hat das Paket inzwischen geändert. Öffnen Sie es erneut.",
+      "unavailable": "Speichern ist gerade nicht möglich. Bitte erneut versuchen.",
+      "nameTaken": "Ein Paket mit diesem Namen gibt es bereits."
+    }
+  },
+  "priceList": {
+    "title": "Preisliste",
+    "subtitle": "Zusatzleistungen und ihre Preise je Gebiet.",
+    "newItem": "Neue Leistung",
+    "empty": "Noch keine Leistungen in der Preisliste.",
+    "readOnly": "Die Preisliste ändert ein Administrator.",
+    "noAreas": "Legen Sie zuerst Gebiete an.",
+    "notOffered": "Nicht angeboten",
+    "columns": {
+      "service": "Leistung",
+      "unit": "Einheit"
+    },
+    "unit": {
+      "piece": "Stk.",
+      "hour": "Std.",
+      "visit": "Besuch",
+      "m2": "m²",
+      "km": "km",
+      "flat": "pauschal"
+    },
+    "approvalRequired": "Immer mit Freigabe",
+    "inactive": "Inaktiv",
+    "fields": {
+      "name": "Name der Leistung",
+      "description": "Beschreibung",
+      "unit": "Einheit",
+      "requiresApproval": "Immer Freigabe des Eigentümers einholen",
+      "active": "Aktiv",
+      "prices": "Preise je Gebiet (EUR)",
+      "pricesHint": "Leeres Feld: in diesem Gebiet nicht angeboten."
+    },
+    "form": {
+      "newTitle": "Neue Leistung",
+      "editTitle": "Leistung bearbeiten",
+      "create": "Leistung hinzufügen",
+      "update": "Leistung speichern"
+    },
+    "areas": {
+      "title": "Gebiete",
+      "description": "Gebiete für Objekte, Routen und Preise.",
+      "add": "Gebiet hinzufügen",
+      "adding": "Wird hinzugefügt…",
+      "name": "Neues Gebiet",
+      "empty": "Noch keine Gebiete."
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+      "notFound": "Leistung nicht gefunden.",
+      "conflict": "Jemand hat die Leistung inzwischen geändert. Öffnen Sie sie erneut.",
+      "unavailable": "Speichern ist gerade nicht möglich. Bitte erneut versuchen.",
+      "nameTaken": "Eine Leistung mit diesem Namen gibt es bereits.",
+      "areaTaken": "Ein Gebiet mit diesem Namen gibt es bereits."
     }
   }
 }

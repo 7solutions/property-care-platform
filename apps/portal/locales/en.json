@@ -64,7 +64,10 @@
     "dashboard": "Dashboard",
     "users": "Users",
     "customers": "Customers",
-    "properties": "Properties"
+    "properties": "Properties",
+    "contracts": "Contracts",
+    "packages": "Packages",
+    "priceList": "Price list"
   },
   "users": {
     "title": "Users",
@@ -102,6 +105,10 @@
         "logFailed": "Two-factor sign-in was removed, but writing the audit log failed. Tell technical support.",
         "unavailable": "This is not possible right now. Try again in a few minutes."
       }
+    },
+    "singleAdmin": {
+      "title": "Only one admin",
+      "body": "Every tenant needs at least two admins. Add a second one: if the only admin loses access, the account can only be recovered with the procedure in the runbook."
     }
   },
   "common": {
@@ -261,7 +268,7 @@
     "noResults": "No property matches the search.",
     "search": {
       "label": "Search properties",
-      "placeholder": "Name, address, town or area",
+      "placeholder": "Name, address or town",
       "submit": "Search",
       "clear": "Clear"
     },
@@ -506,6 +513,237 @@
         "uploadFailed": "The upload failed. Please try again.",
         "unavailable": "Saving is not possible right now. Please try again."
       }
+    },
+    "chooseArea": "No area"
+  },
+  "contracts": {
+    "title": "Contracts",
+    "subtitle": "Contracts per property: package, price, limits and authority.",
+    "new": "New contract",
+    "search": {
+      "label": "Search contracts",
+      "placeholder": "Customer, property or town",
+      "submit": "Search",
+      "clear": "Clear"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "All statuses",
+      "package": "Package",
+      "allPackages": "All packages"
+    },
+    "status": {
+      "draft": "Draft",
+      "active": "Active",
+      "ended": "Ended"
+    },
+    "columns": {
+      "property": "Property",
+      "customer": "Customer",
+      "package": "Package",
+      "price": "Price per month",
+      "period": "Term",
+      "status": "Status"
+    },
+    "empty": "No contracts yet.",
+    "noResults": "No contract matches the search.",
+    "fromDate": "from {date}",
+    "period": "{start} – {end}",
+    "fields": {
+      "property": "Property",
+      "customer": "Customer",
+      "package": "Package",
+      "price": "Price per month",
+      "priceHint": "Empty: the package price. Only an admin enters a different price, e.g. 69,90.",
+      "packagePrice": "Package price",
+      "startDate": "Start",
+      "endDate": "Last day",
+      "noticePeriodDays": "Notice period (days)",
+      "limitWithoutApproval": "Limit without approval",
+      "limitHint": "In the package's currency, e.g. 50 or 50,00.",
+      "emergencyLimit": "Emergency limit",
+      "emergencyHint": "Up to this amount a dispatcher may record approval by phone.",
+      "responseDeadlineHours": "Owner response deadline (hours)",
+      "scopeOfAuthority": "Scope of authority",
+      "notes": "Notes",
+      "visitsPerMonth": "Visits per month",
+      "includedServices": "Included services",
+      "activated": "Activated"
+    },
+    "sections": {
+      "contract": "Contract",
+      "terms": "Limits and authority",
+      "package": "Package terms"
+    },
+    "choosePackage": "Choose a package",
+    "chooseProperty": "Choose a property",
+    "form": {
+      "newTitle": "New contract",
+      "editTitle": "Edit contract",
+      "create": "Save draft",
+      "update": "Save changes",
+      "termsOnly": "On an active contract the package, price and start do not change. For another package use “Change package”."
+    },
+    "detail": {
+      "draftNote": "Draft: the owner does not see it until an admin activates it.",
+      "snapshot": "Package terms when the contract was made; later package changes do not apply.",
+      "visits": "{count} per month",
+      "noServices": "No services listed.",
+      "openEnded": "Open-ended",
+      "notice": "{days} days",
+      "hours": "{hours} h",
+      "activatedBy": "{date} · {name}"
+    },
+    "activate": {
+      "button": "Activate",
+      "question": "Activate the contract? Package, price and start cannot be changed afterwards.",
+      "confirm": "Yes, activate",
+      "confirming": "Activating…"
+    },
+    "end": {
+      "button": "End contract",
+      "hint": "The contract's last day; it has ended from the next day.",
+      "confirm": "End contract",
+      "confirming": "Saving…"
+    },
+    "changePackage": {
+      "button": "Change package",
+      "hint": "The current contract ends the day before the new one starts. The new contract opens as a draft with the same limits and authority.",
+      "startDate": "Start of the new contract",
+      "submit": "End and open draft",
+      "submitting": "Saving…"
+    },
+    "delete": {
+      "button": "Delete draft",
+      "question": "Delete the draft contract for “{name}”?",
+      "confirm": "Yes, delete",
+      "confirming": "Deleting…"
+    },
+    "card": {
+      "title": "Contract",
+      "none": "No active contract.",
+      "create": "New contract",
+      "open": "Open",
+      "earlier": "Earlier and upcoming contracts"
+    },
+    "customerCard": {
+      "title": "Contracts",
+      "empty": "The customer has no contracts yet."
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "Contract not found or deleted.",
+      "conflict": "Someone changed the contract in the meantime. Open it again and enter your changes.",
+      "unavailable": "Saving is not possible right now. Please try again.",
+      "draftExists": "This property already has a draft contract.",
+      "packageUnavailable": "The package is not available. Choose an active package.",
+      "overlap": "The property already has an active contract in that period. End the existing one first.",
+      "ended": "An ended contract cannot be changed.",
+      "priceNotAllowed": "Only an admin can enter a different price.",
+      "startAfterCurrent": "The new contract must start after the current one started.",
+      "endBeforeStart": "The last day cannot be before the contract starts.",
+      "notActive": "The contract is not active."
+    }
+  },
+  "packages": {
+    "title": "Packages",
+    "subtitle": "Package catalogue. Price or service changes do not change existing contracts.",
+    "new": "New package",
+    "empty": "No packages yet.",
+    "readOnly": "Packages and prices are changed by an admin.",
+    "columns": {
+      "name": "Package",
+      "visits": "Visits per month",
+      "services": "Included services",
+      "price": "Price per month",
+      "status": "Status"
+    },
+    "status": {
+      "active": "Active",
+      "inactive": "Inactive"
+    },
+    "fields": {
+      "name": "Name",
+      "description": "Description",
+      "visitsPerMonth": "Visits per month",
+      "includedServices": "Included services",
+      "includedServicesHint": "One service per line.",
+      "price": "Price per month",
+      "priceHint": "The final price the customer pays, e.g. 79 or 79,90.",
+      "currency": "Currency",
+      "active": "Active: can be chosen for new contracts"
+    },
+    "currency": {
+      "EUR": "EUR (€)",
+      "BAM": "BAM (KM)"
+    },
+    "form": {
+      "newTitle": "New package",
+      "editTitle": "Edit package",
+      "create": "Add package",
+      "update": "Save package",
+      "priceNote": "Existing contracts keep the price and terms from when they were made."
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "Package not found.",
+      "conflict": "Someone changed the package in the meantime. Open it again.",
+      "unavailable": "Saving is not possible right now. Please try again.",
+      "nameTaken": "A package with this name already exists."
+    }
+  },
+  "priceList": {
+    "title": "Price list",
+    "subtitle": "Extra services and their prices per area.",
+    "newItem": "New service",
+    "empty": "No services in the price list yet.",
+    "readOnly": "The price list is changed by an admin.",
+    "noAreas": "Add areas first.",
+    "notOffered": "Not offered",
+    "columns": {
+      "service": "Service",
+      "unit": "Unit"
+    },
+    "unit": {
+      "piece": "pc",
+      "hour": "hour",
+      "visit": "visit",
+      "m2": "m²",
+      "km": "km",
+      "flat": "flat rate"
+    },
+    "approvalRequired": "Always needs approval",
+    "inactive": "Inactive",
+    "fields": {
+      "name": "Service name",
+      "description": "Description",
+      "unit": "Unit",
+      "requiresApproval": "Always ask the owner for approval",
+      "active": "Active",
+      "prices": "Prices per area (EUR)",
+      "pricesHint": "Empty field: not offered in that area."
+    },
+    "form": {
+      "newTitle": "New service",
+      "editTitle": "Edit service",
+      "create": "Add service",
+      "update": "Save service"
+    },
+    "areas": {
+      "title": "Areas",
+      "description": "Areas for properties, routes and prices.",
+      "add": "Add area",
+      "adding": "Adding…",
+      "name": "New area",
+      "empty": "No areas yet."
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "Service not found.",
+      "conflict": "Someone changed the service in the meantime. Open it again.",
+      "unavailable": "Saving is not possible right now. Please try again.",
+      "nameTaken": "A service with this name already exists.",
+      "areaTaken": "An area with this name already exists."
     }
   }
 }

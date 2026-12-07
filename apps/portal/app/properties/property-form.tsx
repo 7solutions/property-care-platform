@@ -22,11 +22,14 @@ const str = (value: string | string[] | undefined) => (typeof value === "string"
 export function PropertyForm({
   initial,
   customers,
+  areas,
   edit,
   cancelHref,
 }: {
   initial: FormValues;
   customers: { id: string; name: string }[];
+  /** Areas to choose from (admins add them on the price list page). */
+  areas: { id: string; name: string }[];
   edit?: { id: string; updatedAt: string; customerName: string };
   cancelHref: string;
 }) {
@@ -92,8 +95,15 @@ export function PropertyForm({
               <Input defaultValue={str(values.city)} autoComplete="off" maxLength={100} />
             </Field>
           </div>
-          <Field name="area" label={f.area} error={error("area")}>
-            <Input defaultValue={str(values.area)} autoComplete="off" maxLength={100} />
+          <Field name="areaId" label={f.area} error={error("areaId")}>
+            <Select defaultValue={str(values.areaId)}>
+              <option value="">{p.chooseArea}</option>
+              {areas.map((area) => (
+                <option key={area.id} value={area.id}>
+                  {area.name}
+                </option>
+              ))}
+            </Select>
           </Field>
           <Field name="gps" label={f.gps} hint={f.gpsHint} error={error("gps")}>
             <Input defaultValue={str(values.gps)} autoComplete="off" inputMode="decimal" />
