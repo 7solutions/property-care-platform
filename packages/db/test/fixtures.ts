@@ -1,5 +1,5 @@
 import type { PGlite } from "@electric-sql/pglite";
-import type { Claims } from "./harness";
+import type { Aal, Claims } from "./harness";
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 
@@ -60,12 +60,16 @@ export const memberships = {
   },
 } as const;
 
-/** Claims the token hook would put in the access token for this person. */
-export function claimsFor(person: Person): Claims {
+/**
+ * Claims of this person's access token: what the token hook adds, plus the assurance level.
+ * By default staff have verified their second factor (aal2) and owners and members have not
+ * (the mobile app has no two-factor login yet).
+ */
+export function claimsFor(person: Person, aal?: Aal): Claims {
   const p = people[person];
   return p.role
-    ? { sub: p.id, tenant_id: p.tenant, staff_role: p.role }
-    : { sub: p.id, tenant_id: p.tenant };
+    ? { sub: p.id, tenant_id: p.tenant, staff_role: p.role, aal: aal ?? "aal2" }
+    : { sub: p.id, tenant_id: p.tenant, aal: aal ?? "aal1" };
 }
 
 /** Insert two tenants with staff, customers and memberships (as the migration owner). */

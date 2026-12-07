@@ -14,7 +14,10 @@ export async function createTestDb(): Promise<PGlite> {
   return pg;
 }
 
-export type Claims = { sub: string; tenant_id?: string; staff_role?: string };
+/** Assurance level: aal2 after two-factor verification (Supabase MFA). */
+export type Aal = "aal1" | "aal2";
+
+export type Claims = { sub: string; tenant_id?: string; staff_role?: string; aal?: Aal };
 
 /** Run fn inside a transaction that is always rolled back, so tests never affect each other. */
 async function inRollback<T>(pg: PGlite, fn: (tx: Transaction) => Promise<T>): Promise<T> {
