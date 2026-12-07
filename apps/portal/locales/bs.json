@@ -56,13 +56,14 @@
     }
   },
   "dashboard": {
-    "title": "Pregled",
+    "title": "Kontrolna tabla",
     "empty": "Ovdje će se prikazivati otvoreni alarmi, današnji radni nalozi i troškovi koji čekaju odobrenje."
   },
   "nav": {
     "label": "Glavna navigacija",
-    "dashboard": "Pregled",
-    "users": "Korisnici"
+    "dashboard": "Kontrolna tabla",
+    "users": "Korisnici",
+    "customers": "Klijenti"
   },
   "users": {
     "title": "Korisnici",
@@ -101,5 +102,151 @@
         "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
       }
     }
+  },
+  "common": {
+    "save": "Sačuvaj",
+    "saving": "Čuvanje…",
+    "cancel": "Odustani",
+    "edit": "Uredi",
+    "notEntered": "Nije uneseno",
+    "previous": "Prethodna",
+    "next": "Sljedeća",
+    "pageOf": "Strana {page} od {pages}",
+    "total": "Ukupno: {count}",
+    "pagination": "Stranice",
+    "optional": "neobavezno",
+    "breadcrumb": "Putanja"
+  },
+  "form": {
+    "checkFields": "Provjerite označena polja.",
+    "errors": {
+      "required": "Obavezno polje.",
+      "tooLong": "Tekst je predug.",
+      "invalid": "Neispravna vrijednost.",
+      "invalidEmail": "Unesite ispravnu e-mail adresu.",
+      "invalidPhone": "Unesite ispravan broj telefona, npr. +49 170 1234567."
+    }
+  },
+  "customers": {
+    "title": "Klijenti",
+    "subtitle": "Vlasnici nekretnina i njihove porodice.",
+    "new": "Novi klijent",
+    "search": {
+      "label": "Pretraga klijenata",
+      "placeholder": "Traži po imenu, e-mailu ili telefonu",
+      "submit": "Traži",
+      "clear": "Poništi"
+    },
+    "filter": {
+      "label": "Status",
+      "all": "Svi statusi"
+    },
+    "columns": {
+      "name": "Ime",
+      "country": "Zemlja boravka",
+      "contact": "Kontakt",
+      "status": "Status",
+      "source": "Izvor"
+    },
+    "empty": "Još nema klijenata. Dodajte prvog klijenta.",
+    "noResults": "Nijedan klijent ne odgovara pretrazi.",
+    "status": {
+      "lead": "Potencijalni",
+      "active": "Aktivan",
+      "paused": "Pauziran",
+      "cancelled": "Otkazan"
+    },
+    "source": {
+      "facebook": "Facebook",
+      "referral": "Preporuka",
+      "agency": "Agencija",
+      "other": "Drugo"
+    },
+    "fields": {
+      "name": "Ime i prezime ili naziv",
+      "countryOfResidence": "Zemlja boravka",
+      "language": "Jezik komunikacije",
+      "phone": "Telefon",
+      "email": "E-mail",
+      "whatsapp": "WhatsApp",
+      "billingStreet": "Ulica i broj",
+      "billingPostalCode": "Poštanski broj",
+      "billingCity": "Mjesto",
+      "billingCountry": "Zemlja",
+      "taxNumber": "Porezni broj",
+      "notes": "Napomene",
+      "status": "Status",
+      "source": "Izvor"
+    },
+    "chooseCountry": "Odaberite zemlju",
+    "unknownSource": "Nije poznat",
+    "sections": {
+      "contact": "Kontakt",
+      "billing": "Adresa za račun",
+      "crm": "Status i izvor",
+      "notes": "Napomene"
+    },
+    "form": {
+      "newTitle": "Novi klijent",
+      "editTitle": "Uredi klijenta",
+      "create": "Sačuvaj klijenta",
+      "update": "Sačuvaj promjene"
+    },
+    "detail": {
+      "since": "Klijent od {date}",
+      "noBilling": "Adresa za račun nije unesena.",
+      "noNotes": "Nema napomena.",
+      "deleted": "Klijent je obrisan {date}. Vlasnik i članovi porodice nemaju pristup u aplikaciji."
+    },
+    "delete": {
+      "button": "Obriši klijenta",
+      "question": "Obrisati klijenta {name}? Vlasnik i članovi porodice gube pristup u aplikaciji. Podaci ostaju sačuvani u sistemu.",
+      "confirm": "Da, obriši",
+      "confirming": "Brisanje…"
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Klijent nije pronađen.",
+      "conflict": "Neko je u međuvremenu izmijenio ovog klijenta. Otvorite stranicu ponovo i unesite promjene još jednom.",
+      "unavailable": "Čuvanje trenutno nije moguće. Pokušajte ponovo za nekoliko minuta."
+    },
+    "members": {
+      "title": "Članovi porodice",
+      "subtitle": "Ko ima pristup aplikaciji za ovog klijenta i ko smije odobravati troškove.",
+      "empty": "Još nema članova porodice.",
+      "roles": {
+        "owner": "Vlasnik",
+        "member": "Član porodice"
+      },
+      "approves": "Odobrava troškove",
+      "doesNotApprove": "Ne odobrava troškove",
+      "ownerApproves": "Vlasnik uvijek odobrava troškove.",
+      "grant": "Dozvoli odobravanje",
+      "revoke": "Ukloni pravo odobravanja",
+      "remove": "Ukloni",
+      "removeQuestion": "Ukloniti člana {name}? Gubi pristup ovom klijentu u aplikaciji.",
+      "removeConfirm": "Da, ukloni",
+      "noInvitation": "Pozivnica za aplikaciju dolazi u sljedećoj verziji. Do tada član nema pristup.",
+      "add": {
+        "title": "Dodaj člana",
+        "fullName": "Ime i prezime",
+        "email": "E-mail",
+        "phone": "Telefon",
+        "role": "Uloga",
+        "canApprove": "Smije odobravati troškove",
+        "submit": "Dodaj člana",
+        "submitting": "Dodavanje…",
+        "done": "Dodali ste člana: {name}."
+      },
+      "errors": {
+        "emailUnavailable": "Ovaj e-mail se ne može koristiti.",
+        "emailIsStaff": "Ovaj e-mail pripada zaposlenom. Za člana porodice koristite drugi e-mail.",
+        "alreadyMember": "Ova osoba je već član ovog klijenta.",
+        "notAllowed": "Nemate pravo na ovu radnju.",
+        "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo za nekoliko minuta.",
+        "notFound": "Član nije pronađen."
+      }
+    },
+    "deletedPill": "Obrisan"
   }
 }

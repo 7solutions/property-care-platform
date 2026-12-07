@@ -56,13 +56,14 @@
     }
   },
   "dashboard": {
-    "title": "Overview",
+    "title": "Dashboard",
     "empty": "Open alarms, today's work orders and costs awaiting approval will appear here."
   },
   "nav": {
     "label": "Main navigation",
-    "dashboard": "Overview",
-    "users": "Users"
+    "dashboard": "Dashboard",
+    "users": "Users",
+    "customers": "Customers"
   },
   "users": {
     "title": "Users",
@@ -101,5 +102,151 @@
         "unavailable": "This is not possible right now. Try again in a few minutes."
       }
     }
+  },
+  "common": {
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "notEntered": "Not entered",
+    "previous": "Previous",
+    "next": "Next",
+    "pageOf": "Page {page} of {pages}",
+    "total": "Total: {count}",
+    "pagination": "Pages",
+    "optional": "optional",
+    "breadcrumb": "Breadcrumb"
+  },
+  "form": {
+    "checkFields": "Please check the marked fields.",
+    "errors": {
+      "required": "Required.",
+      "tooLong": "The text is too long.",
+      "invalid": "Invalid value.",
+      "invalidEmail": "Enter a valid email address.",
+      "invalidPhone": "Enter a valid phone number, e.g. +49 170 1234567."
+    }
+  },
+  "customers": {
+    "title": "Customers",
+    "subtitle": "Property owners and their families.",
+    "new": "New customer",
+    "search": {
+      "label": "Search customers",
+      "placeholder": "Search by name, email or phone",
+      "submit": "Search",
+      "clear": "Clear"
+    },
+    "filter": {
+      "label": "Status",
+      "all": "All statuses"
+    },
+    "columns": {
+      "name": "Name",
+      "country": "Country of residence",
+      "contact": "Contact",
+      "status": "Status",
+      "source": "Source"
+    },
+    "empty": "No customers yet. Add the first customer.",
+    "noResults": "No customer matches the search.",
+    "status": {
+      "lead": "Lead",
+      "active": "Active",
+      "paused": "Paused",
+      "cancelled": "Cancelled"
+    },
+    "source": {
+      "facebook": "Facebook",
+      "referral": "Referral",
+      "agency": "Agency",
+      "other": "Other"
+    },
+    "fields": {
+      "name": "Full name or company",
+      "countryOfResidence": "Country of residence",
+      "language": "Language",
+      "phone": "Phone",
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "billingStreet": "Street and number",
+      "billingPostalCode": "Postal code",
+      "billingCity": "City",
+      "billingCountry": "Country",
+      "taxNumber": "Tax number",
+      "notes": "Notes",
+      "status": "Status",
+      "source": "Source"
+    },
+    "chooseCountry": "Choose a country",
+    "unknownSource": "Unknown",
+    "sections": {
+      "contact": "Contact",
+      "billing": "Billing address",
+      "crm": "Status and source",
+      "notes": "Notes"
+    },
+    "form": {
+      "newTitle": "New customer",
+      "editTitle": "Edit customer",
+      "create": "Save customer",
+      "update": "Save changes"
+    },
+    "detail": {
+      "since": "Customer since {date}",
+      "noBilling": "No billing address entered.",
+      "noNotes": "No notes.",
+      "deleted": "This customer was deleted on {date}. The owner and family members have no access in the app."
+    },
+    "delete": {
+      "button": "Delete customer",
+      "question": "Delete customer {name}? The owner and family members lose access in the app. The data stays stored in the system.",
+      "confirm": "Yes, delete",
+      "confirming": "Deleting…"
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "Customer not found.",
+      "conflict": "Someone changed this customer in the meantime. Open the page again and enter your changes once more.",
+      "unavailable": "Saving is not possible right now. Try again in a few minutes."
+    },
+    "members": {
+      "title": "Family members",
+      "subtitle": "Who has access to the app for this customer and who may approve costs.",
+      "empty": "No family members yet.",
+      "roles": {
+        "owner": "Owner",
+        "member": "Family member"
+      },
+      "approves": "Approves costs",
+      "doesNotApprove": "Does not approve costs",
+      "ownerApproves": "The owner always approves costs.",
+      "grant": "Allow approving",
+      "revoke": "Remove approval right",
+      "remove": "Remove",
+      "removeQuestion": "Remove {name}? They lose access to this customer in the app.",
+      "removeConfirm": "Yes, remove",
+      "noInvitation": "App invitations come in the next version. Until then the member has no access.",
+      "add": {
+        "title": "Add member",
+        "fullName": "Full name",
+        "email": "Email",
+        "phone": "Phone",
+        "role": "Role",
+        "canApprove": "May approve costs",
+        "submit": "Add member",
+        "submitting": "Adding…",
+        "done": "Member added: {name}."
+      },
+      "errors": {
+        "emailUnavailable": "This email cannot be used.",
+        "emailIsStaff": "This email belongs to a staff member. Use another email for the family member.",
+        "alreadyMember": "This person is already a member of this customer.",
+        "notAllowed": "You are not allowed to do this.",
+        "unavailable": "This is not possible right now. Try again in a few minutes.",
+        "notFound": "Member not found."
+      }
+    },
+    "deletedPill": "Deleted"
   }
 }

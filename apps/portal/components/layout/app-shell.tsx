@@ -1,13 +1,17 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
 import type { Session } from "@/lib/auth/access";
-import { format, getMessages } from "@/lib/i18n";
+import { getMessages } from "@/lib/i18n";
+import { NavLink } from "./nav-link";
 import { SignOutButton } from "./sign-out-button";
 
 const t = getMessages();
 
-/** Header with navigation for portal pages. The users page is listed for admins only. */
+/**
+ * Portal layout from the admin portal mockup: side navigation (nav-width) on surface-raised and
+ * fluid content on surface. On a tablet in portrait the navigation sits above the content.
+ * Items appear as their modules are built; the users page is listed for admins only.
+ */
 export function AppShell({
   session,
   showNav,
@@ -18,39 +22,28 @@ export function AppShell({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-screen bg-surface">
-      <header className="flex items-center justify-between gap-4 border-b border-line bg-surface-raised px-8 py-3">
-        <div className="flex items-center gap-8">
+    <div className="flex min-h-screen flex-col bg-surface md:flex-row">
+      <aside className="flex flex-col gap-4 border-b border-line bg-surface-raised p-4 md:sticky md:top-0 md:h-screen md:w-nav-width md:shrink-0 md:border-r md:border-b-0">
+        <div className="px-2 pt-1 pb-2">
           <Logo />
-          {showNav ? (
-            <nav aria-label={t.nav.label} className="flex items-center gap-1">
-              <Link
-                href="/"
-                className="rounded-md px-3 py-2 text-label text-ink hover:bg-surface-sunken"
-              >
-                {t.nav.dashboard}
-              </Link>
-              {session.staffRole === "admin" ? (
-                <Link
-                  href="/users"
-                  className="rounded-md px-3 py-2 text-label text-ink hover:bg-surface-sunken"
-                >
-                  {t.nav.users}
-                </Link>
-              ) : null}
-            </nav>
-          ) : null}
         </div>
-        <div className="flex items-center gap-4">
+        {showNav ? (
+          <nav aria-label={t.nav.label} className="flex flex-row flex-wrap gap-1 md:flex-col">
+            <NavLink href="/">{t.nav.dashboard}</NavLink>
+            <NavLink href="/customers">{t.nav.customers}</NavLink>
+            {session.staffRole === "admin" ? <NavLink href="/users">{t.nav.users}</NavLink> : null}
+          </nav>
+        ) : null}
+        <div className="flex flex-col gap-2 px-2 md:mt-auto">
           {session.email ? (
-            <span className="text-body-sm text-ink-muted">
-              {format(t.auth.signedInAs, { email: session.email })}
+            <span className="truncate text-caption text-ink-muted" title={session.email}>
+              {session.email}
             </span>
           ) : null}
           <SignOutButton label={t.auth.logout} />
         </div>
-      </header>
-      {children}
+      </aside>
+      <div className="min-w-0 flex-1">{children}</div>
     </div>
   );
 }
