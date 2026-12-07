@@ -1,0 +1,58 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { PGlite, type Transaction } from "@electric-sql/pglite";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+
+const here = import.meta.dirname;
+
+/** A fresh in-memory Postgres with the Supabase stand-ins and all migrations applied. */
+export async function createTestDb(): Promise<PGlite> {
+  const pg = new PGlite();
+  await pg.exec(readFileSync(resolve(here, "supabase-stub.sql"), "utf8"));
+  await migrate(drizzle(pg), { migrationsFolder: resolve(here, "../migrations") });
+  return pg;
+}
+
+export type Claims = { sub: string; tenant_id?: string; staff_role?: string };
+
+/** Run fn inside a transaction that is always rolled back, so tests never affect each other. */
+async function inRollback<T>(pg: PGlite, fn: (tx: Transaction) => Promise<T>): Promise<T> {
+  let result: T | undefined;
+  await pg.transaction(async (tx) => {
+    result = await fn(tx);
+    await tx.rollback();
+  });
+  return result as T;
+}
+
+/**
+ * Run fn as a logged-in user: role authenticated with the given JWT claims (like PostgREST).
+ * Inside fn, "reset role" switches back to the migration owner to inspect results.
+ */
+export function asUser<T>(pg: PGlite, claims: Claims, fn: (tx: Transaction) => Promise<T>) {
+  return inRollback(pg, async (tx) => {
+    await tx.query("select set_config('request.jwt.claims', $1, true)", [
+      JSON.stringify({ role: "authenticated", ...claims }),
+    ]);
+    await tx.exec("set local role authenticated");
+    return fn(tx);
+  });
+}
+
+/** Run fn as the Supabase service role (bypasses RLS, but not triggers). */
+export function asService<T>(pg: PGlite, fn: (tx: Transaction) => Promise<T>) {
+  return inRollback(pg, async (tx) => {
+    await tx.exec("set local role service_role");
+    return fn(tx);
+  });
+}
+
+/** Run fn as the migration owner (superuser in PGlite), rolled back afterwards. */
+export function asOwner<T>(pg: PGlite, fn: (tx: Transaction) => Promise<T>) {
+  return inRollback(pg, fn);
+}
+
+export async function rows<T>(tx: Transaction | PGlite, sql: string, params: unknown[] = []) {
+  return (await tx.query<T>(sql, params)).rows;
+}

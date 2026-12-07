@@ -14,3 +14,8 @@ const messages: Record<Locale, Messages> = { bs, de, en };
 export function getMessages(locale: Locale = defaultLocale): Messages {
   return messages[locale];
 }
+
+/** Fill {placeholders} in a translation. */
+export function format(template: string, values: Record<string, string>): string {
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
+}

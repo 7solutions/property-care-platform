@@ -22,6 +22,8 @@ export default defineConfig({
   schema: "./src/schema/index.ts",
   out: "./migrations",
   dbCredentials: { url },
+  // Supabase owns its roles (anon, authenticated, ...); never create or drop them.
+  entities: { roles: { provider: "supabase" } },
   strict: true,
   verbose: true,
 });

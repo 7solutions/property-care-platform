@@ -1,0 +1,67 @@
+import type { ActorRole } from "./roles";
+
+/**
+ * Actions from the permission matrix (docs/fsd.md, section 3).
+ * The UI may use these to hide controls; the API and the database must enforce
+ * the same rules (CLAUDE.md, rule 3).
+ */
+export const actions = [
+  "customer.create",
+  "property.create",
+  "contract.changePackage",
+  "visit.plan",
+  "visit.perform",
+  "report.publish",
+  "quote.prepare",
+  "quote.suggest",
+  "quote.approve",
+  "key.checkout",
+  "alarm.acknowledge",
+  "alarm.view",
+  "arrival.announce",
+  "invoice.issue",
+  "auditLog.view",
+] as const;
+export type Action = (typeof actions)[number];
+
+export type PermissionContext = {
+  /** customer_member.can_approve of the member acting (needed for quote.approve). */
+  canApprove?: boolean;
+  /** The dispatcher is announcing an arrival on the owner's behalf. */
+  onBehalfOfOwner?: boolean;
+};
+
+type Rule = readonly ActorRole[] | ((actor: ActorRole, context: PermissionContext) => boolean);
+
+const office = ["admin", "dispatcher"] as const;
+const staff = ["admin", "dispatcher", "technician"] as const;
+
+const rules: Record<Action, Rule> = {
+  "customer.create": office,
+  "property.create": office,
+  "contract.changePackage": ["admin"],
+  "visit.plan": office,
+  "visit.perform": ["technician"],
+  "report.publish": office,
+  "quote.prepare": office,
+  // "Suggest": a technician proposes a quote that the office then prepares.
+  "quote.suggest": ["technician"],
+  // Owner always; member only with the owner's permission (customer_member.can_approve).
+  "quote.approve": (actor, { canApprove }) =>
+    actor === "owner" || (actor === "member" && canApprove === true),
+  "key.checkout": staff,
+  "alarm.acknowledge": staff,
+  // Owners and members see alarms but do not acknowledge them.
+  "alarm.view": [...staff, "owner", "member"],
+  // Owner and member; a dispatcher only on the owner's behalf.
+  "arrival.announce": (actor, { onBehalfOfOwner }) =>
+    actor === "owner" || actor === "member" || (actor === "dispatcher" && onBehalfOfOwner === true),
+  "invoice.issue": office,
+  "auditLog.view": ["admin"],
+};
+
+export function can(actor: ActorRole, action: Action, context: PermissionContext = {}): boolean {
+  const rule = rules[action] as Rule | undefined;
+  if (!rule) return false;
+  return typeof rule === "function" ? rule(actor, context) : rule.includes(actor);
+}

@@ -1,6 +1,32 @@
 {
   "app": {
-    "title": "Immobilienbetreuung – Verwaltungsportal",
-    "tagline": "Das Portal ist eingerichtet. Die Module folgen nacheinander."
+    "name": "Pazikuća",
+    "title": "Pazikuća – Büroportal"
+  },
+  "auth": {
+    "login": {
+      "title": "Anmelden",
+      "subtitle": "Portal für das Büro",
+      "email": "E-Mail-Adresse",
+      "password": "Passwort",
+      "submit": "Anmelden",
+      "submitting": "Anmeldung läuft…",
+      "errors": {
+        "missingFields": "Geben Sie E-Mail-Adresse und Passwort ein.",
+        "invalidCredentials": "E-Mail-Adresse oder Passwort ist nicht korrekt.",
+        "tooManyAttempts": "Zu viele Anmeldeversuche. Versuchen Sie es in einigen Minuten erneut.",
+        "unavailable": "Die Anmeldung ist derzeit nicht möglich. Versuchen Sie es in einigen Minuten erneut."
+      }
+    },
+    "logout": "Abmelden",
+    "signedInAs": "Angemeldet als {email}",
+    "noAccess": {
+      "title": "Das Portal ist für das Büro",
+      "body": "Ihr Konto hat keinen Zugang zum Portal. Eigentümer, Familienmitglieder und Techniker nutzen die mobile App."
+    }
+  },
+  "dashboard": {
+    "title": "Übersicht",
+    "empty": "Hier erscheinen offene Alarme, die heutigen Arbeitsaufträge und Kosten, die auf Freigabe warten."
   }
 }
