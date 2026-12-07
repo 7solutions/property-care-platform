@@ -1,7 +1,7 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { claimsFor, customers, memberships, people, seed, tenantA, type Person } from "./fixtures";
-import { asService, asUser, createTestDb, rows, type Aal, type Claims } from "./harness";
+import { asOwner, asService, asUser, createTestDb, rows, type Aal, type Claims } from "./harness";
 
 // Staff access requires a two-factor session (aal2) in the database, not only in the portal,
 // so a stolen password alone gives no office data even through the Supabase API (rule 3).
@@ -211,5 +211,38 @@ describe("app.log_mfa_reset", () => {
     await expect(
       asService(pg, (tx) => tx.query(log(people.dispatcherA.id, people.adminA.id, []))),
     ).rejects.toThrow(/factor/);
+  });
+
+  // The Supabase API exposes only the public schema; app stays private.
+  describe("public.log_mfa_reset (API entry point)", () => {
+    const call = (target: string) =>
+      `select public.log_mfa_reset('${target}', '${people.adminA.id}', array['${factorId}']::uuid[])`;
+
+    it("can be called by the service role", async () => {
+      const written = await asService(pg, async (tx) => {
+        await tx.query(call(people.dispatcherA.id));
+        await tx.exec("reset role");
+        return (await rows(tx, "select id from audit_log where new_values ? 'mfa_reset'")).length;
+      });
+      expect(written).toBe(1);
+    });
+
+    it("cannot be called by logged-in users or anonymous visitors", async () => {
+      await expect(
+        asUser(pg, claimsFor("adminA", "aal2"), (tx) => tx.query(call(people.dispatcherA.id))),
+      ).rejects.toThrow(/permission denied/);
+      await expect(
+        asOwner(pg, async (tx) => {
+          await tx.exec("set local role anon");
+          return tx.query(call(people.dispatcherA.id));
+        }),
+      ).rejects.toThrow(/permission denied/);
+    });
+
+    it("keeps every check of app.log_mfa_reset", async () => {
+      await expect(asService(pg, (tx) => tx.query(call(people.ownerB.id)))).rejects.toThrow(
+        /same tenant/,
+      );
+    });
   });
 });

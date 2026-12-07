@@ -64,3 +64,16 @@ $$;
 REVOKE ALL ON FUNCTION app.log_mfa_reset(uuid, uuid, uuid[]) FROM public, anon, authenticated;
 --> statement-breakpoint
 GRANT EXECUTE ON FUNCTION app.log_mfa_reset(uuid, uuid, uuid[]) TO service_role;
+--> statement-breakpoint
+
+-- 3. API entry point: the Supabase API exposes only the public schema, and app stays private.
+--    SECURITY INVOKER, so the caller also needs EXECUTE on app.log_mfa_reset; only the service
+--    role has it. Supabase grants new public functions to anon and authenticated by default.
+CREATE FUNCTION public.log_mfa_reset(p_target_profile_id uuid, p_actor_id uuid, p_factor_ids uuid[])
+RETURNS uuid
+LANGUAGE sql SECURITY INVOKER SET search_path = ''
+AS $$ SELECT app.log_mfa_reset(p_target_profile_id, p_actor_id, p_factor_ids) $$;
+--> statement-breakpoint
+REVOKE ALL ON FUNCTION public.log_mfa_reset(uuid, uuid, uuid[]) FROM public, anon, authenticated;
+--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION public.log_mfa_reset(uuid, uuid, uuid[]) TO service_role;
