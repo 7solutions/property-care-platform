@@ -2,6 +2,17 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-07 – Portal two-factor login
+
+- TOTP through Supabase MFA (docs/fsd.md §9, AP-112). After the password, office staff (admin, dispatcher) without a verified authenticator go to `/login/enroll` (QR code from Supabase plus the key as text, confirmed with the first code); everyone else enters a code at `/login/verify` at every login. A half-finished enrollment is removed before a new one. Technicians, owners and members are never asked; they see the no-access screen.
+- The portal requires aal2 for every page except `/login`, `/login/verify` and `/login/enroll`: `proxy.ts` routes from the verified token (`routeRequest`, no extra network call), and pages and server actions check again (`requirePortalPage`, `portalAccess`).
+- The database requires it too (rule 3): `app.staff_role()` returns the role only when the token has `aal = aal2`, so every policy and trigger built on the staff role needs two-factor login. A password alone gives a staff member only their own profile, even through the Supabase API directly. Owner/member access (`customer_member`) and the own profile stay at aal1; the mobile app has no two-factor login yet.
+- Recovery: an admin at aal2 resets another user's factors on `/users` (never their own). The server action checks the permission (`user.resetSecondFactor`, admin only), reads the target through RLS (same tenant), deletes the factors with Supabase's admin API (`auth.admin.mfa.deleteFactor`), then records the reset with `app.log_mfa_reset`, which checks again that the actor is an active admin of the target's tenant. We do not write to Supabase's `auth` schema: Supabase manages it and may change it on upgrades. If the API call fails, nothing is logged; if logging fails, the admin sees an error and the server logs it. Factors deleted before a later failure are still logged.
+- `app.log_mfa_reset` is executable only by the service role. The Supabase API exposes only the `public` schema, so `public.log_mfa_reset` (SECURITY INVOKER, service role only) is the entry point; `app` stays private.
+- After a reset, the user's existing session drops to aal1 at its next refresh (verified on the dev project); until then the current access token keeps aal2, at most for the JWT expiry.
+- Supabase's default privileges on new public tables differ between projects (older: everything; newer, like our dev project: only TRUNCATE, REFERENCES, TRIGGER). Migration 0005 grants the service role explicit privileges (SELECT, INSERT, UPDATE, DELETE; audit_log SELECT only) and never TRUNCATE, which skips row triggers. Tests run under both defaults. This also fixes the service role, which had no table access on the dev project although the earlier tests passed.
+- Verified on the dev project with temporary users: a password gives aal1 and no office data, a wrong code is rejected, the right code gives aal2, a reset deletes the factor and writes the audit row, and logged-in users and anonymous visitors cannot call `log_mfa_reset`.
+
 ## 2026-12-06 – Auth and roles
 
 - Supabase Auth, email and password only for now. Users are created by the office (no sign-up page); invitations come later (AP-13, MA-01).

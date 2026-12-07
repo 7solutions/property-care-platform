@@ -4,6 +4,7 @@ import { safeRedirectPath } from "./redirect";
 describe("safeRedirectPath", () => {
   it("keeps local paths", () => {
     expect(safeRedirectPath("/customers?page=2")).toBe("/customers?page=2");
+    expect(safeRedirectPath("/users")).toBe("/users");
   });
 
   it("falls back to the dashboard for anything else", () => {
@@ -16,6 +17,9 @@ describe("safeRedirectPath", () => {
       String.raw`/\evil.test`,
       "customers",
       "/login",
+      "/login?next=/users",
+      "/login/verify",
+      "/login/enroll?next=/users",
     ]) {
       expect(safeRedirectPath(value)).toBe("/");
     }

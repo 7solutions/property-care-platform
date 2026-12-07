@@ -21,3 +21,10 @@ export function supabaseEnv() {
     anonKey: parsed.data.NEXT_PUBLIC_SUPABASE_ANON_KEY,
   };
 }
+
+/** Service role key: server-only (bypasses RLS). Used only for Supabase admin API calls. */
+export function serviceRoleKey(): string {
+  const parsed = z.string().min(1).safeParse(process.env.SUPABASE_SERVICE_ROLE_KEY);
+  if (!parsed.success) throw new Error("SUPABASE_SERVICE_ROLE_KEY must be set in .env.local");
+  return parsed.data;
+}

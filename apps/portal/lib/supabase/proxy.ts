@@ -1,12 +1,13 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { parseClaims, routeRequest } from "@/lib/auth/access";
 import { supabaseEnv } from "@/lib/env";
 
-const PUBLIC_PATHS = ["/login"];
-
 /**
- * Refreshes the Supabase session cookie on every request and sends visitors
- * without a session to /login. Pages still check access themselves.
+ * Refreshes the Supabase session cookie on every request and routes by the verified token:
+ * no session → /login, office staff without two-factor (aal1) → /login/verify.
+ * Pages still check access themselves (lib/auth/session.ts), and the database requires
+ * aal2 for staff access.
  */
 export async function updateSession(request: NextRequest) {
   let response = NextResponse.next({ request });
@@ -26,24 +27,15 @@ export async function updateSession(request: NextRequest) {
   });
 
   const { data } = await supabase.auth.getClaims();
-  const signedIn = Boolean(data?.claims);
-  const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.includes(path);
+  const target = routeRequest(
+    request.nextUrl.pathname,
+    request.nextUrl.search,
+    parseClaims(data?.claims),
+  );
+  if (!target) return response;
 
-  if (!signedIn && !isPublic) {
-    const loginUrl = request.nextUrl.clone();
-    loginUrl.pathname = "/login";
-    loginUrl.search =
-      path === "/" ? "" : `?next=${encodeURIComponent(path + request.nextUrl.search)}`;
-    return copyCookies(response, NextResponse.redirect(loginUrl));
-  }
-  if (signedIn && path === "/login") {
-    const home = request.nextUrl.clone();
-    home.pathname = "/";
-    home.search = "";
-    return copyCookies(response, NextResponse.redirect(home));
-  }
-  return response;
+  const redirectUrl = new URL(target, request.nextUrl.origin);
+  return copyCookies(response, NextResponse.redirect(redirectUrl));
 }
 
 function copyCookies(from: NextResponse, to: NextResponse) {

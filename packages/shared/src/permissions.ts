@@ -21,6 +21,7 @@ export const actions = [
   "arrival.announce",
   "invoice.issue",
   "auditLog.view",
+  "user.resetSecondFactor",
 ] as const;
 export type Action = (typeof actions)[number];
 
@@ -58,6 +59,8 @@ const rules: Record<Action, Rule> = {
     actor === "owner" || actor === "member" || (actor === "dispatcher" && onBehalfOfOwner === true),
   "invoice.issue": office,
   "auditLog.view": ["admin"],
+  // §3: the administrator manages users; AP-112: portal users and two-factor login.
+  "user.resetSecondFactor": ["admin"],
 };
 
 export function can(actor: ActorRole, action: Action, context: PermissionContext = {}): boolean {

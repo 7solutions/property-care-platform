@@ -6,15 +6,36 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 
 const here = import.meta.dirname;
 
+/**
+ * Default privileges Supabase gives anon, authenticated and service_role on new public tables.
+ * Older projects grant everything ("permissive"); newer ones grant only TRUNCATE, REFERENCES
+ * and TRIGGER on tables and nothing on functions ("restrictive"). Migrations must be correct
+ * under both: permissive catches a missing REVOKE, restrictive a missing GRANT.
+ */
+export const supabaseDefaults = {
+  permissive: `
+    alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+    alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  `,
+  restrictive: `
+    alter default privileges in schema public grant truncate, references, trigger on tables to anon, authenticated, service_role;
+  `,
+} as const;
+export type SupabaseDefaults = keyof typeof supabaseDefaults;
+
 /** A fresh in-memory Postgres with the Supabase stand-ins and all migrations applied. */
-export async function createTestDb(): Promise<PGlite> {
+export async function createTestDb(defaults: SupabaseDefaults = "permissive"): Promise<PGlite> {
   const pg = new PGlite();
   await pg.exec(readFileSync(resolve(here, "supabase-stub.sql"), "utf8"));
+  await pg.exec(supabaseDefaults[defaults]);
   await migrate(drizzle(pg), { migrationsFolder: resolve(here, "../migrations") });
   return pg;
 }
 
-export type Claims = { sub: string; tenant_id?: string; staff_role?: string };
+/** Assurance level: aal2 after two-factor verification (Supabase MFA). */
+export type Aal = "aal1" | "aal2";
+
+export type Claims = { sub: string; tenant_id?: string; staff_role?: string; aal?: Aal };
 
 /** Run fn inside a transaction that is always rolled back, so tests never affect each other. */
 async function inRollback<T>(pg: PGlite, fn: (tx: Transaction) => Promise<T>): Promise<T> {

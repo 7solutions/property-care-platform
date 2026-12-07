@@ -52,6 +52,12 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
   },
   { row: "Issue invoice", actions: ["invoice.issue"], allowed: ["admin", "dispatcher"] },
   { row: "View audit log", actions: ["auditLog.view"], allowed: ["admin"] },
+  // §3: the administrator manages users; AP-112: portal users and two-factor login.
+  {
+    row: "Reset a user's two-factor login",
+    actions: ["user.resetSecondFactor"],
+    allowed: ["admin"],
+  },
 ];
 
 describe("permission matrix (docs/fsd.md, section 3)", () => {
