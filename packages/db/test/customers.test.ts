@@ -127,9 +127,10 @@ describe("customer status (rule 7)", () => {
 
   it("other edits are not audited", async () => {
     await asUser(pg, claimsFor("dispatcherA"), async (tx) => {
-      await tx.query("update customer set notes = 'Calls after 18:00', phone = '+49 1' where id = $1", [
-        customers.c2.id,
-      ]);
+      await tx.query(
+        "update customer set notes = 'Calls after 18:00', phone = '+49 1' where id = $1",
+        [customers.c2.id],
+      );
       expect(await customerAudit(tx, customers.c2.id)).toEqual([]);
     });
   });
@@ -152,6 +153,20 @@ describe("customer search text", () => {
       expect(await found("MILAN@")).toEqual([customers.c1.id]);
       expect(await found("170 1")).toEqual([customers.c1.id]);
       expect(await found("387 65")).toEqual([customers.c1.id]);
+    });
+  });
+
+  it("is stored without Bosnian diacritics, so 'jovanovic' finds 'Jovanović'", async () => {
+    await asUser(pg, claimsFor("dispatcherA"), async (tx) => {
+      await tx.query("update customer set name = 'Đurić Čolić Šećerović Žabić' where id = $1", [
+        customers.c1.id,
+      ]);
+      const [row] = await rows<{ search_text: string }>(
+        tx,
+        "select search_text from customer where id = $1",
+        [customers.c1.id],
+      );
+      expect(row!.search_text).toMatch(/^Duric Colic Secerovic Zabic /);
     });
   });
 
@@ -205,10 +220,9 @@ describe("family members (AP-12)", () => {
         memberships.member1OfC1.id,
       ]);
       expect(grant.affectedRows).toBe(1);
-      const remove = await tx.query(
-        "update customer_member set deleted_at = now() where id = $1",
-        [memberships.member1OfC1.id],
-      );
+      const remove = await tx.query("update customer_member set deleted_at = now() where id = $1", [
+        memberships.member1OfC1.id,
+      ]);
       expect(remove.affectedRows).toBe(1);
     });
   });

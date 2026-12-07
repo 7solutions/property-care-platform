@@ -95,11 +95,15 @@ export const customer = pgTable(
     status: customerStatusEnum("status").notNull().default("lead"),
     source: customerSourceEnum("source"),
     referredByCustomerId: uuid("referred_by_customer_id"),
-    /** For the portal search (name, email, phone, WhatsApp); maintained by the database. */
+    /**
+     * For the portal search (name, email, phone, WhatsApp); maintained by the database, without
+     * Bosnian diacritics so "jovanovic" finds "Jovanović". The portal maps the typed text the
+     * same way (apps/portal/lib/customers/query.ts, foldDiacritics).
+     */
     searchText: text("search_text")
       .notNull()
       .generatedAlwaysAs(
-        sql`coalesce(name, '') || ' ' || coalesce(email, '') || ' ' || coalesce(phone, '') || ' ' || coalesce(whatsapp, '')`,
+        sql`translate(coalesce(name, '') || ' ' || coalesce(email, '') || ' ' || coalesce(phone, '') || ' ' || coalesce(whatsapp, ''), 'ČĆŠŽĐčćšžđ', 'CCSZDccszd')`,
       ),
   },
   (t) => [
