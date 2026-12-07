@@ -1,7 +1,7 @@
 /**
  * Development seed: one tenant, its admin user and optionally a second admin
  * (SEED_SECOND_ADMIN_*, e.g. to test resetting another admin's two-factor login), plus
- * development values for areas, packages and the price list.
+ * development values for areas, packages, the price list and visit checklist templates.
  *
  *   pnpm db:seed
  *
@@ -14,7 +14,15 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { PgColumn } from "drizzle-orm/pg-core";
 import { and, eq, isNull, sql } from "drizzle-orm";
 import { createDb } from "./client";
-import { area, profiles, serviceCatalogItem, servicePackage, servicePrice, tenant } from "./schema";
+import {
+  area,
+  checklistTemplate,
+  profiles,
+  serviceCatalogItem,
+  servicePackage,
+  servicePrice,
+  tenant,
+} from "./schema";
 
 const envFile = resolve(process.cwd(), "../../.env.local");
 if (existsSync(envFile)) process.loadEnvFile(envFile);
@@ -125,6 +133,41 @@ const devServices = [
   { name: "Izlazak na teren", unit: "flat", priceCents: 6000 },
 ] as const;
 
+// DEVELOPMENT VALUES (decided 2026-12-07): visit checklists, the default and one per package.
+// The admin edits the real ones in the portal (Postavke > Checkliste).
+const baseVisitItems = [
+  {
+    text: "Vizuelni pregled spolja (krov, fasada, prozori, ograda)",
+    photoRequired: true,
+    perRoom: false,
+  },
+  { text: "Provjetriti prostoriju", photoRequired: false, perRoom: true },
+  { text: "Provjeriti vlagu i tragove curenja", photoRequired: false, perRoom: true },
+  { text: "Pustiti vodu u svim slavinama", photoRequired: false, perRoom: false },
+];
+const devVisitTemplates: {
+  name: string;
+  packageName: string | null;
+  extra: typeof baseVisitItems;
+}[] = [
+  { name: "Obilazak (standard)", packageName: null, extra: [] },
+  { name: "Obilazak Basic", packageName: "Basic", extra: [] },
+  {
+    name: "Obilazak Comfort",
+    packageName: "Comfort",
+    extra: [{ text: "Pregled nakon nevremena (ako je bilo)", photoRequired: true, perRoom: false }],
+  },
+  {
+    name: "Obilazak Premium",
+    packageName: "Premium",
+    extra: [
+      { text: "Pregled nakon nevremena (ako je bilo)", photoRequired: true, perRoom: false },
+      { text: "Očitati brojila (struja, voda, plin)", photoRequired: true, perRoom: false },
+      { text: "Preuzeti poštu", photoRequired: false, perRoom: false },
+    ],
+  },
+];
+
 /** Adds what is missing, matched by name (case ignored); never changes existing rows. */
 async function seedCatalog(db: ReturnType<typeof createDb>, tenantId: string) {
   const byName = (
@@ -159,6 +202,33 @@ async function seedCatalog(db: ReturnType<typeof createDb>, tenantId: string) {
       await db.insert(servicePackage).values({ tenantId, ...pkg, sortOrder: index + 1 });
       console.log(`created package ${pkg.name} (development price)`);
     }
+  }
+
+  for (const template of devVisitTemplates) {
+    const [existing] = await db
+      .select({ id: checklistTemplate.id })
+      .from(checklistTemplate)
+      .where(byName(checklistTemplate, template.name));
+    if (existing) continue;
+    let packageId: string | null = null;
+    if (template.packageName) {
+      const [pkg] = await db
+        .select({ id: servicePackage.id })
+        .from(servicePackage)
+        .where(byName(servicePackage, template.packageName));
+      if (!pkg) continue;
+      packageId = pkg.id;
+    }
+    const items = [...baseVisitItems, ...template.extra].map((item) => ({
+      id: crypto.randomUUID(),
+      ...item,
+    }));
+    const [created] = await db
+      .insert(checklistTemplate)
+      .values({ tenantId, name: template.name, workOrderType: "visit", packageId, items })
+      .onConflictDoNothing()
+      .returning({ id: checklistTemplate.id });
+    if (created) console.log(`created checklist template ${template.name} (development values)`);
   }
 
   for (const [index, service] of devServices.entries()) {

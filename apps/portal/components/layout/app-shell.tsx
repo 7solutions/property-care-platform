@@ -32,11 +32,18 @@ export function AppShell({
             <NavLink href="/">{t.nav.dashboard}</NavLink>
             <NavLink href="/customers">{t.nav.customers}</NavLink>
             <NavLink href="/properties">{t.nav.properties}</NavLink>
+            {canAct(session, "workOrder.view") ? (
+              <>
+                <NavLink href="/schedule">{t.nav.schedule}</NavLink>
+                <NavLink href="/work-orders">{t.nav.workOrders}</NavLink>
+              </>
+            ) : null}
             {canAct(session, "contract.view") ? (
               <>
                 <NavLink href="/contracts">{t.nav.contracts}</NavLink>
                 <NavLink href="/settings/packages">{t.nav.packages}</NavLink>
                 <NavLink href="/settings/price-list">{t.nav.priceList}</NavLink>
+                <NavLink href="/settings/checklists">{t.nav.checklists}</NavLink>
               </>
             ) : null}
             {session.staffRole === "admin" ? <NavLink href="/users">{t.nav.users}</NavLink> : null}

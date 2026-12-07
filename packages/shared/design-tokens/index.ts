@@ -93,6 +93,9 @@ export const size = {
   buttonHeight: 52,
   controlHeight: 42,
   navWidth: 240,
+  scheduleLabelWidth: 150,
+  scheduleDayMin: 112,
+  scheduleAsideWidth: 260,
 } as const;
 
 export const fontFamily = {
@@ -174,6 +177,9 @@ export const tailwindNames = {
     "button-height",
     "control-height",
     "nav-width",
+    "schedule-label-width",
+    "schedule-day-min",
+    "schedule-aside-width",
   ],
   radius: ["sm", "md", "lg", "xl", "pill"],
 } as const;

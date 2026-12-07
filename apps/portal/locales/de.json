@@ -67,7 +67,10 @@
     "properties": "Objekte",
     "contracts": "Verträge",
     "packages": "Pakete",
-    "priceList": "Preisliste"
+    "priceList": "Preisliste",
+    "schedule": "Einsatzplan",
+    "workOrders": "Aufträge",
+    "checklists": "Checklisten"
   },
   "users": {
     "title": "Benutzer",
@@ -123,7 +126,22 @@
     "total": "Gesamt: {count}",
     "pagination": "Seiten",
     "optional": "optional",
-    "breadcrumb": "Pfad"
+    "breadcrumb": "Pfad",
+    "months": [
+      "Januar",
+      "Februar",
+      "März",
+      "April",
+      "Mai",
+      "Juni",
+      "Juli",
+      "August",
+      "September",
+      "Oktober",
+      "November",
+      "Dezember"
+    ],
+    "weekdaysShort": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
   },
   "form": {
     "checkFields": "Bitte prüfen Sie die markierten Felder.",
@@ -744,6 +762,244 @@
       "unavailable": "Speichern ist gerade nicht möglich. Bitte erneut versuchen.",
       "nameTaken": "Eine Leistung mit diesem Namen gibt es bereits.",
       "areaTaken": "Ein Gebiet mit diesem Namen gibt es bereits."
+    }
+  },
+  "workOrders": {
+    "title": "Aufträge",
+    "subtitle": "Kontrollbesuche, Einsätze und andere Arbeiten vor Ort.",
+    "new": "Neuer Auftrag",
+    "empty": "Noch keine Aufträge.",
+    "noResults": "Keine Aufträge für diese Suche.",
+    "search": {
+      "label": "Aufträge suchen",
+      "placeholder": "Objekt, Adresse oder Kunde",
+      "submit": "Suchen",
+      "clear": "Zurücksetzen"
+    },
+    "filter": {
+      "status": "Status",
+      "allStatuses": "Alle Status",
+      "type": "Art",
+      "allTypes": "Alle Arten",
+      "technician": "Techniker",
+      "allTechnicians": "Alle Techniker"
+    },
+    "columns": {
+      "property": "Objekt",
+      "type": "Art",
+      "window": "Termin",
+      "technician": "Techniker",
+      "status": "Status"
+    },
+    "type": {
+      "visit": "Kontrollbesuch",
+      "intervention": "Einsatz",
+      "arrival_preparation": "Ankunftsvorbereitung",
+      "final_cleaning": "Endreinigung",
+      "seasonal": "Saisonarbeit",
+      "sensor_installation": "Sensorinstallation",
+      "initial_inspection": "Erstbegehung"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "awaiting_approval": "Wartet auf Freigabe",
+      "scheduled": "Geplant",
+      "in_progress": "In Arbeit",
+      "completed": "Erledigt",
+      "reviewed": "Geprüft",
+      "invoiced": "Abgerechnet",
+      "cancelled": "Storniert",
+      "rejected": "Abgelehnt"
+    },
+    "priority": {
+      "low": "Niedrig",
+      "normal": "Normal",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    },
+    "origin": {
+      "package": "Paket",
+      "alarm": "Alarm",
+      "owner": "Eigentümer",
+      "finding": "Befund",
+      "arrival": "Ankunft",
+      "office": "Büro"
+    },
+    "fields": {
+      "property": "Objekt",
+      "type": "Art",
+      "priority": "Priorität",
+      "description": "Beschreibung",
+      "date": "Datum",
+      "timeFrom": "Von",
+      "timeTo": "Bis",
+      "timeHint": "Ohne Uhrzeit: 08:00–10:00.",
+      "technician": "Techniker",
+      "checklistTemplate": "Checkliste",
+      "checklistHint": "Ohne Auswahl: die Standard-Checkliste dieser Art, falls vorhanden.",
+      "origin": "Herkunft",
+      "contract": "Vertrag",
+      "visit": "Besuch",
+      "window": "Termin",
+      "cancelReason": "Stornogrund",
+      "checklist": "Checkliste des Auftrags"
+    },
+    "chooseProperty": "Objekt wählen",
+    "noTechnician": "Ohne Techniker",
+    "noTemplate": "Standard",
+    "notPlanned": "Nicht geplant",
+    "visitLabel": "{package}, Besuch {number} · {month}",
+    "form": {
+      "newTitle": "Neuer Auftrag",
+      "editTitle": "Auftrag bearbeiten",
+      "create": "Auftrag anlegen",
+      "update": "Änderungen speichern"
+    },
+    "detail": {
+      "draftNote": "Der Auftrag bleibt ein Entwurf, bis Termin und Techniker feststehen.",
+      "lockedNote": "Der Auftrag ist vor Ort oder weiter und wird im Portal nicht mehr geändert.",
+      "cancelledNote": "Storniert: {reason}",
+      "checklistEmpty": "Der Auftrag hat keine Checkliste.",
+      "photo": "Foto",
+      "perRoom": "pro Raum",
+      "created": "Angelegt {date}"
+    },
+    "assign": {
+      "button": "Einplanen",
+      "title": "Auftrag einplanen",
+      "submit": "Planung speichern",
+      "submitting": "Speichern…",
+      "hint": "Termin und Techniker zusammen machen den Auftrag geplant."
+    },
+    "cancel": {
+      "button": "Auftrag stornieren",
+      "question": "Der Auftrag wird storniert und verschwindet aus dem Plan. Der Grund wird gespeichert.",
+      "confirm": "Auftrag stornieren",
+      "confirming": "Stornieren…"
+    },
+    "restore": {
+      "button": "Auftrag wiederherstellen",
+      "question": "Der Auftrag wird wieder ein Entwurf (oder geplant, wenn Termin und Techniker gesetzt sind).",
+      "confirm": "Wiederherstellen",
+      "confirming": "Wiederherstellen…"
+    },
+    "card": {
+      "title": "Aufträge",
+      "create": "Neuer Auftrag",
+      "none": "Keine offenen Aufträge.",
+      "all": "Alle Aufträge dieses Objekts"
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+      "notFound": "Auftrag nicht gefunden.",
+      "conflict": "Der Auftrag wurde inzwischen geändert. Bitte neu öffnen.",
+      "unavailable": "Die Aktion ist gerade nicht möglich. Bitte erneut versuchen.",
+      "locked": "Dieser Auftrag wird im Portal nicht mehr geändert.",
+      "technician": "Bitte einen aktiven Techniker wählen.",
+      "template": "Die Checkliste ist für diese Auftragsart nicht verfügbar.",
+      "statusNotAllowed": "Dieser Statuswechsel ist nicht erlaubt.",
+      "cancelledOnly": "Ein stornierter Auftrag kann nur wiederhergestellt werden."
+    }
+  },
+  "schedule": {
+    "title": "Einsatzplan",
+    "week": "Woche {range}",
+    "weekSame": "{from}.–{to}. {month} {year}",
+    "weekSplit": "{from}. {fromMonth} – {to}. {toMonth} {year}",
+    "orders": {
+      "one": "{count} Auftrag",
+      "few": "{count} Aufträge",
+      "many": "{count} Aufträge"
+    },
+    "unassignedCount": {
+      "one": "{count} nicht eingeplant",
+      "few": "{count} nicht eingeplant",
+      "many": "{count} nicht eingeplant"
+    },
+    "previousWeek": "Vorherige Woche",
+    "nextWeek": "Nächste Woche",
+    "views": {
+      "label": "Ansicht",
+      "day": "Tag",
+      "week": "Woche",
+      "map": "Karte",
+      "soon": "Demnächst"
+    },
+    "generate": {
+      "button": "Besuche für {month} erzeugen",
+      "generating": "Erzeugen…",
+      "done": {
+        "one": "{count} Besuch angelegt.",
+        "few": "{count} Besuche angelegt.",
+        "many": "{count} Besuche angelegt."
+      },
+      "none": "Alle Besuche für {month} gibt es schon."
+    },
+    "technician": "Techniker",
+    "dayLabel": "{day} {date}.",
+    "today": "heute",
+    "ordersShort": {
+      "one": "{count} Auftrag",
+      "few": "{count} Aufträge",
+      "many": "{count} Aufträge"
+    },
+    "noTechnicians": "Keine aktiven Techniker. Unter Benutzer hinzufügen.",
+    "unassigned": "Nicht eingeplant ({count})",
+    "unassignedHint": "Auftrag auf Techniker und Tag ziehen.",
+    "unassignedEmpty": "Alle Aufträge sind eingeplant.",
+    "cardTime": "{time} · {type}",
+    "visitSubline": "{package} · Besuch {number}",
+    "moving": "Verschieben…",
+    "moveFailed": "Auftrag nicht verschoben: {error}",
+    "assignTitle": "Ohne Ziehen einplanen",
+    "assignHint": "Auftrag, Techniker, Tag und Uhrzeit wählen.",
+    "order": "Auftrag",
+    "chooseOrder": "Auftrag wählen"
+  },
+  "checklists": {
+    "title": "Checklisten",
+    "subtitle": "Vorlagen für Kontrollbesuche und andere Aufträge, je Paket.",
+    "readOnly": "Nur Administratoren ändern sie.",
+    "new": "Neue Checkliste",
+    "empty": "Noch keine Checklisten.",
+    "columns": {
+      "name": "Name",
+      "type": "Auftragsart",
+      "package": "Paket",
+      "items": "Punkte",
+      "status": "Status"
+    },
+    "allPackages": "Alle Pakete (Standard)",
+    "status": {
+      "active": "Aktiv",
+      "inactive": "Inaktiv"
+    },
+    "fields": {
+      "name": "Name",
+      "workOrderType": "Auftragsart",
+      "package": "Paket",
+      "packageHint": "Ohne Paket: Standard-Checkliste dieser Art.",
+      "active": "Aktiv",
+      "items": "Punkte",
+      "itemText": "Punkt {number}",
+      "photoRequired": "Foto Pflicht",
+      "perRoom": "Pro Raum"
+    },
+    "addItem": "Punkt hinzufügen",
+    "removeItem": "Punkt entfernen",
+    "copyNote": "Aufträge übernehmen die Punkte beim Anlegen; Änderungen wirken nicht auf bestehende Aufträge.",
+    "form": {
+      "newTitle": "Neue Checkliste",
+      "editTitle": "Checkliste bearbeiten",
+      "create": "Checkliste anlegen",
+      "update": "Änderungen speichern"
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+      "notFound": "Checkliste nicht gefunden.",
+      "conflict": "Die Checkliste wurde inzwischen geändert. Bitte neu öffnen.",
+      "unavailable": "Die Aktion ist gerade nicht möglich. Bitte erneut versuchen.",
+      "duplicate": "Für diese Art und dieses Paket gibt es schon eine aktive Checkliste."
     }
   }
 }

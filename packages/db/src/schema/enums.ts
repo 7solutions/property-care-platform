@@ -13,6 +13,10 @@ import {
   roomConditions,
   serviceUnits,
   staffRoles,
+  workOrderOrigins,
+  workOrderPriorities,
+  workOrderStatuses,
+  workOrderTypes,
 } from "@pcp/shared";
 import { pgEnum } from "drizzle-orm/pg-core";
 
@@ -35,3 +39,8 @@ export const roomConditionEnum = pgEnum("room_condition", roomConditions);
 
 export const contractStatusEnum = pgEnum("contract_status", contractStatuses);
 export const serviceUnitEnum = pgEnum("service_unit", serviceUnits);
+
+export const workOrderTypeEnum = pgEnum("work_order_type", workOrderTypes);
+export const workOrderStatusEnum = pgEnum("work_order_status", workOrderStatuses);
+export const workOrderPriorityEnum = pgEnum("work_order_priority", workOrderPriorities);
+export const workOrderOriginEnum = pgEnum("work_order_origin", workOrderOrigins);

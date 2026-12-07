@@ -24,6 +24,9 @@ export const actions = [
   "package.manage",
   "priceList.manage",
   "visit.plan",
+  "workOrder.view",
+  "workOrder.manage",
+  "checklist.manage",
   "visit.perform",
   "report.publish",
   "quote.prepare",
@@ -79,6 +82,11 @@ const rules: Record<Action, Rule> = {
   "package.manage": ["admin"],
   "priceList.manage": ["admin"],
   "visit.plan": office,
+  // AP-41 to AP-43: the office creates, plans, assigns and cancels work orders.
+  "workOrder.view": office,
+  "workOrder.manage": office,
+  // Decided 2026-12-07: checklist templates are settings; admins edit, dispatchers read them.
+  "checklist.manage": ["admin"],
   "visit.perform": ["technician"],
   "report.publish": office,
   "quote.prepare": office,

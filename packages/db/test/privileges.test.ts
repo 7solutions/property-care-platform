@@ -25,6 +25,8 @@ const tables = [
   "contract",
   "service_catalog_item",
   "service_price",
+  "checklist_template",
+  "work_order",
 ] as const;
 
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
@@ -149,6 +151,33 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             [tenantA, customers.c1.id, property!.id, pkg!.id],
           );
           await tx.query("update package set price_cents = 1100 where id = $1", [pkg!.id]);
+          return true;
+        });
+        expect(done).toBe(true);
+      });
+
+      it("writes checklist templates and work orders, and generates visits (the monthly job)", async () => {
+        const done = await asService(pg, async (tx) => {
+          const [property] = await rows<{ id: string }>(
+            tx,
+            "insert into property (tenant_id, customer_id, name, street, city) values ($1, $2, 'P', 'S', 'C') returning id",
+            [tenantA, customers.c1.id],
+          );
+          const [template] = await rows<{ id: string }>(
+            tx,
+            "insert into checklist_template (tenant_id, name, work_order_type) values ($1, 'Service template', 'intervention') returning id",
+            [tenantA],
+          );
+          const [order] = await rows<{ id: string }>(
+            tx,
+            "insert into work_order (tenant_id, property_id, type, checklist_template_id) values ($1, $2, 'intervention', $3) returning id",
+            [tenantA, property!.id, template!.id],
+          );
+          await tx.query("update work_order set technician_id = $2 where id = $1", [
+            order!.id,
+            people.technicianA.id,
+          ]);
+          await tx.query("select public.generate_monthly_visits('2030-01-01')");
           return true;
         });
         expect(done).toBe(true);

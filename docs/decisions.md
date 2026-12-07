@@ -2,6 +2,23 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-07 – Work orders, checklists and the schedule
+
+- Work orders and schedule module (docs/fsd.md §4, §4.1, §5 E AP-40 to AP-43; §8). Day view and map (AP-42), subcontractors (AP-91), checklist answers and report submission (visit reports module), and pausing visits while the owner stays (arrivals) come later.
+- Tables: `work_order` and `checklist_template`, with the base columns (rule 4). Types: visit, intervention, arrival preparation, final cleaning, seasonal, sensor installation, initial inspection. Origins: package, alarm, owner, finding, arrival, office. Priorities: low, normal, high, urgent. Planned times are `window_from`/`window_to` in UTC (rule 6); forms take local times in Europe/Sarajevo, 08:00–10:00 when only a date is given. Field columns (start, finish, start GPS, time spent) and `parent_id` exist for the next modules.
+- Status (`app.work_order_rules`, migration 0014):
+  - Draft and scheduled follow the plan for every caller: scheduled once both a time and a technician are set, a draft otherwise.
+  - The office cancels (a reason is required, also while awaiting approval) and restores; a restored order is a draft or scheduled again and its reason is cleared. A cancelled order can only be restored.
+  - In progress, completed, reviewed, invoiced, awaiting approval and rejected are never set from the portal, and orders in those statuses are not changed there. The field app and later modules set them.
+  - The technician must be an active profile with role technician in the same tenant.
+  - Property, contract, visit month, visit number and origin never change. Only admins soft delete.
+  - Audit (rule 7): status, technician, window, cancel reason and deletion. Templates: items, active and deletion.
+- Checklist templates: items `{ id, text, photoRequired, perRoom }`, per work order type and optionally per package; one active template per tenant, type and package (the default has no package). A work order copies the items when its template is set, so template edits never reach existing orders. The template must be active, of the order's type and of the tenant. Admins edit templates (`checklist.manage`), dispatchers read them. Orders entered by hand get the type's default template unless another is chosen.
+- Monthly visits (AP-40): `public.generate_monthly_visits(month, tenant)` creates the package's visits per month as drafts for every contract that runs in the month (active, or ended within it), with the package's template or the default visit template. It is idempotent through a unique key on (contract, month, visit number) that also covers cancelled and deleted visits, so they are never recreated. Every month a contract touches gets all its visits (pro-rata comes with AP-34). Only this month or later. Office staff run it for their tenant from the schedule ("Generiši posjete za <mjesec>"); the service role or the owner (a future monthly job) for one tenant or all. It runs as the caller, so RLS still applies to office staff.
+- Technician access is written but switched off: `app.technician_access_enabled()` returns false (migration 0013), and every technician policy requires it. When the field app has two-factor login, a one-line migration replaces it to return true; the aal2 rule of `app.staff_role()` stays on top. Once on, a technician reads their assigned orders (scheduled, in progress, completed), those orders' properties, rooms and equipment, and the access details only while an order is open (scheduled or in progress). Never contracts or customers. Tested with the switch on and off.
+- Schedule (portal `/schedule`, schedule mockup): a week per technician (Monday first, local days), unassigned drafts beside it. Native HTML5 drag and drop moves an order to a technician and day, keeping its local time of day and length (no new dependency); a "Rasporedi" form does the same with keyboard or touch. Technicians have no area of their own, so a row shows the areas of that technician's orders in the week. Three size tokens were added for it (`schedule-label-width`, `schedule-day-min`, `schedule-aside-width`).
+- Seed: development visit checklists, a default plus one each for Basic, Comfort and Premium (not the company's real lists).
+
 ## 2026-12-07 – Contracts, packages and the price list
 
 - Contracts and packages module (docs/fsd.md §5 D, AP-30 to AP-32; §8). PDF contract and e-signature (AP-33), pro-rata changes (AP-34) and a second authenticator per user come later.

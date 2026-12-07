@@ -49,6 +49,9 @@
   --button-height: 52px;
   --control-height: 42px;
   --nav-width: 240px;
+  --schedule-label-width: 150px;
+  --schedule-day-min: 112px;
+  --schedule-aside-width: 260px;
 
   --font-family-sans: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --text-display: 52px;
