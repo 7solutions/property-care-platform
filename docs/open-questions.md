@@ -11,7 +11,10 @@ Questions that must be answered before or during development. Add new ones at th
 - [ ] Who is on call at night and at weekends in the first year?
 - [ ] Final product name, brand and domain ("Pazikuća" is the working name).
 - [ ] Rounding rule for EUR/BAM conversion: half away from zero to the cent is implemented in `@pcp/shared`; confirm or correct before billing. (accountant)
-- [ ] **Blocking for production:** two-factor login (TOTP) for the portal (docs/fsd.md §9, AP-112). Planned as the PR right after auth and roles, before any real customer data is entered.
+- [x] **Blocking for production:** two-factor login (TOTP) for the portal (docs/fsd.md §9, AP-112). Done in `feature/portal-2fa` (2026-12-07): enrollment on first login, a code at every login, aal2 required by the portal and by the database for staff, admin reset with audit log. See `docs/decisions.md`.
 - [ ] Account lockout after 10 failed logins (§9): Supabase only rate-limits sign-in attempts. Is rate limiting enough, or do we build a lockout (counter per account, unlock by admin or after a time)? Until decided, the portal relies on Supabase rate limiting.
 - [ ] Refresh tokens "bound to the device, revocable" (§9): Supabase refresh tokens are revocable (sign-out, admin) but not bound to a device. Acceptable, or is device binding required?
 - [ ] Which customer data may a technician see (address, access, contacts of the properties they visit)? RLS currently gives technicians no access to customers; to be defined with work orders.
+- [ ] Last admin loses their authenticator: nobody in the portal can reset them (an admin cannot reset themselves). Proposal: every tenant keeps at least two admins, plus a documented break-glass procedure where the operator deletes the factor with the Supabase admin API and records it with `public.log_mfa_reset`. Acceptable?
+- [ ] Backup for a lost phone: Supabase TOTP has no backup codes. Should users be able to add a second authenticator (Supabase allows several), or is the admin reset enough?
+- [ ] Technicians need aal2 for staff access in the database too. Today they have no staff-based access, so nothing changes; once technicians get data through the staff role (work orders), the mobile app needs two-factor login first, or that rule is revisited. Which one?

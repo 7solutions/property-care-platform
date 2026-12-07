@@ -69,7 +69,7 @@ Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable` picks th
 | Apply migrations | `pnpm db:migrate` (uses `DATABASE_URL` from `.env.local`; refuses when `APP_ENV=production`) |
 | Inspect database | `pnpm db:studio` |
 | Seed | `pnpm db:seed` (development tenant and admin user from `SEED_*` in `.env.local`; idempotent; refuses `APP_ENV=production`) |
-| Supabase project setup (once per environment) | apply migrations, then in the dashboard: Authentication > Hooks > Custom Access Token → `public.custom_access_token_hook`; JWT expiry 900 s; refresh token reuse detection on. See `docs/decisions.md` (2026-12-06, auth) |
+| Supabase project setup (once per environment) | apply migrations, then in the dashboard: Authentication > Hooks > Custom Access Token → `public.custom_access_token_hook`; Authentication > Multi-Factor: TOTP enabled (default); JWT expiry 900 s; refresh token reuse detection on; public sign-up off. See `docs/decisions.md` (2026-12-06 auth, 2026-12-07 two-factor) |
 | Add a dependency | `pnpm --filter <package> add <dep>`; in `apps/mobile` use `pnpm exec expo install <dep>`; shared versions go in the `catalog` in `pnpm-workspace.yaml` |
 | Add a shadcn/ui component | in `apps/portal`: `pnpm dlx shadcn@latest add <component>` |
 | Design tokens after editing `docs/design-system/tokens.json` | `pnpm tokens:generate` (rewrites `packages/shared/design-tokens`; commit the result, a test fails if it is stale) |
