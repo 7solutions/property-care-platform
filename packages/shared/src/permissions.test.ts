@@ -58,6 +58,14 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
     actions: ["user.resetSecondFactor"],
     allowed: ["admin"],
   },
+  // §3 role descriptions: the dispatcher works with customers; deletion is the administrator's.
+  // AP-12: family members and their approval right are managed by the office.
+  {
+    row: "Edit a customer and its family members",
+    actions: ["customer.update", "customer.manageMembers"],
+    allowed: ["admin", "dispatcher"],
+  },
+  { row: "Delete a customer", actions: ["customer.delete"], allowed: ["admin"] },
 ];
 
 describe("permission matrix (docs/fsd.md, section 3)", () => {

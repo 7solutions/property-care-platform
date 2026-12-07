@@ -46,7 +46,7 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             [tenantA],
           );
           await tx.query(
-            "insert into customer_member (tenant_id, customer_id, profile_id, role) values ($1, $2, $3, 'owner')",
+            "insert into customer_member (tenant_id, customer_id, profile_id, role, can_approve) values ($1, $2, $3, 'owner', true)",
             [tenantA, customer[0]!.id, people.owner2.id],
           );
           await tx.query("update customer set name = 'Renamed' where id = $1", [customers.c2.id]);
