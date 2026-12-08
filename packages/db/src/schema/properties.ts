@@ -29,7 +29,9 @@ import {
   roomConditionEnum,
 } from "./enums";
 import { currentTenant, isAdmin, isOffice } from "./policies";
+import { checklistAnswer } from "./reports";
 import { customer, profiles, tenant } from "./tenancy";
+import { workOrder } from "./work-orders";
 
 // Properties, access details, rooms, equipment and the initial inspection (docs/fsd.md §5 C,
 // §8). Office staff (aal2) read and write; owners and members read their own properties
@@ -41,6 +43,8 @@ import { customer, profiles, tenant } from "./tenancy";
 const inTenant = sql`tenant_id = ${currentTenant}`;
 const memberOfProperty = sql`(deleted_at is null and app.is_property_member(property_id))`;
 const completedForMember = sql`app.is_completed_inspection_member(inspection_id)`;
+/** Work order photos of the calling technician's order (switched off until the field app). */
+const workOrderOfTechnician = sql`(work_order_id is not null and app.is_assigned_work_order(work_order_id))`;
 const assignedToTechnician = sql`(deleted_at is null and app.is_assigned_property(property_id))`;
 
 export const officeWrites = (table: string) => [
@@ -331,7 +335,11 @@ export const photo = pgTable(
   {
     ...baseColumns,
     propertyId: uuid("property_id").notNull(),
-    inspectionId: uuid("inspection_id").notNull(),
+    /** A photo belongs to the initial inspection or to a work order's report (§8). */
+    inspectionId: uuid("inspection_id"),
+    workOrderId: uuid("work_order_id"),
+    /** The checklist answer it documents; its room is taken over. */
+    answerId: uuid("answer_id"),
     roomId: uuid("room_id"),
     storagePath: text("storage_path").notNull(),
     contentType: text("content_type").notNull(),
@@ -357,24 +365,41 @@ export const photo = pgTable(
       columns: [t.uploadedBy, t.tenantId],
       foreignColumns: [profiles.id, profiles.tenantId],
     }),
+    foreignKey({
+      name: "photo_work_order_fk",
+      columns: [t.workOrderId, t.propertyId],
+      foreignColumns: [workOrder.id, workOrder.propertyId],
+    }),
+    foreignKey({
+      name: "photo_answer_fk",
+      columns: [t.answerId, t.workOrderId],
+      foreignColumns: [checklistAnswer.id, checklistAnswer.workOrderId],
+    }),
     unique("photo_storage_path_unique").on(t.storagePath),
+    unique("photo_id_work_order_unique").on(t.id, t.workOrderId),
     index("photo_inspection_idx").on(t.inspectionId),
+    index("photo_work_order_idx").on(t.workOrderId),
+    check("photo_parent", sql`(${t.inspectionId} is null) <> (${t.workOrderId} is null)`),
+    check(
+      "photo_answer_needs_work_order",
+      sql`${t.answerId} is null or ${t.workOrderId} is not null`,
+    ),
     check("photo_size_positive", sql`${t.sizeBytes} > 0`),
     check("photo_content_type", sql`${t.contentType} in ('image/jpeg', 'image/png', 'image/webp')`),
     pgPolicy("photo_select", {
       for: "select",
       to: authenticatedRole,
-      using: sql`${inTenant} and (${isOffice} or ${completedForMember})`,
+      using: sql`${inTenant} and (${isOffice} or ${completedForMember} or ${workOrderOfTechnician})`,
     }),
     pgPolicy("photo_insert", {
       for: "insert",
       to: authenticatedRole,
-      withCheck: sql`${inTenant} and ${isOffice}`,
+      withCheck: sql`${inTenant} and (${isOffice} or ${workOrderOfTechnician})`,
     }),
     pgPolicy("photo_delete", {
       for: "delete",
       to: authenticatedRole,
-      using: sql`${inTenant} and ${isOffice}`,
+      using: sql`${inTenant} and (${isOffice} or ${workOrderOfTechnician})`,
     }),
   ],
 );

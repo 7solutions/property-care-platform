@@ -1,4 +1,5 @@
 import "server-only";
+import { loadFailed } from "@/lib/data/load-error";
 import {
   PROPERTY_TIME_ZONE,
   centsToInput,
@@ -90,6 +91,8 @@ async function propertiesMatching(q: string): Promise<string[]> {
       .ilike("customer.search_text", pattern)
       .limit(1000),
   ]);
+  const failed = byProperty.error ?? byCustomer.error;
+  if (failed) loadFailed("Contract search", failed);
   return [
     ...new Set(
       [...(byProperty.data ?? []), ...(byCustomer.data ?? [])].map((row) => row.id as string),
@@ -145,10 +148,7 @@ export async function listContractsOf(
     .eq(column, id)
     .is("deleted_at", null)
     .order("start_date", { ascending: false });
-  if (error) {
-    console.error("Contract list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Contract list", error);
   const today = contractToday();
   return ((data ?? []) as unknown as Omit<ContractListRow, "effectiveStatus">[]).map((row) =>
     withEffectiveStatus(row, today),
@@ -157,12 +157,13 @@ export async function listContractsOf(
 
 export async function getContract(id: string): Promise<ContractRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("contract")
     .select(contractColumns)
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
+  if (error) loadFailed("Contract", error);
   if (!data) return null;
   return withEffectiveStatus(
     data as unknown as Omit<ContractRow, "effectiveStatus">,
@@ -181,10 +182,7 @@ export async function listPropertyOptions(): Promise<
     .is("deleted_at", null)
     .order("name")
     .limit(1000);
-  if (error) {
-    console.error("Property options failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Property options", error);
   return (data ?? []) as unknown as {
     id: string;
     name: string;

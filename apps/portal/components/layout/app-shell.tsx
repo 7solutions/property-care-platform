@@ -44,6 +44,7 @@ export function AppShell({
                 <NavLink href="/settings/packages">{t.nav.packages}</NavLink>
                 <NavLink href="/settings/price-list">{t.nav.priceList}</NavLink>
                 <NavLink href="/settings/checklists">{t.nav.checklists}</NavLink>
+                <NavLink href="/settings/reports">{t.nav.reportSettings}</NavLink>
               </>
             ) : null}
             {session.staffRole === "admin" ? <NavLink href="/users">{t.nav.users}</NavLink> : null}

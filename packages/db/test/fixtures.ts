@@ -419,3 +419,108 @@ export async function seedWorkOrders(pg: PGlite) {
     );
   }
 }
+
+// --- Visit reports ---------------------------------------------------------------------------
+
+/** Items of the report template: one asked per room, one that needs a photo. */
+export const reportItems = { perRoom: id(226), photo: id(227) } as const;
+
+/** A Comfort visit template with both kinds of item (for wo3). */
+export const reportTemplate = {
+  id: id(241),
+  tenant: tenantA,
+  name: "Obilazak Comfort",
+  items: [
+    { id: reportItems.perRoom, text: "Provjeriti vlagu", photoRequired: false, perRoom: true },
+    { id: reportItems.photo, text: "Fotografisati fasadu", photoRequired: true, perRoom: false },
+  ],
+} as const;
+
+/** Meters: two on p1, one on tenant B's house. */
+export const meters = {
+  m1Power: {
+    id: id(251),
+    tenant: tenantA,
+    property: properties.p1.id,
+    type: "electricity",
+    label: "Struja VT",
+    unit: "kWh",
+  },
+  m1Water: {
+    id: id(252),
+    tenant: tenantA,
+    property: properties.p1.id,
+    type: "water",
+    label: "Voda",
+    unit: "m3",
+  },
+  mBPower: {
+    id: id(253),
+    tenant: tenantB,
+    property: properties.pB.id,
+    type: "electricity",
+    label: "Power",
+    unit: "kWh",
+  },
+} as const;
+
+/**
+ * Earlier published visits of p1 with water readings: 100 m³ on 10 Nov 2029, 110 m³ on
+ * 10 Dec 2029 (10 m³ in 30 days). wo3 is the visit whose report the tests enter.
+ */
+export const reportOrders = {
+  pastA: { id: id(261), at: "2029-11-10T08:00:00Z", water: 100 },
+  pastB: { id: id(262), at: "2029-12-10T08:00:00Z", water: 110 },
+  wo3: {
+    id: id(233),
+    from: "2030-01-10T07:00:00Z",
+    to: "2030-01-10T09:00:00Z",
+  },
+  woB: { id: id(234) },
+} as const;
+
+/** Meters, readings, the report template, wo3 (scheduled, technicianA) and tenant B's visit. */
+export async function seedReports(pg: PGlite) {
+  await pg.query(
+    "insert into checklist_template (id, tenant_id, name, work_order_type, package_id, items) values ($1, $2, $3, 'visit', $4, $5)",
+    [
+      reportTemplate.id,
+      tenantA,
+      reportTemplate.name,
+      packages.comfort.id,
+      JSON.stringify(reportTemplate.items),
+    ],
+  );
+  for (const m of Object.values(meters)) {
+    await pg.query(
+      "insert into meter (id, tenant_id, property_id, meter_type, label, unit) values ($1, $2, $3, $4, $5, $6)",
+      [m.id, m.tenant, m.property, m.type, m.label, m.unit],
+    );
+  }
+  for (const past of [reportOrders.pastA, reportOrders.pastB]) {
+    await pg.query(
+      "insert into work_order (id, tenant_id, property_id, type, technician_id, window_from, window_to, status, started_at, finished_at, published_at) values ($1, $2, $3, 'visit', $4, $5, $5::timestamptz + interval '1 hour', 'reviewed', $5, $5, $5)",
+      [past.id, tenantA, properties.p1.id, people.technicianA.id, past.at],
+    );
+    await pg.query(
+      "insert into meter_reading (tenant_id, property_id, work_order_id, meter_id, value, read_at) values ($1, $2, $3, $4, $5, $6)",
+      [tenantA, properties.p1.id, past.id, meters.m1Water.id, past.water, past.at],
+    );
+  }
+  await pg.query(
+    "insert into work_order (id, tenant_id, property_id, type, technician_id, window_from, window_to, checklist_template_id, description) values ($1, $2, $3, 'visit', $4, $5, $6, $7, 'Interna napomena: ključ kod komšije')",
+    [
+      reportOrders.wo3.id,
+      tenantA,
+      properties.p1.id,
+      people.technicianA.id,
+      reportOrders.wo3.from,
+      reportOrders.wo3.to,
+      reportTemplate.id,
+    ],
+  );
+  await pg.query(
+    "insert into work_order (id, tenant_id, property_id, type, technician_id, window_from, window_to) values ($1, $2, $3, 'visit', $4, '2030-01-10T07:00:00Z', '2030-01-10T09:00:00Z')",
+    [reportOrders.woB.id, tenantB, properties.pB.id, technicians.technicianB.id],
+  );
+}

@@ -70,7 +70,8 @@
     "priceList": "Preisliste",
     "schedule": "Einsatzplan",
     "workOrders": "Aufträge",
-    "checklists": "Checklisten"
+    "checklists": "Checklisten",
+    "reportSettings": "Berichte"
   },
   "users": {
     "title": "Benutzer",
@@ -141,7 +142,15 @@
       "November",
       "Dezember"
     ],
-    "weekdaysShort": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    "weekdaysShort": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+    "loadError": {
+      "title": "Die Daten können gerade nicht geladen werden",
+      "body": "Ein Teil der Daten für diese Seite wurde nicht geladen, deshalb wird sie nicht unvollständig angezeigt. Bitte versuchen Sie es gleich noch einmal. Wenn der Fehler bleibt, nennen Sie dem Administrator die Kennung unten.",
+      "retry": "Erneut versuchen",
+      "home": "Zur Startseite",
+      "reference": "Fehlerkennung: {digest}"
+    },
+    "photoUnavailable": "Foto derzeit nicht verfügbar. Bitte laden Sie die Seite neu."
   },
   "form": {
     "checkFields": "Bitte prüfen Sie die markierten Felder.",
@@ -782,7 +791,8 @@
       "type": "Art",
       "allTypes": "Alle Arten",
       "technician": "Techniker",
-      "allTechnicians": "Alle Techniker"
+      "allTechnicians": "Alle Techniker",
+      "forReview": "Zur Prüfung"
     },
     "columns": {
       "property": "Objekt",
@@ -857,12 +867,13 @@
     },
     "detail": {
       "draftNote": "Der Auftrag bleibt ein Entwurf, bis Termin und Techniker feststehen.",
-      "lockedNote": "Der Auftrag ist vor Ort oder weiter und wird im Portal nicht mehr geändert.",
+      "lockedNote": "Der Auftrag ist im Außendienst oder weiter; die Planung wird nicht mehr geändert. Der Bericht ist auf der Berichtsseite.",
       "cancelledNote": "Storniert: {reason}",
       "checklistEmpty": "Der Auftrag hat keine Checkliste.",
       "photo": "Foto",
       "perRoom": "pro Raum",
-      "created": "Angelegt {date}"
+      "created": "Angelegt {date}",
+      "report": "Bericht"
     },
     "assign": {
       "button": "Einplanen",
@@ -1000,6 +1011,156 @@
       "conflict": "Die Checkliste wurde inzwischen geändert. Bitte neu öffnen.",
       "unavailable": "Die Aktion ist gerade nicht möglich. Bitte erneut versuchen.",
       "duplicate": "Für diese Art und dieses Paket gibt es schon eine aktive Checkliste."
+    }
+  },
+  "reports": {
+    "title": "Bericht",
+    "open": "Bericht",
+    "performedBy": "Durchgeführt von",
+    "enteredBy": "Erfasst von {name} ({channel})",
+    "channel": {
+      "portal": "Portal",
+      "field_app": "Außendienst-App"
+    },
+    "notStarted": "Der Bericht wird erfasst, sobald der Auftrag geplant ist (Termin und Techniker).",
+    "notAvailable": "Für diesen Auftrag gibt es keinen Bericht.",
+    "start": {
+      "title": "Bericht erfassen",
+      "hint": "Im Pilotbetrieb erfasst das Büro den Bericht. Wählen Sie den Techniker, der den Besuch durchgeführt hat.",
+      "performer": "Techniker, der den Besuch durchgeführt hat",
+      "submit": "Erfassung beginnen",
+      "submitting": "Wird gestartet…"
+    },
+    "reopened": "Zur Korrektur zurückgegeben: {reason}",
+    "checklist": {
+      "title": "Checkliste",
+      "empty": "Der Auftrag hat keine Checkliste.",
+      "whole": "Gesamtes Objekt",
+      "noRooms": "Das Objekt hat keine Räume, daher können Punkte pro Raum nicht beantwortet werden.",
+      "save": "Antworten speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Antworten gespeichert.",
+      "nothing": "Wählen Sie mindestens eine Antwort.",
+      "unanswered": "Ohne Antwort",
+      "photoRequired": "Foto erforderlich"
+    },
+    "result": {
+      "ok": "In Ordnung",
+      "issue": "Problem",
+      "not_possible": "Nicht prüfbar"
+    },
+    "note": "Notiz",
+    "noteRequired": "Bei einem Problem ist eine Notiz erforderlich.",
+    "urgency": "Dringlichkeit",
+    "urgencyLevels": {
+      "normal": "Normal",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    },
+    "resolvedOnSite": "Vor Ort behoben",
+    "resolvedHint": "Der Eigentümer sieht das Problem im Bericht, es wird aber keine Intervention vorgeschlagen.",
+    "photos": {
+      "title": "Fotos",
+      "add": "Fotos hinzufügen",
+      "general": "Allgemeine Fotos",
+      "uploading": "Hochladen {done}/{total}…",
+      "failed": "{name}: Hochladen fehlgeschlagen.",
+      "notImage": "{name} ist kein Bild.",
+      "none": "Keine Fotos.",
+      "saveFirst": "Fotos zu einer Antwort fügen Sie hinzu, sobald die Antwort gespeichert ist.",
+      "alt": "Foto"
+    },
+    "meters": {
+      "title": "Zählerstände",
+      "empty": "Das Objekt hat keine aktiven Zähler. Fügen Sie sie auf der Objektseite hinzu.",
+      "value": "Stand ({unit})",
+      "save": "Zählerstände speichern",
+      "saving": "Wird gespeichert…",
+      "saved": "Zählerstände gespeichert.",
+      "nothing": "Geben Sie mindestens einen Stand ein.",
+      "warning": {
+        "decreased": "Niedriger als die letzte Ablesung",
+        "unusual": "Ungewöhnlich hoher Verbrauch"
+      }
+    },
+    "submit": {
+      "title": "Bericht abschließen",
+      "time": "Aufgewendete Zeit (Minuten)",
+      "submit": "Abschließen und zur Prüfung senden",
+      "submitting": "Wird gesendet…",
+      "incomplete": "Der Bericht ist unvollständig: {answers} ohne Antwort, {photos} ohne erforderliches Foto."
+    },
+    "review": {
+      "findings": "Vorgeschlagene Interventionen",
+      "noFindings": "Keine vorgeschlagenen Interventionen.",
+      "ownerNote": "Notiz für den Eigentümer",
+      "ownerNoteHint": "Der Eigentümer sieht diese Notiz mit dem veröffentlichten Bericht.",
+      "saveNote": "Notiz speichern",
+      "savingNote": "Wird gespeichert…",
+      "noteSaved": "Notiz gespeichert.",
+      "publish": "Bericht für den Eigentümer veröffentlichen",
+      "publishing": "Wird veröffentlicht…",
+      "published": "Am {date} für den Eigentümer veröffentlicht.",
+      "publishedAuto": "Am {date} automatisch veröffentlicht (Bericht ohne Befund).",
+      "waiting": "Der Bericht wartet auf die Prüfung durch das Büro.",
+      "reopen": "Zur Korrektur zurückgeben",
+      "reopenHint": "Der Bericht geht zurück in die Erfassung; der Grund wird gespeichert.",
+      "reopenReason": "Grund",
+      "reopenConfirm": "Zur Korrektur zurückgeben",
+      "timeSpent": "Aufgewendete Zeit: {minutes} Min.",
+      "noAnswer": "Ohne Antwort"
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diesen Schritt nicht ausführen.",
+      "notFound": "Auftrag nicht gefunden.",
+      "conflict": "Der Auftrag wurde inzwischen geändert. Laden Sie die Seite neu.",
+      "incomplete": "Der Bericht ist unvollständig.",
+      "invalid": "Prüfen Sie die Eingaben.",
+      "uploadFailed": "Das Foto wurde nicht hochgeladen.",
+      "unavailable": "Der Dienst ist derzeit nicht verfügbar. Versuchen Sie es erneut."
+    }
+  },
+  "meters": {
+    "title": "Zähler",
+    "subtitle": "Strom, Wasser und Gas; bei jedem Besuch abgelesen.",
+    "empty": "Keine Zähler.",
+    "add": "Zähler hinzufügen",
+    "edit": "Bearbeiten",
+    "save": "Zähler speichern",
+    "saving": "Wird gespeichert…",
+    "type": "Art",
+    "label": "Bezeichnung",
+    "labelHint": "Z. B. Strom HT, Strom NT, Wasser Bad",
+    "serial": "Seriennummer",
+    "unit": "Einheit",
+    "active": "Aktiv (wird bei Besuchen abgelesen)",
+    "inactive": "inaktiv",
+    "types": {
+      "electricity": "Strom",
+      "water": "Wasser",
+      "gas": "Gas"
+    },
+    "units": {
+      "kWh": "kWh",
+      "m3": "m³"
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen Zähler nicht bearbeiten.",
+      "duplicate": "Ein Zähler mit dieser Bezeichnung existiert bei diesem Objekt bereits.",
+      "unavailable": "Der Zähler wurde nicht gespeichert. Versuchen Sie es erneut."
+    }
+  },
+  "reportSettings": {
+    "title": "Berichte",
+    "subtitle": "Einstellungen für Besuchsberichte.",
+    "autoPublish": "Berichte ohne Befund automatisch veröffentlichen",
+    "autoPublishHint": "Ein Bericht ohne Probleme (auch keine vor Ort behobenen), ohne nicht prüfbare Punkte und ohne Zählerwarnungen ist für den Eigentümer sofort nach Abschluss sichtbar. Alle anderen warten auf die Prüfung durch das Büro.",
+    "save": "Speichern",
+    "saving": "Wird gespeichert…",
+    "saved": "Einstellung gespeichert.",
+    "errors": {
+      "notAllowed": "Nur ein Administrator ändert Einstellungen.",
+      "unavailable": "Die Einstellung wurde nicht gespeichert. Versuchen Sie es erneut."
     }
   }
 }

@@ -1,4 +1,5 @@
 import "server-only";
+import { loadFailed } from "@/lib/data/load-error";
 import {
   centsToInput,
   type CatalogItemInput,
@@ -47,21 +48,19 @@ export async function listPackages({ activeOnly = false } = {}): Promise<Package
   let request = supabase.from("package").select(packageColumns).is("deleted_at", null);
   if (activeOnly) request = request.eq("active", true);
   const { data, error } = await request.order("sort_order").order("name");
-  if (error) {
-    console.error("Package list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Package list", error);
   return (data ?? []) as PackageRow[];
 }
 
 export async function getPackage(id: string): Promise<PackageRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("package")
     .select(packageColumns)
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
+  if (error) loadFailed("Package", error);
   return (data as PackageRow | null) ?? null;
 }
 
@@ -73,10 +72,7 @@ export async function listAreas(): Promise<AreaRow[]> {
     .is("deleted_at", null)
     .order("sort_order")
     .order("name");
-  if (error) {
-    console.error("Area list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Area list", error);
   return (data ?? []) as AreaRow[];
 }
 
@@ -103,21 +99,19 @@ export async function listCatalogItems(): Promise<CatalogItemRow[]> {
     .is("deleted_at", null)
     .order("sort_order")
     .order("name");
-  if (error) {
-    console.error("Price list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Price list", error);
   return ((data ?? []) as unknown as ItemWithDeleted[]).map(withoutDeletedPrices);
 }
 
 export async function getCatalogItem(id: string): Promise<CatalogItemRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("service_catalog_item")
     .select(itemColumns)
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
+  if (error) loadFailed("Catalog item", error);
   return data ? withoutDeletedPrices(data as unknown as ItemWithDeleted) : null;
 }
 

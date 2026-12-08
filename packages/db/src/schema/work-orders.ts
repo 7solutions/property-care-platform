@@ -20,6 +20,7 @@ import { authenticatedRole } from "drizzle-orm/supabase";
 import { baseColumns } from "./columns";
 import { contract, servicePackage } from "./contracts";
 import {
+  reportEntryChannelEnum,
   workOrderOriginEnum,
   workOrderPriorityEnum,
   workOrderStatusEnum,
@@ -113,6 +114,18 @@ export const workOrder = pgTable(
     /** The order this one came from (an intervention from a visit's finding). */
     parentId: uuid("parent_id"),
     cancelReason: text("cancel_reason"),
+    /**
+     * Visit report (§4.1 steps 4–6, decided 2026-12-07): who did the visit, who entered the
+     * report and through which channel, the note for the owner, publishing, and the reason of
+     * the last return for correction. Set only by the report functions (migration 0016).
+     */
+    performedBy: uuid("performed_by"),
+    enteredBy: uuid("entered_by"),
+    enteredVia: reportEntryChannelEnum("entered_via"),
+    ownerNote: text("owner_note"),
+    publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
+    publishedBy: uuid("published_by"),
+    reopenReason: text("reopen_reason"),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),
@@ -140,7 +153,23 @@ export const workOrder = pgTable(
       columns: [t.parentId, t.tenantId],
       foreignColumns: [t.id, t.tenantId],
     }),
+    foreignKey({
+      name: "work_order_performed_by_fk",
+      columns: [t.performedBy, t.tenantId],
+      foreignColumns: [profiles.id, profiles.tenantId],
+    }),
+    foreignKey({
+      name: "work_order_entered_by_fk",
+      columns: [t.enteredBy, t.tenantId],
+      foreignColumns: [profiles.id, profiles.tenantId],
+    }),
+    foreignKey({
+      name: "work_order_published_by_fk",
+      columns: [t.publishedBy, t.tenantId],
+      foreignColumns: [profiles.id, profiles.tenantId],
+    }),
     unique("work_order_id_tenant_unique").on(t.id, t.tenantId),
+    unique("work_order_id_property_unique").on(t.id, t.propertyId),
     unique("work_order_visit_unique").on(t.contractId, t.visitMonth, t.visitNumber),
     index("work_order_property_idx").on(t.propertyId),
     index("work_order_technician_window_idx").on(t.technicianId, t.windowFrom),
@@ -157,6 +186,12 @@ export const workOrder = pgTable(
     ),
     check("work_order_description_length", sql`length(${t.description}) <= 2000`),
     check("work_order_checklist_array", sql`jsonb_typeof(${t.checklist}) = 'array'`),
+    check("work_order_owner_note_length", sql`length(${t.ownerNote}) <= 4000`),
+    check("work_order_reopen_reason_length", sql`length(${t.reopenReason}) <= 500`),
+    check(
+      "work_order_published_status",
+      sql`${t.publishedAt} is null or ${t.status} in ('reviewed', 'invoiced')`,
+    ),
     check("work_order_time_spent_range", sql`${t.timeSpentMinutes} between 0 and 1440`),
     pgPolicy("work_order_select", {
       for: "select",

@@ -40,6 +40,9 @@ export default async function WorkOrderPage(props: PageProps<"/work-orders/[id]"
   const editable = canManage && canEditWorkOrder(order.status);
   const technicians = editable ? await listTechnicians() : [];
   const values = workOrderFormValues(order);
+  const hasReport = ["scheduled", "in_progress", "completed", "reviewed", "invoiced"].includes(
+    order.status,
+  );
   const window = formatWindow(order.window_from, order.window_to);
   const propertyName = order.property?.name ?? "–";
   const notEntered = <span className="text-ink-muted">{t.common.notEntered}</span>;
@@ -67,14 +70,26 @@ export default async function WorkOrderPage(props: PageProps<"/work-orders/[id]"
             " · ",
           )}
           actions={
-            editable ? (
-              <Link
-                href={`/work-orders/${order.id}/edit`}
-                className={buttonVariants({ variant: "secondary" })}
-              >
-                {t.common.edit}
-              </Link>
-            ) : null
+            <>
+              {hasReport ? (
+                <Link
+                  href={`/work-orders/${order.id}/report`}
+                  className={buttonVariants({
+                    variant: order.status === "completed" ? "primary" : "secondary",
+                  })}
+                >
+                  {w.detail.report}
+                </Link>
+              ) : null}
+              {editable ? (
+                <Link
+                  href={`/work-orders/${order.id}/edit`}
+                  className={buttonVariants({ variant: "secondary" })}
+                >
+                  {t.common.edit}
+                </Link>
+              ) : null}
+            </>
           }
         />
 

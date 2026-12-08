@@ -1,4 +1,10 @@
 import {
+  answerResults,
+  findingUrgencies,
+  meterTypes,
+  meterUnits,
+  meterWarnings,
+  reportEntryChannels,
   assetTypes,
   contractStatuses,
   currencies,
@@ -44,3 +50,10 @@ export const workOrderTypeEnum = pgEnum("work_order_type", workOrderTypes);
 export const workOrderStatusEnum = pgEnum("work_order_status", workOrderStatuses);
 export const workOrderPriorityEnum = pgEnum("work_order_priority", workOrderPriorities);
 export const workOrderOriginEnum = pgEnum("work_order_origin", workOrderOrigins);
+
+export const answerResultEnum = pgEnum("answer_result", answerResults);
+export const findingUrgencyEnum = pgEnum("finding_urgency", findingUrgencies);
+export const meterTypeEnum = pgEnum("meter_type", meterTypes);
+export const meterUnitEnum = pgEnum("meter_unit", meterUnits);
+export const meterWarningEnum = pgEnum("meter_warning", meterWarnings);
+export const reportEntryChannelEnum = pgEnum("report_entry_channel", reportEntryChannels);

@@ -29,3 +29,13 @@ Every tenant keeps **at least two active admins** (decided 2026-12-07, see `docs
 **Never:** edit the `auth` schema by hand, delete the user, or skip step 3. If step 3 fails after factors were deleted, retry it with the same factor ids; if it keeps failing, record the reset in the operator log and fix the cause before closing the case.
 
 **A tenant with only one admin left:** the operator must not reset that admin alone, because `log_mfa_reset` will not accept the target as their own actor. The tenant first names a second admin (created by the operator through the admin API and `profiles`, with the tenant's written request); that admin logs in, sets up their own authenticator, and resets the first one in the portal.
+
+## Development project: the second test tenant
+
+The development Supabase project (never production) keeps a second tenant, **"E2E drugi tenant (test, ne brisati)"**, for the cross-tenant checks of the end-to-end runs: a token of another tenant must get 403 or 404, and its rows must stay invisible.
+
+- **Its only admin**, `e2e-second-tenant-admin@example.com`, is a locked anchor. It has a random password that nobody knows and is banned, so nobody can log in as it. It exists only because every tenant must keep an admin (the last-admin guard), so the tenant can't be left without one.
+- **The end-to-end scripts** create their own users in it (for example a dispatcher and a technician) and delete them at the end of each run. Nothing else should be in it.
+- **Don't delete the tenant or its anchor admin.** A script recreates the tenant if it's missing, but deleting the anchor admin by hand gets around the last-admin guard. If dev ever has to be reset, delete the anchor through the admin API together with the tenant, never by editing the `auth` schema.
+- **Leftovers after a failed run** (users `reports-e2e-*@example.com`, properties named "E2E Kuća Izvještaj …", checklists named "E2E Izvještaj …", customers named "E2E Izvještaji …") are removed with the service role in this order. First photos (and their Storage objects), meter readings, checklist answers and work orders. Then the checklist template, meters, rooms and the property, then customer members and the customer. Finally, delete the users through the admin API (`auth.admin.deleteUser`), never in the `auth` schema. Only with `APP_ENV=development`.
+- **In production** there is no test tenant and no test user. End-to-end runs never point at production.

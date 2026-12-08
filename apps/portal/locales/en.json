@@ -70,7 +70,8 @@
     "priceList": "Price list",
     "schedule": "Schedule",
     "workOrders": "Work orders",
-    "checklists": "Checklists"
+    "checklists": "Checklists",
+    "reportSettings": "Reports"
   },
   "users": {
     "title": "Users",
@@ -141,7 +142,15 @@
       "November",
       "December"
     ],
-    "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "loadError": {
+      "title": "The data can’t be loaded right now",
+      "body": "Part of the data for this page did not load, so the page is not shown incomplete. Please try again in a moment. If the error persists, give your administrator the reference below.",
+      "retry": "Try again",
+      "home": "Go to the start page",
+      "reference": "Error reference: {digest}"
+    },
+    "photoUnavailable": "Photo not available right now. Refresh the page."
   },
   "form": {
     "checkFields": "Please check the marked fields.",
@@ -782,7 +791,8 @@
       "type": "Type",
       "allTypes": "All types",
       "technician": "Technician",
-      "allTechnicians": "All technicians"
+      "allTechnicians": "All technicians",
+      "forReview": "For review"
     },
     "columns": {
       "property": "Property",
@@ -857,12 +867,13 @@
     },
     "detail": {
       "draftNote": "The work order stays a draft until it has both a time and a technician.",
-      "lockedNote": "The work order is in the field or later and is no longer changed in the portal.",
+      "lockedNote": "The work order is in the field or later; its planning no longer changes. The report is on the report page.",
       "cancelledNote": "Cancelled: {reason}",
       "checklistEmpty": "The work order has no checklist.",
       "photo": "photo",
       "perRoom": "per room",
-      "created": "Created {date}"
+      "created": "Created {date}",
+      "report": "Report"
     },
     "assign": {
       "button": "Assign",
@@ -1000,6 +1011,156 @@
       "conflict": "The checklist was changed in the meantime. Open it again.",
       "unavailable": "This is not possible right now. Try again.",
       "duplicate": "There is already an active checklist for this type and package."
+    }
+  },
+  "reports": {
+    "title": "Report",
+    "open": "Report",
+    "performedBy": "Performed by",
+    "enteredBy": "Entered by {name} ({channel})",
+    "channel": {
+      "portal": "portal",
+      "field_app": "field app"
+    },
+    "notStarted": "The report is entered once the work order is scheduled (time and technician).",
+    "notAvailable": "This work order has no report.",
+    "start": {
+      "title": "Enter the report",
+      "hint": "During the pilot the office enters reports. Choose the technician who did the visit.",
+      "performer": "Technician who did the visit",
+      "submit": "Start entry",
+      "submitting": "Starting…"
+    },
+    "reopened": "Returned for correction: {reason}",
+    "checklist": {
+      "title": "Checklist",
+      "empty": "The work order has no checklist.",
+      "whole": "Whole property",
+      "noRooms": "The property has no rooms, so items checked per room cannot be answered.",
+      "save": "Save answers",
+      "saving": "Saving…",
+      "saved": "Answers saved.",
+      "nothing": "Choose at least one answer.",
+      "unanswered": "No answer",
+      "photoRequired": "photo required"
+    },
+    "result": {
+      "ok": "OK",
+      "issue": "Issue",
+      "not_possible": "Could not check"
+    },
+    "note": "Note",
+    "noteRequired": "An issue needs a note.",
+    "urgency": "Urgency",
+    "urgencyLevels": {
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "resolvedOnSite": "Resolved on site",
+    "resolvedHint": "The owner sees the issue in the report, but no intervention is proposed.",
+    "photos": {
+      "title": "Photos",
+      "add": "Add photos",
+      "general": "General photos",
+      "uploading": "Uploading {done}/{total}…",
+      "failed": "{name}: upload failed.",
+      "notImage": "{name} is not an image.",
+      "none": "No photos.",
+      "saveFirst": "Add photos to an answer once the answer is saved.",
+      "alt": "Photo"
+    },
+    "meters": {
+      "title": "Meter readings",
+      "empty": "The property has no active meters. Add them on the property page.",
+      "value": "Reading ({unit})",
+      "save": "Save readings",
+      "saving": "Saving…",
+      "saved": "Readings saved.",
+      "nothing": "Enter at least one reading.",
+      "warning": {
+        "decreased": "Lower than the previous reading",
+        "unusual": "Unusually high use"
+      }
+    },
+    "submit": {
+      "title": "Finish the report",
+      "time": "Time spent (minutes)",
+      "submit": "Finish and send for review",
+      "submitting": "Sending…",
+      "incomplete": "The report is incomplete: {answers} without an answer, {photos} without a required photo."
+    },
+    "review": {
+      "findings": "Proposed interventions",
+      "noFindings": "No proposed interventions.",
+      "ownerNote": "Note for the owner",
+      "ownerNoteHint": "The owner sees this note with the published report.",
+      "saveNote": "Save note",
+      "savingNote": "Saving…",
+      "noteSaved": "Note saved.",
+      "publish": "Publish report to owner",
+      "publishing": "Publishing…",
+      "published": "Published to the owner on {date}.",
+      "publishedAuto": "Published automatically on {date} (report without findings).",
+      "waiting": "The report is waiting for the office's review.",
+      "reopen": "Return for correction",
+      "reopenHint": "The report goes back to entry; the reason is kept.",
+      "reopenReason": "Reason",
+      "reopenConfirm": "Return for correction",
+      "timeSpent": "Time spent: {minutes} min",
+      "noAnswer": "No answer"
+    },
+    "errors": {
+      "notAllowed": "You may not do this step.",
+      "notFound": "Work order not found.",
+      "conflict": "The work order changed meanwhile. Reload the page.",
+      "incomplete": "The report is incomplete.",
+      "invalid": "Check the entries.",
+      "uploadFailed": "The photo was not uploaded.",
+      "unavailable": "The service is unavailable right now. Try again."
+    }
+  },
+  "meters": {
+    "title": "Meters",
+    "subtitle": "Electricity, water and gas; read at every visit.",
+    "empty": "No meters.",
+    "add": "Add meter",
+    "edit": "Edit",
+    "save": "Save meter",
+    "saving": "Saving…",
+    "type": "Type",
+    "label": "Label",
+    "labelHint": "E.g. Power peak, Power off-peak, Water bathroom",
+    "serial": "Serial number",
+    "unit": "Unit",
+    "active": "Active (read at visits)",
+    "inactive": "inactive",
+    "types": {
+      "electricity": "Electricity",
+      "water": "Water",
+      "gas": "Gas"
+    },
+    "units": {
+      "kWh": "kWh",
+      "m3": "m³"
+    },
+    "errors": {
+      "notAllowed": "You may not edit meters.",
+      "duplicate": "A meter with this label already exists on this property.",
+      "unavailable": "The meter was not saved. Try again."
+    }
+  },
+  "reportSettings": {
+    "title": "Reports",
+    "subtitle": "Settings for visit reports.",
+    "autoPublish": "Publish reports without findings automatically",
+    "autoPublishHint": "A report without issues (not even ones resolved on site), without items that could not be checked and without meter warnings is visible to the owner as soon as it is finished. All others wait for the office's review.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "Setting saved.",
+    "errors": {
+      "notAllowed": "Only an admin changes settings.",
+      "unavailable": "The setting was not saved. Try again."
     }
   }
 }

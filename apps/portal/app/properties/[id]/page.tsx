@@ -19,6 +19,7 @@ import {
   getInitialInspection,
   getProperty,
   listAssets,
+  listMeters,
   listRooms,
 } from "@/lib/properties/data";
 import { formatNumber, propertyStatusTone } from "@/lib/properties/display";
@@ -27,6 +28,7 @@ import { PropertyContractCard } from "../../contracts/contract-card";
 import { PropertyWorkOrderCard } from "../../work-orders/work-order-card";
 import { AccessDetails } from "./access";
 import { Assets } from "./assets";
+import { Meters } from "./meters";
 import { DeletePropertyControl } from "./delete-control";
 import { Rooms } from "./rooms";
 import { StartInspection } from "./start-inspection";
@@ -48,13 +50,14 @@ export default async function PropertyPage(props: PageProps<"/properties/[id]">)
   const canViewAccess = canAct(session, "property.viewAccess");
   const canViewContracts = canAct(session, "contract.view");
   const canViewWorkOrders = canAct(session, "workOrder.view");
-  const [accessRow, rooms, assets, inspection, contracts, workOrders] = await Promise.all([
+  const [accessRow, rooms, assets, inspection, contracts, workOrders, meters] = await Promise.all([
     canViewAccess ? getAccess(property.id) : Promise.resolve(null),
     listRooms(property.id),
     listAssets(property.id),
     getInitialInspection(property.id),
     canViewContracts ? listContractsOf("property_id", property.id) : Promise.resolve([]),
     canViewWorkOrders ? listOpenWorkOrdersOf(property.id) : Promise.resolve([]),
+    listMeters(property.id),
   ]);
   const canEdit = !deleted && canAct(session, "property.update");
   const map = mapLink(property.latitude, property.longitude);
@@ -159,6 +162,14 @@ export default async function PropertyPage(props: PageProps<"/properties/[id]">)
 
             <Card title={p.assets.title} description={p.assets.subtitle}>
               <Assets propertyId={property.id} assets={assets} canEdit={canEdit} />
+            </Card>
+
+            <Card title={t.meters.title} description={t.meters.subtitle}>
+              <Meters
+                propertyId={property.id}
+                meters={meters}
+                canEdit={!deleted && canAct(session, "meter.manage")}
+              />
             </Card>
           </div>
 

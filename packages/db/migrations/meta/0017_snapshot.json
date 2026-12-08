@@ -1,0 +1,5067 @@
+{
+  "id": "4573b60a-5420-492f-9170-750caa599dd8",
+  "prevId": "83a1821f-baf9-48a3-b65d-6a43dde94606",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.contract": {
+      "name": "contract",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "package_id": {
+          "name": "package_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "contract_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "package_name": {
+          "name": "package_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "visits_per_month": {
+          "name": "visits_per_month",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "included_services": {
+          "name": "included_services",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "currency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "start_date": {
+          "name": "start_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "end_date": {
+          "name": "end_date",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notice_period_days": {
+          "name": "notice_period_days",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 30
+        },
+        "limit_without_approval_cents": {
+          "name": "limit_without_approval_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 5000
+        },
+        "emergency_limit_cents": {
+          "name": "emergency_limit_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 15000
+        },
+        "response_deadline_hours": {
+          "name": "response_deadline_hours",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 48
+        },
+        "scope_of_authority": {
+          "name": "scope_of_authority",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activated_at": {
+          "name": "activated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "activated_by": {
+          "name": "activated_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "contract_property_idx": {
+          "name": "contract_property_idx",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "contract_customer_idx": {
+          "name": "contract_customer_idx",
+          "columns": [
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "contract_one_draft_per_property": {
+          "name": "contract_one_draft_per_property",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"contract\".\"status\" = 'draft' and \"contract\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "contract_tenant_id_tenant_id_fk": {
+          "name": "contract_tenant_id_tenant_id_fk",
+          "tableFrom": "contract",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "contract_customer_id_tenant_id_customer_id_tenant_id_fk": {
+          "name": "contract_customer_id_tenant_id_customer_id_tenant_id_fk",
+          "tableFrom": "contract",
+          "columnsFrom": [
+            "customer_id",
+            "tenant_id"
+          ],
+          "tableTo": "customer",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "contract_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "contract_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "contract",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "contract_property_customer_fk": {
+          "name": "contract_property_customer_fk",
+          "tableFrom": "contract",
+          "columnsFrom": [
+            "property_id",
+            "customer_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "customer_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "contract_package_id_tenant_id_package_id_tenant_id_fk": {
+          "name": "contract_package_id_tenant_id_package_id_tenant_id_fk",
+          "tableFrom": "contract",
+          "columnsFrom": [
+            "package_id",
+            "tenant_id"
+          ],
+          "tableTo": "package",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "contract_activated_by_profiles_id_fk": {
+          "name": "contract_activated_by_profiles_id_fk",
+          "tableFrom": "contract",
+          "columnsFrom": [
+            "activated_by"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "contract_id_property_unique": {
+          "name": "contract_id_property_unique",
+          "columns": [
+            "id",
+            "property_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "contract_select": {
+          "name": "contract_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (deleted_at is null and status <> 'draft' and app.is_customer_owner(customer_id)))"
+        },
+        "contract_insert": {
+          "name": "contract_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "contract_update": {
+          "name": "contract_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "contract_limit_without_approval_range": {
+          "name": "contract_limit_without_approval_range",
+          "value": "\"contract\".\"limit_without_approval_cents\" between 0 and 10000000"
+        },
+        "contract_emergency_limit_range": {
+          "name": "contract_emergency_limit_range",
+          "value": "\"contract\".\"emergency_limit_cents\" between 0 and 10000000"
+        },
+        "contract_price_range": {
+          "name": "contract_price_range",
+          "value": "\"contract\".\"price_cents\" between 0 and 10000000"
+        },
+        "contract_response_deadline_range": {
+          "name": "contract_response_deadline_range",
+          "value": "\"contract\".\"response_deadline_hours\" between 1 and 720"
+        },
+        "contract_notice_period_range": {
+          "name": "contract_notice_period_range",
+          "value": "\"contract\".\"notice_period_days\" between 0 and 365"
+        },
+        "contract_end_after_start": {
+          "name": "contract_end_after_start",
+          "value": "\"contract\".\"end_date\" >= \"contract\".\"start_date\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.service_catalog_item": {
+      "name": "service_catalog_item",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unit": {
+          "name": "unit",
+          "type": "service_unit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "requires_approval": {
+          "name": "requires_approval",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "service_catalog_item_name_unique": {
+          "name": "service_catalog_item_name_unique",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"service_catalog_item\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "service_catalog_item_tenant_id_tenant_id_fk": {
+          "name": "service_catalog_item_tenant_id_tenant_id_fk",
+          "tableFrom": "service_catalog_item",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "service_catalog_item_id_tenant_unique": {
+          "name": "service_catalog_item_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "service_catalog_item_select": {
+          "name": "service_catalog_item_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "service_catalog_item_insert": {
+          "name": "service_catalog_item_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        },
+        "service_catalog_item_update": {
+          "name": "service_catalog_item_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.package": {
+      "name": "package",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visits_per_month": {
+          "name": "visits_per_month",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "included_services": {
+          "name": "included_services",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "currency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'EUR'"
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "package_name_unique": {
+          "name": "package_name_unique",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"package\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "package_tenant_id_tenant_id_fk": {
+          "name": "package_tenant_id_tenant_id_fk",
+          "tableFrom": "package",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "package_id_tenant_unique": {
+          "name": "package_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "package_select": {
+          "name": "package_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "package_insert": {
+          "name": "package_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        },
+        "package_update": {
+          "name": "package_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        }
+      },
+      "checkConstraints": {
+        "package_visits_per_month_range": {
+          "name": "package_visits_per_month_range",
+          "value": "\"package\".\"visits_per_month\" between 1 and 31"
+        },
+        "package_price_range": {
+          "name": "package_price_range",
+          "value": "\"package\".\"price_cents\" between 0 and 10000000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.service_price": {
+      "name": "service_price",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "area_id": {
+          "name": "area_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "price_cents": {
+          "name": "price_cents",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "currency": {
+          "name": "currency",
+          "type": "currency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'EUR'"
+        }
+      },
+      "indexes": {
+        "service_price_item_area_unique": {
+          "name": "service_price_item_area_unique",
+          "columns": [
+            {
+              "expression": "item_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "area_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"service_price\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "service_price_tenant_id_tenant_id_fk": {
+          "name": "service_price_tenant_id_tenant_id_fk",
+          "tableFrom": "service_price",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "service_price_item_id_tenant_id_service_catalog_item_id_tenant_id_fk": {
+          "name": "service_price_item_id_tenant_id_service_catalog_item_id_tenant_id_fk",
+          "tableFrom": "service_price",
+          "columnsFrom": [
+            "item_id",
+            "tenant_id"
+          ],
+          "tableTo": "service_catalog_item",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "service_price_area_id_tenant_id_area_id_tenant_id_fk": {
+          "name": "service_price_area_id_tenant_id_area_id_tenant_id_fk",
+          "tableFrom": "service_price",
+          "columnsFrom": [
+            "area_id",
+            "tenant_id"
+          ],
+          "tableTo": "area",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "service_price_select": {
+          "name": "service_price_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "service_price_insert": {
+          "name": "service_price_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        },
+        "service_price_update": {
+          "name": "service_price_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        }
+      },
+      "checkConstraints": {
+        "service_price_range": {
+          "name": "service_price_range",
+          "value": "\"service_price\".\"price_cents\" between 0 and 10000000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.area": {
+      "name": "area",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "area_name_unique": {
+          "name": "area_name_unique",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"name\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"area\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "area_tenant_id_tenant_id_fk": {
+          "name": "area_tenant_id_tenant_id_fk",
+          "tableFrom": "area",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "area_id_tenant_unique": {
+          "name": "area_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "area_select": {
+          "name": "area_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "area_insert": {
+          "name": "area_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        },
+        "area_update": {
+          "name": "area_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.asset": {
+      "name": "asset",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "asset_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "make_model": {
+          "name": "make_model",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "installed_year": {
+          "name": "installed_year",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "warranty_until": {
+          "name": "warranty_until",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "last_service_on": {
+          "name": "last_service_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "asset_property_idx": {
+          "name": "asset_property_idx",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "asset_tenant_id_tenant_id_fk": {
+          "name": "asset_tenant_id_tenant_id_fk",
+          "tableFrom": "asset",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "asset_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "asset_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "asset",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "asset_select": {
+          "name": "asset_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (deleted_at is null and app.is_property_member(property_id)) or (deleted_at is null and app.is_assigned_property(property_id)))"
+        },
+        "asset_insert": {
+          "name": "asset_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "asset_update": {
+          "name": "asset_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "asset_installed_year_range": {
+          "name": "asset_installed_year_range",
+          "value": "\"asset\".\"installed_year\" between 1900 and 2100"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inspection": {
+      "name": "inspection",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kind": {
+          "name": "kind",
+          "type": "inspection_kind",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'initial'"
+        },
+        "status": {
+          "name": "status",
+          "type": "inspection_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "inspected_on": {
+          "name": "inspected_on",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "installations": {
+          "name": "installations",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "meters": {
+          "name": "meters",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        },
+        "risks": {
+          "name": "risks",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_at": {
+          "name": "completed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "completed_by": {
+          "name": "completed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "inspection_initial_unique": {
+          "name": "inspection_initial_unique",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"inspection\".\"kind\" = 'initial' and \"inspection\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "inspection_tenant_id_tenant_id_fk": {
+          "name": "inspection_tenant_id_tenant_id_fk",
+          "tableFrom": "inspection",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "inspection_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "inspection",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_completed_by_tenant_id_profiles_id_tenant_id_fk": {
+          "name": "inspection_completed_by_tenant_id_profiles_id_tenant_id_fk",
+          "tableFrom": "inspection",
+          "columnsFrom": [
+            "completed_by",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "inspection_id_property_unique": {
+          "name": "inspection_id_property_unique",
+          "columns": [
+            "id",
+            "property_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "inspection_select": {
+          "name": "inspection_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_completed_inspection_member(id))"
+        },
+        "inspection_insert": {
+          "name": "inspection_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "inspection_update": {
+          "name": "inspection_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "inspection_completed_has_date": {
+          "name": "inspection_completed_has_date",
+          "value": "\"inspection\".\"status\" <> 'completed' or \"inspection\".\"inspected_on\" is not null"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inspection_addendum": {
+      "name": "inspection_addendum",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inspection_id": {
+          "name": "inspection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "text": {
+          "name": "text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "author_id": {
+          "name": "author_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        }
+      },
+      "indexes": {
+        "inspection_addendum_inspection_idx": {
+          "name": "inspection_addendum_inspection_idx",
+          "columns": [
+            {
+              "expression": "inspection_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "inspection_addendum_tenant_id_tenant_id_fk": {
+          "name": "inspection_addendum_tenant_id_tenant_id_fk",
+          "tableFrom": "inspection_addendum",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_addendum_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "inspection_addendum_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "inspection_addendum",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_addendum_inspection_id_property_id_inspection_id_property_id_fk": {
+          "name": "inspection_addendum_inspection_id_property_id_inspection_id_property_id_fk",
+          "tableFrom": "inspection_addendum",
+          "columnsFrom": [
+            "inspection_id",
+            "property_id"
+          ],
+          "tableTo": "inspection",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_addendum_author_id_tenant_id_profiles_id_tenant_id_fk": {
+          "name": "inspection_addendum_author_id_tenant_id_profiles_id_tenant_id_fk",
+          "tableFrom": "inspection_addendum",
+          "columnsFrom": [
+            "author_id",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "inspection_addendum_select": {
+          "name": "inspection_addendum_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_completed_inspection_member(inspection_id))"
+        },
+        "inspection_addendum_insert": {
+          "name": "inspection_addendum_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin' and author_id = auth.uid()"
+        }
+      },
+      "checkConstraints": {
+        "inspection_addendum_text_length": {
+          "name": "inspection_addendum_text_length",
+          "value": "length(\"inspection_addendum\".\"text\") between 1 and 2000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.inspection_room": {
+      "name": "inspection_room",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inspection_id": {
+          "name": "inspection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "room_name": {
+          "name": "room_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "condition": {
+          "name": "condition",
+          "type": "room_condition",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "inspection_room_tenant_id_tenant_id_fk": {
+          "name": "inspection_room_tenant_id_tenant_id_fk",
+          "tableFrom": "inspection_room",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_room_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "inspection_room_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "inspection_room",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_room_inspection_id_property_id_inspection_id_property_id_fk": {
+          "name": "inspection_room_inspection_id_property_id_inspection_id_property_id_fk",
+          "tableFrom": "inspection_room",
+          "columnsFrom": [
+            "inspection_id",
+            "property_id"
+          ],
+          "tableTo": "inspection",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "inspection_room_room_id_property_id_room_id_property_id_fk": {
+          "name": "inspection_room_room_id_property_id_room_id_property_id_fk",
+          "tableFrom": "inspection_room",
+          "columnsFrom": [
+            "room_id",
+            "property_id"
+          ],
+          "tableTo": "room",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "inspection_room_unique": {
+          "name": "inspection_room_unique",
+          "columns": [
+            "inspection_id",
+            "room_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "inspection_room_select": {
+          "name": "inspection_room_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_completed_inspection_member(inspection_id))"
+        },
+        "inspection_room_insert": {
+          "name": "inspection_room_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "inspection_room_update": {
+          "name": "inspection_room_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.photo": {
+      "name": "photo",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "inspection_id": {
+          "name": "inspection_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "work_order_id": {
+          "name": "work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "answer_id": {
+          "name": "answer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "storage_path": {
+          "name": "storage_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "content_type": {
+          "name": "content_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "size_bytes": {
+          "name": "size_bytes",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "taken_at": {
+          "name": "taken_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "uploaded_by": {
+          "name": "uploaded_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "photo_inspection_idx": {
+          "name": "photo_inspection_idx",
+          "columns": [
+            {
+              "expression": "inspection_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "photo_work_order_idx": {
+          "name": "photo_work_order_idx",
+          "columns": [
+            {
+              "expression": "work_order_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "photo_tenant_id_tenant_id_fk": {
+          "name": "photo_tenant_id_tenant_id_fk",
+          "tableFrom": "photo",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "photo_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "photo_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "photo",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "photo_inspection_id_property_id_inspection_id_property_id_fk": {
+          "name": "photo_inspection_id_property_id_inspection_id_property_id_fk",
+          "tableFrom": "photo",
+          "columnsFrom": [
+            "inspection_id",
+            "property_id"
+          ],
+          "tableTo": "inspection",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "photo_room_id_property_id_room_id_property_id_fk": {
+          "name": "photo_room_id_property_id_room_id_property_id_fk",
+          "tableFrom": "photo",
+          "columnsFrom": [
+            "room_id",
+            "property_id"
+          ],
+          "tableTo": "room",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "photo_uploaded_by_tenant_id_profiles_id_tenant_id_fk": {
+          "name": "photo_uploaded_by_tenant_id_profiles_id_tenant_id_fk",
+          "tableFrom": "photo",
+          "columnsFrom": [
+            "uploaded_by",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "photo_work_order_fk": {
+          "name": "photo_work_order_fk",
+          "tableFrom": "photo",
+          "columnsFrom": [
+            "work_order_id",
+            "property_id"
+          ],
+          "tableTo": "work_order",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "photo_answer_fk": {
+          "name": "photo_answer_fk",
+          "tableFrom": "photo",
+          "columnsFrom": [
+            "answer_id",
+            "work_order_id"
+          ],
+          "tableTo": "checklist_answer",
+          "columnsTo": [
+            "id",
+            "work_order_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "photo_storage_path_unique": {
+          "name": "photo_storage_path_unique",
+          "columns": [
+            "storage_path"
+          ],
+          "nullsNotDistinct": false
+        },
+        "photo_id_work_order_unique": {
+          "name": "photo_id_work_order_unique",
+          "columns": [
+            "id",
+            "work_order_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "photo_select": {
+          "name": "photo_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_completed_inspection_member(inspection_id) or (work_order_id is not null and app.is_assigned_work_order(work_order_id)))"
+        },
+        "photo_insert": {
+          "name": "photo_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (work_order_id is not null and app.is_assigned_work_order(work_order_id)))"
+        },
+        "photo_delete": {
+          "name": "photo_delete",
+          "as": "PERMISSIVE",
+          "for": "DELETE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (work_order_id is not null and app.is_assigned_work_order(work_order_id)))"
+        }
+      },
+      "checkConstraints": {
+        "photo_parent": {
+          "name": "photo_parent",
+          "value": "(\"photo\".\"inspection_id\" is null) <> (\"photo\".\"work_order_id\" is null)"
+        },
+        "photo_answer_needs_work_order": {
+          "name": "photo_answer_needs_work_order",
+          "value": "\"photo\".\"answer_id\" is null or \"photo\".\"work_order_id\" is not null"
+        },
+        "photo_size_positive": {
+          "name": "photo_size_positive",
+          "value": "\"photo\".\"size_bytes\" > 0"
+        },
+        "photo_content_type": {
+          "name": "photo_content_type",
+          "value": "\"photo\".\"content_type\" in ('image/jpeg', 'image/png', 'image/webp')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.property": {
+      "name": "property",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "street": {
+          "name": "street",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "postal_code": {
+          "name": "postal_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "city": {
+          "name": "city",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "area_id": {
+          "name": "area_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "latitude": {
+          "name": "latitude",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "longitude": {
+          "name": "longitude",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "type": {
+          "name": "type",
+          "type": "property_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'house'"
+        },
+        "living_area_m2": {
+          "name": "living_area_m2",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "plot_area_m2": {
+          "name": "plot_area_m2",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "features": {
+          "name": "features",
+          "type": "property_feature[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "status": {
+          "name": "status",
+          "type": "property_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'active'"
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "type": "stored",
+            "as": "translate(coalesce(name, '') || ' ' || coalesce(street, '') || ' ' || coalesce(postal_code, '') || ' ' || coalesce(city, ''), 'ČĆŠŽĐčćšžđ', 'CCSZDccszd')"
+          }
+        }
+      },
+      "indexes": {
+        "property_customer_idx": {
+          "name": "property_customer_idx",
+          "columns": [
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "property_tenant_id_tenant_id_fk": {
+          "name": "property_tenant_id_tenant_id_fk",
+          "tableFrom": "property",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "property_customer_id_tenant_id_customer_id_tenant_id_fk": {
+          "name": "property_customer_id_tenant_id_customer_id_tenant_id_fk",
+          "tableFrom": "property",
+          "columnsFrom": [
+            "customer_id",
+            "tenant_id"
+          ],
+          "tableTo": "customer",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "property_area_id_tenant_id_area_id_tenant_id_fk": {
+          "name": "property_area_id_tenant_id_area_id_tenant_id_fk",
+          "tableFrom": "property",
+          "columnsFrom": [
+            "area_id",
+            "tenant_id"
+          ],
+          "tableTo": "area",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "property_id_tenant_unique": {
+          "name": "property_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "property_id_customer_unique": {
+          "name": "property_id_customer_unique",
+          "columns": [
+            "id",
+            "customer_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "property_select": {
+          "name": "property_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (deleted_at is null and (app.is_customer_member(customer_id) or app.is_assigned_property(id))))"
+        },
+        "property_insert": {
+          "name": "property_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "property_update": {
+          "name": "property_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "property_latitude_range": {
+          "name": "property_latitude_range",
+          "value": "\"property\".\"latitude\" between -90 and 90"
+        },
+        "property_longitude_range": {
+          "name": "property_longitude_range",
+          "value": "\"property\".\"longitude\" between -180 and 180"
+        },
+        "property_gps_pair": {
+          "name": "property_gps_pair",
+          "value": "(\"property\".\"latitude\" is null) = (\"property\".\"longitude\" is null)"
+        },
+        "property_living_area_positive": {
+          "name": "property_living_area_positive",
+          "value": "\"property\".\"living_area_m2\" > 0"
+        },
+        "property_plot_area_positive": {
+          "name": "property_plot_area_positive",
+          "value": "\"property\".\"plot_area_m2\" > 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.property_access": {
+      "name": "property_access",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "key_location": {
+          "name": "key_location",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "door_code": {
+          "name": "door_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alarm_code": {
+          "name": "alarm_code",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "neighbour_name": {
+          "name": "neighbour_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "neighbour_phone": {
+          "name": "neighbour_phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "property_access_property_unique": {
+          "name": "property_access_property_unique",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"property_access\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "property_access_tenant_id_tenant_id_fk": {
+          "name": "property_access_tenant_id_tenant_id_fk",
+          "tableFrom": "property_access",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "property_access_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "property_access_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "property_access",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "property_access_select": {
+          "name": "property_access_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (deleted_at is null and app.is_open_assignment_property(property_id)))"
+        },
+        "property_access_insert": {
+          "name": "property_access_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "property_access_update": {
+          "name": "property_access_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.room": {
+      "name": "room",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sort_order": {
+          "name": "sort_order",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        }
+      },
+      "indexes": {
+        "room_property_idx": {
+          "name": "room_property_idx",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "room_tenant_id_tenant_id_fk": {
+          "name": "room_tenant_id_tenant_id_fk",
+          "tableFrom": "room",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "room_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "room_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "room",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "room_id_property_unique": {
+          "name": "room_id_property_unique",
+          "columns": [
+            "id",
+            "property_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "room_select": {
+          "name": "room_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (deleted_at is null and app.is_property_member(property_id)) or (deleted_at is null and app.is_assigned_property(property_id)))"
+        },
+        "room_insert": {
+          "name": "room_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "room_update": {
+          "name": "room_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.checklist_answer": {
+      "name": "checklist_answer",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "work_order_id": {
+          "name": "work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "item_id": {
+          "name": "item_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "room_id": {
+          "name": "room_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "result": {
+          "name": "result",
+          "type": "answer_result",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "urgency": {
+          "name": "urgency",
+          "type": "finding_urgency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "resolved_on_site": {
+          "name": "resolved_on_site",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "finding_work_order_id": {
+          "name": "finding_work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {
+        "checklist_answer_tenant_id_tenant_id_fk": {
+          "name": "checklist_answer_tenant_id_tenant_id_fk",
+          "tableFrom": "checklist_answer",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "checklist_answer_work_order_fk": {
+          "name": "checklist_answer_work_order_fk",
+          "tableFrom": "checklist_answer",
+          "columnsFrom": [
+            "work_order_id",
+            "property_id"
+          ],
+          "tableTo": "work_order",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "checklist_answer_room_fk": {
+          "name": "checklist_answer_room_fk",
+          "tableFrom": "checklist_answer",
+          "columnsFrom": [
+            "room_id",
+            "property_id"
+          ],
+          "tableTo": "room",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "checklist_answer_finding_fk": {
+          "name": "checklist_answer_finding_fk",
+          "tableFrom": "checklist_answer",
+          "columnsFrom": [
+            "finding_work_order_id",
+            "tenant_id"
+          ],
+          "tableTo": "work_order",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "checklist_answer_id_work_order_unique": {
+          "name": "checklist_answer_id_work_order_unique",
+          "columns": [
+            "id",
+            "work_order_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "checklist_answer_item_room_unique": {
+          "name": "checklist_answer_item_room_unique",
+          "columns": [
+            "work_order_id",
+            "item_id",
+            "room_id"
+          ],
+          "nullsNotDistinct": true
+        }
+      },
+      "policies": {
+        "checklist_answer_select": {
+          "name": "checklist_answer_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))"
+        },
+        "checklist_answer_insert": {
+          "name": "checklist_answer_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))"
+        },
+        "checklist_answer_update": {
+          "name": "checklist_answer_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))",
+          "withCheck": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))"
+        }
+      },
+      "checkConstraints": {
+        "checklist_answer_issue_note": {
+          "name": "checklist_answer_issue_note",
+          "value": "\"checklist_answer\".\"result\" <> 'issue' or length(trim(coalesce(\"checklist_answer\".\"note\", ''))) > 0"
+        },
+        "checklist_answer_issue_fields": {
+          "name": "checklist_answer_issue_fields",
+          "value": "\"checklist_answer\".\"result\" = 'issue' or (\"checklist_answer\".\"urgency\" is null and not \"checklist_answer\".\"resolved_on_site\")"
+        },
+        "checklist_answer_note_length": {
+          "name": "checklist_answer_note_length",
+          "value": "length(\"checklist_answer\".\"note\") <= 2000"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.meter": {
+      "name": "meter",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meter_type": {
+          "name": "meter_type",
+          "type": "meter_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "label": {
+          "name": "label",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "serial_number": {
+          "name": "serial_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "unit": {
+          "name": "unit",
+          "type": "meter_unit",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "meter_label_unique": {
+          "name": "meter_label_unique",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "lower(\"label\")",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"meter\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "meter_tenant_id_tenant_id_fk": {
+          "name": "meter_tenant_id_tenant_id_fk",
+          "tableFrom": "meter",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "meter_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "meter_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "meter",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "meter_id_property_unique": {
+          "name": "meter_id_property_unique",
+          "columns": [
+            "id",
+            "property_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "meter_select": {
+          "name": "meter_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (deleted_at is null and app.is_property_member(property_id)) or (deleted_at is null and app.is_assigned_property(property_id)))"
+        },
+        "meter_insert": {
+          "name": "meter_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "meter_update": {
+          "name": "meter_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "meter_label_length": {
+          "name": "meter_label_length",
+          "value": "length(\"meter\".\"label\") between 1 and 60"
+        },
+        "meter_serial_number_length": {
+          "name": "meter_serial_number_length",
+          "value": "length(\"meter\".\"serial_number\") <= 60"
+        },
+        "meter_unit_fits_type": {
+          "name": "meter_unit_fits_type",
+          "value": "(\"meter\".\"meter_type\" = 'electricity' and \"meter\".\"unit\" = 'kWh') or (\"meter\".\"meter_type\" = 'water' and \"meter\".\"unit\" = 'm3') or \"meter\".\"meter_type\" = 'gas'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.meter_reading": {
+      "name": "meter_reading",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_order_id": {
+          "name": "work_order_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "meter_id": {
+          "name": "meter_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "value": {
+          "name": "value",
+          "type": "numeric(14, 3)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "photo_id": {
+          "name": "photo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "read_at": {
+          "name": "read_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "warning": {
+          "name": "warning",
+          "type": "meter_warning",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "meter_reading_meter_read_at_idx": {
+          "name": "meter_reading_meter_read_at_idx",
+          "columns": [
+            {
+              "expression": "meter_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "read_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "meter_reading_tenant_id_tenant_id_fk": {
+          "name": "meter_reading_tenant_id_tenant_id_fk",
+          "tableFrom": "meter_reading",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "meter_reading_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "meter_reading_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "meter_reading",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "meter_reading_work_order_fk": {
+          "name": "meter_reading_work_order_fk",
+          "tableFrom": "meter_reading",
+          "columnsFrom": [
+            "work_order_id",
+            "property_id"
+          ],
+          "tableTo": "work_order",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "meter_reading_meter_fk": {
+          "name": "meter_reading_meter_fk",
+          "tableFrom": "meter_reading",
+          "columnsFrom": [
+            "meter_id",
+            "property_id"
+          ],
+          "tableTo": "meter",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "meter_reading_photo_fk": {
+          "name": "meter_reading_photo_fk",
+          "tableFrom": "meter_reading",
+          "columnsFrom": [
+            "photo_id",
+            "work_order_id"
+          ],
+          "tableTo": "photo",
+          "columnsTo": [
+            "id",
+            "work_order_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "meter_reading_one_per_visit": {
+          "name": "meter_reading_one_per_visit",
+          "columns": [
+            "work_order_id",
+            "meter_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "meter_reading_select": {
+          "name": "meter_reading_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))"
+        },
+        "meter_reading_insert": {
+          "name": "meter_reading_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))"
+        },
+        "meter_reading_update": {
+          "name": "meter_reading_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))",
+          "withCheck": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_assigned_work_order(work_order_id))"
+        }
+      },
+      "checkConstraints": {
+        "meter_reading_value_positive": {
+          "name": "meter_reading_value_positive",
+          "value": "\"meter_reading\".\"value\" >= 0"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.audit_log": {
+      "name": "audit_log",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_id": {
+          "name": "actor_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "object_type": {
+          "name": "object_type",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "object_id": {
+          "name": "object_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "action": {
+          "name": "action",
+          "type": "audit_action",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "old_values": {
+          "name": "old_values",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "new_values": {
+          "name": "new_values",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ip": {
+          "name": "ip",
+          "type": "inet",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "audit_log_tenant_created_idx": {
+          "name": "audit_log_tenant_created_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "audit_log_object_idx": {
+          "name": "audit_log_object_idx",
+          "columns": [
+            {
+              "expression": "object_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "object_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "audit_log_tenant_id_tenant_id_fk": {
+          "name": "audit_log_tenant_id_tenant_id_fk",
+          "tableFrom": "audit_log",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "audit_log_select": {
+          "name": "audit_log_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        },
+        "audit_log_no_update": {
+          "name": "audit_log_no_update",
+          "as": "RESTRICTIVE",
+          "for": "UPDATE",
+          "to": [
+            "public"
+          ],
+          "using": "false"
+        },
+        "audit_log_no_delete": {
+          "name": "audit_log_no_delete",
+          "as": "RESTRICTIVE",
+          "for": "DELETE",
+          "to": [
+            "public"
+          ],
+          "using": "false"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.customer": {
+      "name": "customer",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "country_of_residence": {
+          "name": "country_of_residence",
+          "type": "varchar(2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "language": {
+          "name": "language",
+          "type": "language",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'bs'"
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "whatsapp": {
+          "name": "whatsapp",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "billing_address": {
+          "name": "billing_address",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tax_number": {
+          "name": "tax_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "notes": {
+          "name": "notes",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status": {
+          "name": "status",
+          "type": "customer_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'lead'"
+        },
+        "source": {
+          "name": "source",
+          "type": "customer_source",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "referred_by_customer_id": {
+          "name": "referred_by_customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "search_text": {
+          "name": "search_text",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "generated": {
+            "type": "stored",
+            "as": "translate(coalesce(name, '') || ' ' || coalesce(email, '') || ' ' || coalesce(phone, '') || ' ' || coalesce(whatsapp, ''), 'ČĆŠŽĐčćšžđ', 'CCSZDccszd')"
+          }
+        }
+      },
+      "indexes": {
+        "customer_tenant_idx": {
+          "name": "customer_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "customer_tenant_id_tenant_id_fk": {
+          "name": "customer_tenant_id_tenant_id_fk",
+          "tableFrom": "customer",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "customer_referred_by_customer_id_customer_id_fk": {
+          "name": "customer_referred_by_customer_id_customer_id_fk",
+          "tableFrom": "customer",
+          "columnsFrom": [
+            "referred_by_customer_id"
+          ],
+          "tableTo": "customer",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "customer_id_tenant_unique": {
+          "name": "customer_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "customer_select": {
+          "name": "customer_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or app.is_customer_member(id))"
+        },
+        "customer_insert": {
+          "name": "customer_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "customer_update": {
+          "name": "customer_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "customer_country_iso": {
+          "name": "customer_country_iso",
+          "value": "\"customer\".\"country_of_residence\" ~ '^[A-Z]{2}$'"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.customer_member": {
+      "name": "customer_member",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "customer_id": {
+          "name": "customer_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "profile_id": {
+          "name": "profile_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "customer_member_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "can_approve": {
+          "name": "can_approve",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        }
+      },
+      "indexes": {
+        "customer_member_active_unique": {
+          "name": "customer_member_active_unique",
+          "columns": [
+            {
+              "expression": "customer_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"customer_member\".\"deleted_at\" is null",
+          "concurrently": false
+        },
+        "customer_member_profile_idx": {
+          "name": "customer_member_profile_idx",
+          "columns": [
+            {
+              "expression": "profile_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "customer_member_tenant_id_tenant_id_fk": {
+          "name": "customer_member_tenant_id_tenant_id_fk",
+          "tableFrom": "customer_member",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "customer_member_customer_id_tenant_id_customer_id_tenant_id_fk": {
+          "name": "customer_member_customer_id_tenant_id_customer_id_tenant_id_fk",
+          "tableFrom": "customer_member",
+          "columnsFrom": [
+            "customer_id",
+            "tenant_id"
+          ],
+          "tableTo": "customer",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "customer_member_profile_id_tenant_id_profiles_id_tenant_id_fk": {
+          "name": "customer_member_profile_id_tenant_id_profiles_id_tenant_id_fk",
+          "tableFrom": "customer_member",
+          "columnsFrom": [
+            "profile_id",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "customer_member_select": {
+          "name": "customer_member_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (deleted_at is null and app.is_customer_member(customer_id)))"
+        },
+        "customer_member_insert": {
+          "name": "customer_member_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "customer_member_update": {
+          "name": "customer_member_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "customer_member_owner_can_approve": {
+          "name": "customer_member_owner_can_approve",
+          "value": "\"customer_member\".\"role\" <> 'owner' or \"customer_member\".\"can_approve\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.profiles": {
+      "name": "profiles",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "full_name": {
+          "name": "full_name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "email": {
+          "name": "email",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "phone": {
+          "name": "phone",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "language": {
+          "name": "language",
+          "type": "language",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'bs'"
+        },
+        "role": {
+          "name": "role",
+          "type": "staff_role",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "profiles_tenant_idx": {
+          "name": "profiles_tenant_idx",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "profiles_id_users_id_fk": {
+          "name": "profiles_id_users_id_fk",
+          "tableFrom": "profiles",
+          "columnsFrom": [
+            "id"
+          ],
+          "tableTo": "users",
+          "schemaTo": "auth",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "profiles_tenant_id_tenant_id_fk": {
+          "name": "profiles_tenant_id_tenant_id_fk",
+          "tableFrom": "profiles",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "profiles_id_tenant_unique": {
+          "name": "profiles_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "profiles_select": {
+          "name": "profiles_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (id = auth.uid() or app.staff_role() in ('admin', 'dispatcher'))"
+        },
+        "profiles_update": {
+          "name": "profiles_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (id = auth.uid() or app.staff_role() = 'admin')",
+          "withCheck": "tenant_id = app.tenant_id()"
+        }
+      },
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "public.tenant": {
+      "name": "tenant",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "tax_number": {
+          "name": "tax_number",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "logo_path": {
+          "name": "logo_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "currency": {
+          "name": "currency",
+          "type": "currency",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'EUR'"
+        },
+        "settings": {
+          "name": "settings",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'::jsonb"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "tenant_select": {
+          "name": "tenant_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id()"
+        }
+      },
+      "checkConstraints": {
+        "tenant_tenant_id_is_id": {
+          "name": "tenant_tenant_id_is_id",
+          "value": "\"tenant\".\"tenant_id\" = \"tenant\".\"id\""
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.checklist_template": {
+      "name": "checklist_template",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "work_order_type": {
+          "name": "work_order_type",
+          "type": "work_order_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "package_id": {
+          "name": "package_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "items": {
+          "name": "items",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "active": {
+          "name": "active",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        }
+      },
+      "indexes": {
+        "checklist_template_active_unique": {
+          "name": "checklist_template_active_unique",
+          "columns": [
+            {
+              "expression": "tenant_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "work_order_type",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "coalesce(\"package_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
+              "isExpression": true,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"checklist_template\".\"active\" and \"checklist_template\".\"deleted_at\" is null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "checklist_template_tenant_id_tenant_id_fk": {
+          "name": "checklist_template_tenant_id_tenant_id_fk",
+          "tableFrom": "checklist_template",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "checklist_template_package_id_tenant_id_package_id_tenant_id_fk": {
+          "name": "checklist_template_package_id_tenant_id_package_id_tenant_id_fk",
+          "tableFrom": "checklist_template",
+          "columnsFrom": [
+            "package_id",
+            "tenant_id"
+          ],
+          "tableTo": "package",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "checklist_template_id_tenant_unique": {
+          "name": "checklist_template_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "checklist_template_select": {
+          "name": "checklist_template_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "checklist_template_insert": {
+          "name": "checklist_template_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        },
+        "checklist_template_update": {
+          "name": "checklist_template_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() = 'admin'"
+        }
+      },
+      "checkConstraints": {
+        "checklist_template_items_array": {
+          "name": "checklist_template_items_array",
+          "value": "jsonb_typeof(\"checklist_template\".\"items\") = 'array'"
+        },
+        "checklist_template_name_length": {
+          "name": "checklist_template_name_length",
+          "value": "length(\"checklist_template\".\"name\") between 1 and 120"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.work_order": {
+      "name": "work_order",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "tenant_id": {
+          "name": "tenant_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "property_id": {
+          "name": "property_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "type": {
+          "name": "type",
+          "type": "work_order_type",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "status": {
+          "name": "status",
+          "type": "work_order_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'draft'"
+        },
+        "priority": {
+          "name": "priority",
+          "type": "work_order_priority",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'normal'"
+        },
+        "origin": {
+          "name": "origin",
+          "type": "work_order_origin",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'office'"
+        },
+        "description": {
+          "name": "description",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "window_from": {
+          "name": "window_from",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "window_to": {
+          "name": "window_to",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "technician_id": {
+          "name": "technician_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "contract_id": {
+          "name": "contract_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_month": {
+          "name": "visit_month",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "visit_number": {
+          "name": "visit_number",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checklist_template_id": {
+          "name": "checklist_template_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "checklist": {
+          "name": "checklist",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "started_at": {
+          "name": "started_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "finished_at": {
+          "name": "finished_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "start_latitude": {
+          "name": "start_latitude",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "start_longitude": {
+          "name": "start_longitude",
+          "type": "numeric(9, 6)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "time_spent_minutes": {
+          "name": "time_spent_minutes",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "parent_id": {
+          "name": "parent_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cancel_reason": {
+          "name": "cancel_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "performed_by": {
+          "name": "performed_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entered_by": {
+          "name": "entered_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "entered_via": {
+          "name": "entered_via",
+          "type": "report_entry_channel",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "owner_note": {
+          "name": "owner_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_at": {
+          "name": "published_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "published_by": {
+          "name": "published_by",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "reopen_reason": {
+          "name": "reopen_reason",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "work_order_property_idx": {
+          "name": "work_order_property_idx",
+          "columns": [
+            {
+              "expression": "property_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "work_order_technician_window_idx": {
+          "name": "work_order_technician_window_idx",
+          "columns": [
+            {
+              "expression": "technician_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "window_from",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "work_order_window_idx": {
+          "name": "work_order_window_idx",
+          "columns": [
+            {
+              "expression": "window_from",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "work_order_tenant_id_tenant_id_fk": {
+          "name": "work_order_tenant_id_tenant_id_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "tenant_id"
+          ],
+          "tableTo": "tenant",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_property_id_tenant_id_property_id_tenant_id_fk": {
+          "name": "work_order_property_id_tenant_id_property_id_tenant_id_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "property_id",
+            "tenant_id"
+          ],
+          "tableTo": "property",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_contract_fk": {
+          "name": "work_order_contract_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "contract_id",
+            "property_id"
+          ],
+          "tableTo": "contract",
+          "columnsTo": [
+            "id",
+            "property_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_technician_fk": {
+          "name": "work_order_technician_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "technician_id",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_template_fk": {
+          "name": "work_order_template_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "checklist_template_id",
+            "tenant_id"
+          ],
+          "tableTo": "checklist_template",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_parent_fk": {
+          "name": "work_order_parent_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "parent_id",
+            "tenant_id"
+          ],
+          "tableTo": "work_order",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_performed_by_fk": {
+          "name": "work_order_performed_by_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "performed_by",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_entered_by_fk": {
+          "name": "work_order_entered_by_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "entered_by",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "work_order_published_by_fk": {
+          "name": "work_order_published_by_fk",
+          "tableFrom": "work_order",
+          "columnsFrom": [
+            "published_by",
+            "tenant_id"
+          ],
+          "tableTo": "profiles",
+          "columnsTo": [
+            "id",
+            "tenant_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "work_order_id_tenant_unique": {
+          "name": "work_order_id_tenant_unique",
+          "columns": [
+            "id",
+            "tenant_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "work_order_id_property_unique": {
+          "name": "work_order_id_property_unique",
+          "columns": [
+            "id",
+            "property_id"
+          ],
+          "nullsNotDistinct": false
+        },
+        "work_order_visit_unique": {
+          "name": "work_order_visit_unique",
+          "columns": [
+            "contract_id",
+            "visit_month",
+            "visit_number"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "work_order_select": {
+          "name": "work_order_select",
+          "as": "PERMISSIVE",
+          "for": "SELECT",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and (app.staff_role() in ('admin', 'dispatcher') or (app.technician_access_enabled() and app.staff_role() = 'technician' and deleted_at is null and technician_id = auth.uid() and status in ('scheduled', 'in_progress', 'completed')))"
+        },
+        "work_order_insert": {
+          "name": "work_order_insert",
+          "as": "PERMISSIVE",
+          "for": "INSERT",
+          "to": [
+            "authenticated"
+          ],
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        },
+        "work_order_update": {
+          "name": "work_order_update",
+          "as": "PERMISSIVE",
+          "for": "UPDATE",
+          "to": [
+            "authenticated"
+          ],
+          "using": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')",
+          "withCheck": "tenant_id = app.tenant_id() and app.staff_role() in ('admin', 'dispatcher')"
+        }
+      },
+      "checkConstraints": {
+        "work_order_window_pair": {
+          "name": "work_order_window_pair",
+          "value": "(\"work_order\".\"window_from\" is null) = (\"work_order\".\"window_to\" is null)"
+        },
+        "work_order_window_order": {
+          "name": "work_order_window_order",
+          "value": "\"work_order\".\"window_to\" > \"work_order\".\"window_from\""
+        },
+        "work_order_visit_fields": {
+          "name": "work_order_visit_fields",
+          "value": "(\"work_order\".\"visit_month\" is null and \"work_order\".\"visit_number\" is null) or (\"work_order\".\"visit_month\" is not null and \"work_order\".\"visit_number\" between 1 and 31 and \"work_order\".\"contract_id\" is not null and \"work_order\".\"type\" = 'visit' and extract(day from \"work_order\".\"visit_month\") = 1)"
+        },
+        "work_order_cancel_reason": {
+          "name": "work_order_cancel_reason",
+          "value": "\"work_order\".\"status\" <> 'cancelled' or length(trim(coalesce(\"work_order\".\"cancel_reason\", ''))) between 1 and 500"
+        },
+        "work_order_description_length": {
+          "name": "work_order_description_length",
+          "value": "length(\"work_order\".\"description\") <= 2000"
+        },
+        "work_order_checklist_array": {
+          "name": "work_order_checklist_array",
+          "value": "jsonb_typeof(\"work_order\".\"checklist\") = 'array'"
+        },
+        "work_order_owner_note_length": {
+          "name": "work_order_owner_note_length",
+          "value": "length(\"work_order\".\"owner_note\") <= 4000"
+        },
+        "work_order_reopen_reason_length": {
+          "name": "work_order_reopen_reason_length",
+          "value": "length(\"work_order\".\"reopen_reason\") <= 500"
+        },
+        "work_order_published_status": {
+          "name": "work_order_published_status",
+          "value": "\"work_order\".\"published_at\" is null or \"work_order\".\"status\" in ('reviewed', 'invoiced')"
+        },
+        "work_order_time_spent_range": {
+          "name": "work_order_time_spent_range",
+          "value": "\"work_order\".\"time_spent_minutes\" between 0 and 1440"
+        }
+      },
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.answer_result": {
+      "name": "answer_result",
+      "schema": "public",
+      "values": [
+        "ok",
+        "issue",
+        "not_possible"
+      ]
+    },
+    "public.asset_type": {
+      "name": "asset_type",
+      "schema": "public",
+      "values": [
+        "boiler",
+        "air_conditioner",
+        "furnace",
+        "heat_pump",
+        "water_heater",
+        "other"
+      ]
+    },
+    "public.audit_action": {
+      "name": "audit_action",
+      "schema": "public",
+      "values": [
+        "insert",
+        "update",
+        "delete"
+      ]
+    },
+    "public.contract_status": {
+      "name": "contract_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "active",
+        "ended"
+      ]
+    },
+    "public.currency": {
+      "name": "currency",
+      "schema": "public",
+      "values": [
+        "EUR",
+        "BAM"
+      ]
+    },
+    "public.customer_member_role": {
+      "name": "customer_member_role",
+      "schema": "public",
+      "values": [
+        "owner",
+        "member"
+      ]
+    },
+    "public.customer_source": {
+      "name": "customer_source",
+      "schema": "public",
+      "values": [
+        "facebook",
+        "referral",
+        "agency",
+        "other"
+      ]
+    },
+    "public.customer_status": {
+      "name": "customer_status",
+      "schema": "public",
+      "values": [
+        "lead",
+        "active",
+        "paused",
+        "cancelled"
+      ]
+    },
+    "public.finding_urgency": {
+      "name": "finding_urgency",
+      "schema": "public",
+      "values": [
+        "normal",
+        "high",
+        "urgent"
+      ]
+    },
+    "public.inspection_kind": {
+      "name": "inspection_kind",
+      "schema": "public",
+      "values": [
+        "initial"
+      ]
+    },
+    "public.inspection_status": {
+      "name": "inspection_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "completed"
+      ]
+    },
+    "public.language": {
+      "name": "language",
+      "schema": "public",
+      "values": [
+        "bs",
+        "de",
+        "en"
+      ]
+    },
+    "public.meter_type": {
+      "name": "meter_type",
+      "schema": "public",
+      "values": [
+        "electricity",
+        "water",
+        "gas"
+      ]
+    },
+    "public.meter_unit": {
+      "name": "meter_unit",
+      "schema": "public",
+      "values": [
+        "kWh",
+        "m3"
+      ]
+    },
+    "public.meter_warning": {
+      "name": "meter_warning",
+      "schema": "public",
+      "values": [
+        "decreased",
+        "unusual"
+      ]
+    },
+    "public.property_feature": {
+      "name": "property_feature",
+      "schema": "public",
+      "values": [
+        "garden",
+        "pool",
+        "boiler_room",
+        "garage",
+        "basement",
+        "fireplace",
+        "solar_panels"
+      ]
+    },
+    "public.property_status": {
+      "name": "property_status",
+      "schema": "public",
+      "values": [
+        "active",
+        "inactive"
+      ]
+    },
+    "public.property_type": {
+      "name": "property_type",
+      "schema": "public",
+      "values": [
+        "house",
+        "apartment",
+        "holiday_home",
+        "other"
+      ]
+    },
+    "public.report_entry_channel": {
+      "name": "report_entry_channel",
+      "schema": "public",
+      "values": [
+        "portal",
+        "field_app"
+      ]
+    },
+    "public.room_condition": {
+      "name": "room_condition",
+      "schema": "public",
+      "values": [
+        "good",
+        "attention",
+        "defect"
+      ]
+    },
+    "public.service_unit": {
+      "name": "service_unit",
+      "schema": "public",
+      "values": [
+        "piece",
+        "hour",
+        "visit",
+        "m2",
+        "km",
+        "flat"
+      ]
+    },
+    "public.staff_role": {
+      "name": "staff_role",
+      "schema": "public",
+      "values": [
+        "admin",
+        "dispatcher",
+        "technician"
+      ]
+    },
+    "public.work_order_origin": {
+      "name": "work_order_origin",
+      "schema": "public",
+      "values": [
+        "package",
+        "alarm",
+        "owner",
+        "finding",
+        "arrival",
+        "office"
+      ]
+    },
+    "public.work_order_priority": {
+      "name": "work_order_priority",
+      "schema": "public",
+      "values": [
+        "low",
+        "normal",
+        "high",
+        "urgent"
+      ]
+    },
+    "public.work_order_status": {
+      "name": "work_order_status",
+      "schema": "public",
+      "values": [
+        "draft",
+        "awaiting_approval",
+        "scheduled",
+        "in_progress",
+        "completed",
+        "reviewed",
+        "invoiced",
+        "cancelled",
+        "rejected"
+      ]
+    },
+    "public.work_order_type": {
+      "name": "work_order_type",
+      "schema": "public",
+      "values": [
+        "visit",
+        "intervention",
+        "arrival_preparation",
+        "final_cleaning",
+        "seasonal",
+        "sensor_installation",
+        "initial_inspection"
+      ]
+    }
+  },
+  "schemas": {},
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

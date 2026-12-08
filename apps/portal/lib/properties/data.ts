@@ -1,12 +1,14 @@
 import "server-only";
+import { loadFailed } from "@/lib/data/load-error";
 import {
-  photoBucket,
   type AccessInput,
   type AssetInput,
   type AssetType,
   type InspectionInput,
   type InspectionStatus,
   type Installations,
+  type MeterType,
+  type MeterUnit,
   type Meters,
   type PropertyFeature,
   type PropertyInput,
@@ -15,7 +17,7 @@ import {
   type RoomCondition,
 } from "@pcp/shared";
 import { foldDiacritics, likePattern, pageRange } from "@/lib/customers/query";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { reportStorage } from "@/lib/reports/storage";
 import { createClient } from "@/lib/supabase/server";
 import { photoViewSeconds } from "./photos";
 import type { PropertyListQuery } from "./query";
@@ -148,20 +150,18 @@ export async function listCustomerProperties(customerId: string): Promise<Proper
     .eq("customer_id", customerId)
     .is("deleted_at", null)
     .order("name");
-  if (error) {
-    console.error("Customer property list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Customer property list", error);
   return (data ?? []) as unknown as PropertyListRow[];
 }
 
 export async function getProperty(id: string): Promise<PropertyRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("property")
     .select(propertyColumns)
     .eq("id", id)
     .maybeSingle();
+  if (error) loadFailed("Property", error);
   return (data as unknown as PropertyRow | null) ?? null;
 }
 
@@ -174,17 +174,14 @@ export async function listCustomerOptions(): Promise<{ id: string; name: string 
     .is("deleted_at", null)
     .order("name")
     .limit(1000);
-  if (error) {
-    console.error("Customer options failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Customer options", error);
   return (data ?? []) as { id: string; name: string }[];
 }
 
 /** Access details: only office staff get a row back (RLS). */
 export async function getAccess(propertyId: string): Promise<AccessRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("property_access")
     .select(
       "id, key_location, door_code, alarm_code, neighbour_name, neighbour_phone, notes, updated_at",
@@ -192,6 +189,7 @@ export async function getAccess(propertyId: string): Promise<AccessRow | null> {
     .eq("property_id", propertyId)
     .is("deleted_at", null)
     .maybeSingle();
+  if (error) loadFailed("Access details", error);
   return (data as AccessRow | null) ?? null;
 }
 
@@ -204,10 +202,7 @@ export async function listRooms(propertyId: string): Promise<RoomRow[]> {
     .is("deleted_at", null)
     .order("sort_order")
     .order("created_at");
-  if (error) {
-    console.error("Room list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Room list", error);
   return (data ?? []) as RoomRow[];
 }
 
@@ -219,16 +214,13 @@ export async function listAssets(propertyId: string): Promise<AssetRow[]> {
     .eq("property_id", propertyId)
     .is("deleted_at", null)
     .order("created_at");
-  if (error) {
-    console.error("Asset list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Asset list", error);
   return (data ?? []) as AssetRow[];
 }
 
 export async function getInitialInspection(propertyId: string): Promise<InspectionRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("inspection")
     .select(
       "id, property_id, status, inspected_on, installations, meters, risks, notes, completed_at, updated_at, completed_by_profile:profiles(full_name)",
@@ -237,6 +229,7 @@ export async function getInitialInspection(propertyId: string): Promise<Inspecti
     .eq("kind", "initial")
     .is("deleted_at", null)
     .maybeSingle();
+  if (error) loadFailed("Initial inspection", error);
   return (data as unknown as InspectionRow | null) ?? null;
 }
 
@@ -246,16 +239,13 @@ export async function listInspectionRooms(inspectionId: string): Promise<Inspect
     .from("inspection_room")
     .select("id, room_id, room_name, condition, note")
     .eq("inspection_id", inspectionId);
-  if (error) {
-    console.error("Inspection room list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Inspection room list", error);
   return (data ?? []) as InspectionRoomRow[];
 }
 
 /**
  * Photos of an inspection, oldest first, each with a signed view link valid for ten minutes.
- * The rows come through RLS; only then does the service role sign their paths.
+ * The rows come through RLS; the shared Storage helper signs only paths the user's token reads.
  */
 export async function listPhotos(inspectionId: string): Promise<PhotoRow[]> {
   const supabase = await createClient();
@@ -264,20 +254,14 @@ export async function listPhotos(inspectionId: string): Promise<PhotoRow[]> {
     .select("id, room_id, storage_path, taken_at, created_at")
     .eq("inspection_id", inspectionId)
     .order("created_at");
-  if (error) {
-    console.error("Photo list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Photo list", error);
   const rows = (data ?? []) as Omit<PhotoRow, "url">[];
   if (rows.length === 0) return [];
-  const { data: signed, error: signError } = await createAdminClient()
-    .storage.from(photoBucket)
-    .createSignedUrls(
-      rows.map((row) => row.storage_path),
-      photoViewSeconds,
-    );
-  if (signError) console.error("Photo links failed", signError.message);
-  const urls = new Map((signed ?? []).map((entry) => [entry.path, entry.signedUrl]));
+  const urls = await reportStorage().viewUrls(
+    supabase,
+    rows.map((row) => row.storage_path),
+    photoViewSeconds,
+  );
   return rows.map((row) => ({ ...row, url: urls.get(row.storage_path) ?? null }));
 }
 
@@ -288,10 +272,7 @@ export async function listAddenda(inspectionId: string): Promise<AddendumRow[]> 
     .select("id, text, created_at, author:profiles(full_name)")
     .eq("inspection_id", inspectionId)
     .order("created_at");
-  if (error) {
-    console.error("Addendum list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Addendum list", error);
   return (data ?? []) as unknown as AddendumRow[];
 }
 
@@ -392,4 +373,27 @@ export function inspectionFormValues(row: InspectionRow): Record<string, string>
     risks: row.risks ?? "",
     notes: row.notes ?? "",
   };
+}
+
+export type MeterRow = {
+  id: string;
+  meter_type: MeterType;
+  label: string;
+  serial_number: string | null;
+  unit: MeterUnit;
+  active: boolean;
+};
+
+/** Meters of a property (readings at visits, FA-26); inactive ones last. */
+export async function listMeters(propertyId: string): Promise<MeterRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("meter")
+    .select("id, meter_type, label, serial_number, unit, active")
+    .eq("property_id", propertyId)
+    .is("deleted_at", null)
+    .order("active", { ascending: false })
+    .order("label");
+  if (error) loadFailed("Meter list", error);
+  return (data ?? []) as MeterRow[];
 }

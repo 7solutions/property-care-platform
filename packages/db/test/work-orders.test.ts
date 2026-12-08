@@ -224,6 +224,44 @@ describe("status follows the plan (§4: Draft until date and technician are set)
 });
 
 describe("technician assignment", () => {
+  // The query behind the technician select on "Novi radni nalog", the edit form, the report
+  // start form, the list filter and the schedule (apps/portal/lib/work-orders/data.ts,
+  // listTechnicians): RLS on profiles decides the tenant.
+  const technicianOptions = (person: Person, aal?: "aal1" | "aal2") =>
+    asUser(pg, claimsFor(person, aal), async (tx) =>
+      (
+        await rows<{ id: string }>(
+          tx,
+          "select id, full_name from profiles where role = 'technician' and deleted_at is null order by full_name",
+        )
+      )
+        .map((r) => r.id)
+        .sort(),
+    );
+
+  it("the form's options: active technicians of the caller's tenant only", async () => {
+    const expected = [people.technicianA.id, technicians.technician2.id].sort();
+    expect(await technicianOptions("dispatcherA")).toEqual(expected);
+    expect(await technicianOptions("adminA")).toEqual(expected);
+    const options = await technicianOptions("dispatcherA");
+    // Not another tenant's technician, not a removed one, not office staff or owners.
+    for (const excluded of [
+      technicians.technicianB.id,
+      technicians.retired.id,
+      people.dispatcherA.id,
+      people.adminA.id,
+      people.owner1.id,
+    ]) {
+      expect(options, excluded).not.toContain(excluded);
+    }
+    expect(await technicianOptions("adminB")).toEqual([technicians.technicianB.id]);
+  });
+
+  it("the form's options are empty without two-factor login and for owners", async () => {
+    expect(await technicianOptions("dispatcherA", "aal1")).toEqual([]);
+    expect(await technicianOptions("owner1")).toEqual([]);
+  });
+
   it("must be an active technician of the same tenant", async () => {
     for (const technician of [
       people.dispatcherA.id,

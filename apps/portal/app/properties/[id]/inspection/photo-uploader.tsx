@@ -2,38 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState } from "react";
-import { photoMaxEdge, readExifCaptureTime } from "@pcp/shared";
+import { readExifCaptureTime } from "@pcp/shared";
 import { buttonVariants } from "@/components/ui/button";
 import { format, getMessages } from "@/lib/i18n";
+import { resizePhoto } from "@/lib/photos/resize";
 import { cn } from "@/lib/utils";
 import { confirmPhotoUpload, requestPhotoUpload } from "./actions";
 
 const t = getMessages().properties.inspection;
-
-/**
- * A JPEG of at most photoMaxEdge px, drawn on a canvas (no extra dependency). The browser
- * applies the EXIF orientation when decoding; the result carries no EXIF at all.
- */
-async function resize(file: File): Promise<Blob> {
-  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, photoMaxEdge / Math.max(bitmap.width, bitmap.height));
-  const width = Math.round(bitmap.width * scale);
-  const height = Math.round(bitmap.height * scale);
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const context = canvas.getContext("2d");
-  if (!context) throw new Error("canvas");
-  context.drawImage(bitmap, 0, 0, width, height);
-  bitmap.close();
-  return new Promise((resolve, reject) =>
-    canvas.toBlob(
-      (blob) => (blob ? resolve(blob) : reject(new Error("toBlob"))),
-      "image/jpeg",
-      0.85,
-    ),
-  );
-}
 
 /**
  * Photos for a room (or the property as a whole) in a draft inspection: the capture time is
@@ -61,7 +37,7 @@ export function PhotoUploader({
     let blob: Blob;
     try {
       takenAt = readExifCaptureTime(await file.arrayBuffer());
-      blob = await resize(file);
+      blob = await resizePhoto(file);
     } catch {
       return format(t.photos.notImage, { name: file.name });
     }

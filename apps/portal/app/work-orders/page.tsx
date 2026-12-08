@@ -112,6 +112,14 @@ export default async function WorkOrdersPage(props: PageProps<"/work-orders">) {
           <button type="submit" className={buttonVariants({ variant: "secondary" })}>
             {w.search.submit}
           </button>
+          {query.status !== "completed" ? (
+            <Link
+              href={workOrderListHref(query, { status: "completed", page: 1 })}
+              className={buttonVariants({ variant: "ghost" })}
+            >
+              {w.filter.forReview}
+            </Link>
+          ) : null}
           {filtered ? (
             <Link href="/work-orders" className={buttonVariants({ variant: "ghost" })}>
               {w.search.clear}

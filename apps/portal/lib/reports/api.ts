@@ -1,0 +1,117 @@
+import "server-only";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
+import { can, fieldErrors } from "@pcp/shared";
+import { z } from "zod";
+import { parseClaims, type Session } from "@/lib/auth/access";
+import { supabaseEnv } from "@/lib/env";
+import { createClient as createCookieClient } from "@/lib/supabase/server";
+import { ReportError } from "./errors";
+import type { ReportCaller } from "./service";
+
+// The report REST API (/api/v1, decided 2026-12-07). A request carries the user's access token
+// (Authorization: Bearer, the field app later) or the portal's session cookie. Either way the
+// Supabase client is created with that user's token, so RLS and the report functions check
+// every read and write; these routes never use the service role (Storage aside, see
+// lib/reports/storage.ts).
+//
+// Idempotency-Key: accepted and not stored. Every write is idempotent by design (answers by
+// item and room, readings and photos by the client's id, steps return the current state), so
+// a retry returns the same success response; the key store comes with the field app's sync.
+
+/** The calling user and a Supabase client acting as that user. */
+export async function callerFrom(request: Request): Promise<ReportCaller> {
+  const header = request.headers.get("authorization");
+  let supabase;
+  let claims: unknown;
+  if (header !== null) {
+    const match = /^Bearer\s+(\S+)$/i.exec(header.trim());
+    if (!match) throw new ReportError("unauthorized", "Invalid authorization header");
+    const token = match[1]!;
+    const { url, anonKey } = supabaseEnv();
+    supabase = createSupabaseClient(url, anonKey, {
+      global: { headers: { Authorization: `Bearer ${token}` } },
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    });
+    const { data, error } = await supabase.auth.getClaims(token);
+    claims = error ? null : data?.claims;
+  } else {
+    supabase = await createCookieClient();
+    const { data, error } = await supabase.auth.getClaims();
+    claims = error ? null : data?.claims;
+  }
+  const session = parseClaims(claims);
+  if (!session) throw new ReportError("unauthorized", "Not signed in");
+  assertMayUseReportApi(session);
+  return { supabase, session };
+}
+
+/**
+ * Staff who enter reports: office staff (pilot, report.enter) and technicians (visit.perform,
+ * whose database access stays switched off until the field app has two-factor login). Always
+ * with two-factor login. Owners and members have no report API (they read owner_report).
+ */
+export function assertMayUseReportApi(session: Session) {
+  if (!session.tenantId || !session.staffRole) {
+    throw new ReportError("forbidden", "Not allowed");
+  }
+  if (!can(session.staffRole, "report.enter") && !can(session.staffRole, "visit.perform")) {
+    throw new ReportError("forbidden", "Not allowed");
+  }
+  if (session.aal !== "aal2") {
+    throw new ReportError("forbidden", "Two-factor login is required");
+  }
+}
+
+/** The request body, parsed with the endpoint's schema; 400 with field errors otherwise. */
+export async function readBody<T extends z.ZodType>(
+  request: Request,
+  schema: T,
+): Promise<z.output<T>> {
+  let raw: unknown = {};
+  const text = await request.text();
+  if (text.trim() !== "") {
+    try {
+      raw = JSON.parse(text);
+    } catch {
+      throw new ReportError("invalid", "The body is not valid JSON");
+    }
+  }
+  const parsed = schema.safeParse(raw);
+  if (!parsed.success) {
+    throw new ReportError("invalid", "The body is not valid", {
+      fields: fieldErrors(parsed.error),
+    });
+  }
+  return parsed.data;
+}
+
+const uuid = z.uuid();
+
+/** A work order id from the path; an invalid one is simply not found. */
+export function orderId(value: string): string {
+  const parsed = uuid.safeParse(value);
+  if (!parsed.success) throw new ReportError("not_found", "Work order not found");
+  return parsed.data;
+}
+
+export function errorResponse(error: unknown): Response {
+  const reportError =
+    error instanceof ReportError
+      ? error
+      : (console.error("Report API failed", error),
+        new ReportError("unavailable", "The service is unavailable"));
+  return Response.json(reportError.toJSON(), { status: reportError.status });
+}
+
+/** Runs an endpoint: the caller, then the handler; errors in the API's shape. */
+export async function handle(
+  request: Request,
+  handler: (caller: ReportCaller) => Promise<unknown>,
+): Promise<Response> {
+  try {
+    const caller = await callerFrom(request);
+    return Response.json(await handler(caller), { headers: { "Cache-Control": "no-store" } });
+  } catch (error) {
+    return errorResponse(error);
+  }
+}
