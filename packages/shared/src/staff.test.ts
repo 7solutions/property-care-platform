@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { staffInputSchema, staffRoleChangeSchema, staffStatuses } from "./staff";
+import { canSendInvite, staffInputSchema, staffRoleChangeSchema, staffStatuses } from "./staff";
 
 describe("staff invite input", () => {
   it("name, email and role; the email is trimmed and lower-cased", () => {
@@ -38,5 +38,28 @@ describe("staff invite input", () => {
 
   it("statuses as the database reports them", () => {
     expect(staffStatuses).toEqual(["active", "invited", "no_access", "removed"]);
+  });
+});
+
+describe("can an invite be (re)sent", () => {
+  const never = { lastSignInAt: null };
+  const signedIn = { lastSignInAt: "2026-12-08T10:00:00Z" };
+
+  it("to an admin or dispatcher who is invited or not yet invited and has never signed in", () => {
+    for (const role of ["admin", "dispatcher"] as const) {
+      expect(canSendInvite({ role, status: "invited", ...never })).toBe(true);
+      expect(canSendInvite({ role, status: "no_access", ...never })).toBe(true);
+    }
+  });
+
+  it("not once the invite link was opened: Supabase refuses an invite to such an account", () => {
+    expect(canSendInvite({ role: "admin", status: "invited", ...signedIn })).toBe(false);
+  });
+
+  it("not to active or removed staff, and never to technicians (no technician access yet)", () => {
+    expect(canSendInvite({ role: "dispatcher", status: "active", ...signedIn })).toBe(false);
+    expect(canSendInvite({ role: "dispatcher", status: "removed", ...never })).toBe(false);
+    expect(canSendInvite({ role: "technician", status: "no_access", ...never })).toBe(false);
+    expect(canSendInvite({ role: "technician", status: "invited", ...never })).toBe(false);
   });
 });

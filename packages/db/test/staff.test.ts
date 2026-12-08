@@ -18,8 +18,8 @@ import { asOwner, asUser, become, becomeService, createTestDb, rows } from "./ha
 // Staff management (docs/fsd.md §3, AP-112; decisions of 2026-12-08). Only admins invite, change
 // roles and remove staff of their own tenant. A staff profile is attached only to an account the
 // invite flow has just created. Removal takes effect at once: the RLS helpers read the caller's
-// profile, not only the token. The last-admin rule counts only admins who have signed in and are
-// neither banned nor removed.
+// profile, not only the token. The last-admin rule, and the "active" status, count only admins
+// with a password and a verified TOTP factor who are neither banned nor removed.
 
 let pg: PGlite;
 
@@ -488,62 +488,116 @@ describe("remove_staff", () => {
   });
 });
 
-describe("last admin: only admins who have signed in and are not banned or removed count", () => {
-  /** A second admin in tenant A, as the migration owner. */
-  const secondAdmin = async (
-    tx: Transaction,
-    auth: { lastSignInAt: string | null; bannedUntil?: string | null },
-  ) => {
-    const id = crypto.randomUUID();
+/** What an account has done so far: opened the invite link, set a password, added a factor. */
+type Access = {
+  lastSignInAt?: string | null;
+  password?: boolean;
+  factor?: { type: "totp" | "webauthn" | "phone"; status: "verified" | "unverified" } | null;
+  bannedUntil?: string | null;
+  invitedAt?: string | null;
+};
+const now = () => new Date().toISOString();
+const verifiedTotp = { type: "totp", status: "verified" } as const;
+/** Signed in, password set, verified TOTP factor: what "active" means since 2026-12-08. */
+const ready: Access = { lastSignInAt: now(), password: true, factor: verifiedTotp };
+
+/** A staff member of tenant A with the given auth state, as the migration owner. */
+async function staffWith(tx: Transaction, role: string, access: Access) {
+  const id = crypto.randomUUID();
+  const email = `${role}-${id.slice(0, 8)}@example.test`;
+  await tx.query(
+    "insert into auth.users (id, email, invited_at, last_sign_in_at, banned_until, encrypted_password) values ($1, $2, $3, $4, $5, $6)",
+    [
+      id,
+      email,
+      access.invitedAt === undefined ? now() : access.invitedAt,
+      access.lastSignInAt ?? null,
+      access.bannedUntil ?? null,
+      access.password ? "hash" : null,
+    ],
+  );
+  if (access.factor) {
     await tx.query(
-      "insert into auth.users (id, email, last_sign_in_at, banned_until) values ($1, $2, $3, $4)",
-      [id, `admin2-${id.slice(0, 8)}@example.test`, auth.lastSignInAt, auth.bannedUntil ?? null],
+      "insert into auth.mfa_factors (user_id, factor_type, status) values ($1, $2, $3)",
+      [id, access.factor.type, access.factor.status],
     );
-    await tx.query(
-      "insert into profiles (id, tenant_id, full_name, email, role) values ($1, $2, 'Admin 2', $3, 'admin')",
-      [id, tenantA, `admin2-${id.slice(0, 8)}@example.test`],
-    );
-    return id;
-  };
+  }
+  await tx.query(
+    "insert into profiles (id, tenant_id, full_name, email, role) values ($1, $2, 'Osoba', $3, $4)",
+    [id, tenantA, email, role],
+  );
+  return id;
+}
+
+describe("last admin: only admins with a password and a verified TOTP factor, not banned or removed, count", () => {
   const demoteAdminA = (tx: Transaction) =>
     tx.query("update profiles set role = 'dispatcher' where id = $1", [people.adminA.id]);
   const lastAdmin = /The last active admin of a tenant cannot be demoted or removed/;
+  const refusedWithSecond = (access: Access) =>
+    expect(
+      asOwner(pg, async (tx) => {
+        await staffWith(tx, "admin", access);
+        await demoteAdminA(tx);
+      }),
+    ).rejects.toThrow(lastAdmin);
 
   it("an admin who never signed in does not count", async () => {
-    await expect(
-      asOwner(pg, async (tx) => {
-        await secondAdmin(tx, { lastSignInAt: null });
-        await demoteAdminA(tx);
-      }),
-    ).rejects.toThrow(lastAdmin);
+    await refusedWithSecond({ lastSignInAt: null });
   });
 
-  it("a banned admin does not count", async () => {
-    await expect(
-      asOwner(pg, async (tx) => {
-        await secondAdmin(tx, {
-          lastSignInAt: new Date().toISOString(),
-          bannedUntil: new Date(Date.now() + 86_400_000).toISOString(),
-        });
-        await demoteAdminA(tx);
-      }),
-    ).rejects.toThrow(lastAdmin);
+  it("an admin who opened the invite link but has no password and no factor does not count", async () => {
+    await refusedWithSecond({ lastSignInAt: now() });
   });
 
-  it("a removed admin does not count", async () => {
+  it("an admin with a password but no factor does not count", async () => {
+    await refusedWithSecond({ lastSignInAt: now(), password: true });
+  });
+
+  it("an unverified TOTP factor does not count", async () => {
+    await refusedWithSecond({
+      lastSignInAt: now(),
+      password: true,
+      factor: { type: "totp", status: "unverified" },
+    });
+  });
+
+  it("a verified factor of another type (phone) does not count", async () => {
+    await refusedWithSecond({
+      lastSignInAt: now(),
+      password: true,
+      factor: { type: "phone", status: "verified" },
+    });
+  });
+
+  it("a verified TOTP factor without a password does not count", async () => {
+    await refusedWithSecond({ lastSignInAt: now(), factor: verifiedTotp });
+  });
+
+  it("a banned admin does not count, even with a verified factor", async () => {
+    await refusedWithSecond({
+      ...ready,
+      bannedUntil: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+  });
+
+  it("a removed admin does not count, even with a verified factor", async () => {
     await expect(
       asOwner(pg, async (tx) => {
-        const other = await secondAdmin(tx, { lastSignInAt: new Date().toISOString() });
+        const other = await staffWith(tx, "admin", ready);
         await tx.query("update profiles set deleted_at = now() where id = $1", [other]);
         await demoteAdminA(tx);
       }),
     ).rejects.toThrow(lastAdmin);
   });
 
-  it("an admin who has signed in (ban expired) counts", async () => {
+  it("an admin with a password and a verified TOTP factor counts (also after a ban expired)", async () => {
     await asOwner(pg, async (tx) => {
-      await secondAdmin(tx, {
-        lastSignInAt: new Date().toISOString(),
+      await staffWith(tx, "admin", ready);
+      await demoteAdminA(tx);
+    });
+    await asOwner(pg, async (tx) => {
+      await staffWith(tx, "admin", {
+        ...ready,
         bannedUntil: new Date(Date.now() - 86_400_000).toISOString(),
       });
       await demoteAdminA(tx);
@@ -553,9 +607,9 @@ describe("last admin: only admins who have signed in and are not banned or remov
   it("through remove_staff too: the other admin removing the last counted one is refused", async () => {
     await expect(
       asOwner(pg, async (tx) => {
-        // A signed-in second admin removes adminA, while a third admin never signed in.
-        const other = await secondAdmin(tx, { lastSignInAt: new Date().toISOString() });
-        await secondAdmin(tx, { lastSignInAt: null });
+        // A ready second admin removes adminA, while a third admin only opened the invite link.
+        const other = await staffWith(tx, "admin", ready);
+        await staffWith(tx, "admin", { lastSignInAt: now() });
         await become(tx, { sub: other, tenant_id: tenantA, staff_role: "admin", aal: "aal2" });
         await tx.query("select public.remove_staff($1)", [people.adminA.id]);
         // Now only `other` counts; removing it (by the service role) must fail.
@@ -563,5 +617,61 @@ describe("last admin: only admins who have signed in and are not banned or remov
         await tx.query("update profiles set deleted_at = now() where id = $1", [other]);
       }),
     ).rejects.toThrow(lastAdmin);
+  });
+});
+
+describe("status on the Korisnici page: 'active' only with a password and a verified TOTP factor", () => {
+  const statusOf = (role: string, access: Access) =>
+    asOwner(pg, async (tx) => {
+      const id = await staffWith(tx, role, access);
+      await become(tx, claimsFor("adminA"));
+      return (
+        await one<{ status: string }>(tx, "select status from public.staff_list() where id = $1", [
+          id,
+        ])
+      ).status;
+    });
+
+  it("invited, link not opened: invited", async () => {
+    expect(await statusOf("dispatcher", {})).toBe("invited");
+  });
+
+  it("opened the link, no password, no factor: invited", async () => {
+    expect(await statusOf("admin", { lastSignInAt: now() })).toBe("invited");
+  });
+
+  it("password set, no factor: invited", async () => {
+    expect(await statusOf("dispatcher", { lastSignInAt: now(), password: true })).toBe("invited");
+  });
+
+  it("password and an unverified TOTP factor: invited", async () => {
+    expect(
+      await statusOf("admin", {
+        lastSignInAt: now(),
+        password: true,
+        factor: { type: "totp", status: "unverified" },
+      }),
+    ).toBe("invited");
+  });
+
+  it("password and a verified TOTP factor: active", async () => {
+    expect(await statusOf("admin", ready)).toBe("active");
+    expect(await statusOf("dispatcher", ready)).toBe("active");
+  });
+
+  it("signed in with a password but never invited (the dev seed dispatcher), no factor yet: invited", async () => {
+    expect(
+      await statusOf("dispatcher", { invitedAt: null, lastSignInAt: now(), password: true }),
+    ).toBe("invited");
+  });
+
+  it("never invited and never signed in (the invite was not sent): no access", async () => {
+    expect(await statusOf("dispatcher", { invitedAt: null })).toBe("no_access");
+  });
+
+  it("technicians stay without access while technician access is switched off", async () => {
+    expect(await statusOf("technician", { invitedAt: null })).toBe("no_access");
+    expect(await statusOf("technician", {})).toBe("no_access");
+    expect(await statusOf("technician", ready)).toBe("no_access");
   });
 });

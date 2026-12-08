@@ -23,9 +23,28 @@ export const staffRoleChangeSchema = z.object({
 });
 
 /**
- * As public.staff_list() reports it: active (has signed in), invited (invite sent, not accepted),
- * no_access (an account without a password and no invite, e.g. a technician before the field
- * app), removed.
+ * As public.staff_list() reports it (migration 0021, decided 2026-12-08):
+ * - active: password set and a verified TOTP factor;
+ * - invited: invite sent or link opened, setup not finished;
+ * - no_access: no invite and never signed in, and technicians while technician access is off;
+ * - removed.
  */
 export const staffStatuses = ["active", "invited", "no_access", "removed"] as const;
 export type StaffStatus = (typeof staffStatuses)[number];
+
+/**
+ * An invite can be (re)sent to an admin or dispatcher who is invited or not yet invited and has
+ * never signed in. Once the link was opened Supabase refuses an invite to the account. Technicians
+ * get no invite until technician access is switched on.
+ */
+export function canSendInvite(member: {
+  role: (typeof staffRoles)[number];
+  status: StaffStatus;
+  lastSignInAt: string | null;
+}): boolean {
+  return (
+    member.role !== "technician" &&
+    (member.status === "invited" || member.status === "no_access") &&
+    member.lastSignInAt === null
+  );
+}

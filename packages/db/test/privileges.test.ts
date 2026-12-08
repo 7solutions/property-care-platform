@@ -61,7 +61,11 @@ const staffFunctions = [
   "remove_staff(uuid)",
 ] as const;
 // Internal helpers of the staff functions: nobody calls them directly.
-const staffHelpers = ["app.require_staff_admin()", "app.technician_open_orders(uuid)"] as const;
+const staffHelpers = [
+  "app.require_staff_admin()",
+  "app.technician_open_orders(uuid)",
+  "app.staff_access_ready(uuid)",
+] as const;
 
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
   "with %s Supabase defaults",
