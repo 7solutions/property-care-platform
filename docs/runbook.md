@@ -39,3 +39,25 @@ The development Supabase project (never production) keeps a second tenant, **"E2
 - **Don't delete the tenant or its anchor admin.** A script recreates the tenant if it's missing, but deleting the anchor admin by hand gets around the last-admin guard. If dev ever has to be reset, delete the anchor through the admin API together with the tenant, never by editing the `auth` schema.
 - **Leftovers after a failed run** (users `reports-e2e-*@example.com`, properties named "E2E Kuća Izvještaj …", checklists named "E2E Izvještaj …", customers named "E2E Izvještaji …") are removed with the service role in this order. First photos (and their Storage objects), meter readings, checklist answers and work orders. Then the checklist template, meters, rooms and the property, then customer members and the customer. Finally, delete the users through the admin API (`auth.admin.deleteUser`), never in the `auth` schema. Only with `APP_ENV=development`.
 - **In production** there is no test tenant and no test user. End-to-end runs never point at production.
+
+## Staff invites: Supabase settings (once per project)
+
+Admins invite admins and dispatchers on the "Korisnici" page. The invite email comes from Supabase Auth, and its link has to reach the portal's `/auth/confirm` route. That route checks the token and starts the session; the new staff member then chooses a password and sets up two-factor login. Technicians get no invite until the field app exists.
+
+In each Supabase project (development, staging, production):
+
+1. **Portal address.** Set `PORTAL_URL` in the environment (for example `http://localhost:3000` in development, the real https address in production). Without it the portal creates the staff member but sends no invite, and the admin is told.
+2. **Redirect allow list.** In the dashboard, open Authentication > URL Configuration. Set Site URL to the portal address, and add `<PORTAL_URL>/auth/confirm` under Redirect URLs. Supabase refuses links to any address not on this list.
+3. **Invite email template.** In the dashboard, open Authentication > Emails > Invite user. Replace the link with:
+
+   ```html
+   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite">Prihvati pozivnicu</a>
+   ```
+
+   The default template links to Supabase's own verify page, which passes the session in the URL fragment, where the portal's server can't read it. The portal sends `redirectTo = <PORTAL_URL>/auth/confirm`. Write the template text in Bosnian, with German and English below it, until templates per language exist (AP-114).
+4. **Email sending.** Supabase's built-in email delivers only to the project's team members and only a few emails per hour. Before the pilot, a custom SMTP provider (EU) must be set up under Authentication > Emails > SMTP Settings. This is open in `docs/open-questions.md`.
+5. **Check:** invite yourself (your own address) as a dispatcher. Open the link, set a password, and set up two-factor login. The "Korisnici" page should then show you as "Aktivan".
+
+**Removing staff** soft-deletes the profile and bans the account. Data access ends at once, because the database helpers read the profile. A session can't be refreshed after the ban, and the access token runs out within 15 minutes. If the ban fails, the portal says so: ban the account by hand in the dashboard (Authentication > Users > the user > Ban user). Never edit the `auth` schema.
+
+**Development staff for manual testing:** fill in `SEED_DISPATCHER_*` and `SEED_TECHNICIAN_*` in `.env.local`, then run `pnpm db:seed:staff`. It creates a dispatcher (logs in with that password, then sets up two-factor login) and a technician without a password, in the development tenant. It runs only with `APP_ENV=development`.

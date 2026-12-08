@@ -2,6 +2,36 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-08 – Staff management
+
+- Staff management module (docs/fsd.md §3, AP-112). Only admins manage staff, on the "Korisnici" page. They invite a staff member (name, email, role), change roles, remove staff, and send or resend invites. Migration 0019.
+- **Every database step runs with the admin's own token**, through SECURITY DEFINER functions:
+  - `staff_list`: name, email, role, status and last login, for the admin's tenant only. Others get an empty list.
+  - `staff_email_in_use`
+  - `create_staff_profile`
+  - `change_staff_role`
+  - `remove_staff`
+
+  Each function requires an admin at aal2 and takes the tenant from the caller's profile, never from the client: the forms have no tenant field, and extra fields are dropped. The audit log names the admin as the actor, unlike the service-role inserts before.
+- **The service role is used only for the account calls** in `apps/portal/lib/staff/auth-admin.ts`, each after the admin's database check: create an account without a password, send the invite, delete an account whose profile failed, and ban. A test checks that it touches nothing but `auth.admin`.
+- **Invite order:** check the email → create the account without a password → attach the profile → send the invite. No invite email goes out for a profile that failed. If the email fails, the staff member stays as "Bez pristupa", and "Pošalji poziv" retries it.
+- **The invite link** lands on `/auth/confirm`, which verifies the `token_hash` (invites only). Next comes `/login/set-password` (12–72 characters), then the existing two-factor setup. This needs `PORTAL_URL`, the redirect allow list and a changed invite email template (`docs/runbook.md`).
+- **A staff profile goes only on an account the flow has just created.** That account has no profile and no membership, has never signed in, has no confirmed email, has the same email, and was created in the last ten minutes. An email that already belongs to any account (an owner, a member, staff of any tenant) is refused before anything is created, with a localised message. A membership without a profile can't exist (the foreign key), so that check is defence in depth.
+- **Technicians get no invite for now.** The account is created without a password and nothing is sent (status "Bez pristupa"). "Pošalji poziv" is disabled for them until technician access is switched on with the field app.
+- **Removal takes effect at once:**
+  - `app.tenant_id()` and `app.staff_role()` now read the caller's profile, which must exist, not be removed, and match the token's tenant.
+  - `app.staff_role()` returns the profile's current role, so a role change also applies at once instead of after token expiry.
+  - `remove_staff` soft-deletes, and the server then bans the account (100 years), so no session can be refreshed.
+  - Supabase's admin API can't end another user's sessions without that user's token. The ban plus the helpers is the substitute: data access ends at once, and the token itself expires within 15 minutes.
+  - Portal pages show the no-access screen once the caller's own profile is no longer visible.
+
+  The helpers are now STABLE SECURITY DEFINER lookups: one read of `profiles` by its primary key per call. Every policy calls them as `(select app.tenant_id())`, `(select app.staff_role())` and `(select app.technician_access_enabled())` (migration 0020; the fragments are in `packages/db/src/schema/policies.ts`). Postgres then evaluates each call once per query as an InitPlan, not once per row. A test fails if a policy calls a helper bare, and another checks that a work order list plans them as InitPlans.
+- **Roles change only through `change_staff_role`.** `UPDATE (role)` was revoked from `authenticated`. Nobody can change their own role or remove themselves.
+- **Last admin:** the rule counts only admins who have signed in at least once and are neither banned nor removed. An invited admin who never accepted can't keep a tenant running. A fresh tenant whose admins have never signed in can't demote or remove an admin until one signs in.
+- **Two-admin rule:** the database keeps the floor of one admin. The page shows the banner below two active admins, and the confirmation of a role change or removal warns when it would leave fewer than two. It doesn't refuse.
+- **Technicians with open work orders** (draft, scheduled or in progress, assigned to them) can't be removed or moved to another role. The message says how many orders need reassigning.
+- **Dev seed:** `pnpm db:seed:staff` creates a dispatcher (with a password) and a technician (without one) for manual testing. It runs only with `APP_ENV=development`.
+
 ## 2026-12-08 – Visit reports
 
 - Visit reports module (docs/fsd.md §4.1 steps 4–6, §5 E AP-44 and AP-45, §6 MA-20 to MA-22, §8). For the pilot, office staff enter reports in the portal. They use the same server-side API that the field app will use later. Owner notifications, the owner app and the field app itself come later.
