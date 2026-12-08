@@ -113,8 +113,7 @@
     },
     "status": {
       "set": "Set up",
-      "notSet": "Not set up",
-      "unknown": "Unknown"
+      "notSet": "Not set up"
     },
     "reset": {
       "button": "Reset",

@@ -113,8 +113,7 @@
     },
     "status": {
       "set": "Postavljena",
-      "notSet": "Nije postavljena",
-      "unknown": "Nepoznato"
+      "notSet": "Nije postavljena"
     },
     "reset": {
       "button": "Resetuj",

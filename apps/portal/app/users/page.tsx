@@ -7,7 +7,6 @@ import { loadFailed } from "@/lib/data/load-error";
 import { formatDateTime } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
 import { StaffError, listStaff, type StaffRow } from "@/lib/staff/service";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { activeAdminCount } from "@/lib/users/admins";
 import { InviteForm } from "./invite-form";
@@ -17,8 +16,6 @@ import { StaffRowActions } from "./staff-row-actions";
 const t = getMessages();
 
 export const metadata: Metadata = { title: `${t.users.title} · ${t.app.name}` };
-
-type FactorStatus = "set" | "notSet" | "unknown";
 
 /**
  * "Korisnici": staff of the admin's tenant (AP-112). Admins invite staff, change roles, remove
@@ -53,17 +50,6 @@ export default async function UsersPage(props: PageProps<"/users">) {
   const shown = staff
     .filter((row) => showRemoved || row.status !== "removed")
     .sort((a, b) => a.fullName.localeCompare(b.fullName, "bs"));
-
-  // Two-factor status comes from Supabase's admin API, only for the rows the database returned.
-  const admin = createAdminClient();
-  const factors = await Promise.all(
-    shown.map(async (row): Promise<FactorStatus> => {
-      if (row.status !== "active") return "notSet";
-      const { data, error } = await admin.auth.admin.mfa.listFactors({ userId: row.id });
-      if (error) return "unknown";
-      return data.factors.some((f) => f.status === "verified") ? "set" : "notSet";
-    }),
-  );
 
   const columns = t.users.columns;
   return (
@@ -119,8 +105,9 @@ export default async function UsersPage(props: PageProps<"/users">) {
                 </tr>
               </thead>
               <tbody>
-                {shown.map((row, index) => {
-                  const factor = factors[index] ?? "unknown";
+                {shown.map((row) => {
+                  // "active" means a password and a verified TOTP factor (public.staff_list).
+                  const factor = row.status === "active" ? "set" : "notSet";
                   const isSelf = row.id === session.userId;
                   const removed = row.status === "removed";
                   return (
@@ -159,6 +146,7 @@ export default async function UsersPage(props: PageProps<"/users">) {
                                 fullName: row.fullName,
                                 role: row.role,
                                 status: row.status,
+                                lastSignInAt: row.lastSignInAt,
                               }}
                               activeAdmins={activeAdmins}
                             />

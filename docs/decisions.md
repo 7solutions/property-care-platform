@@ -27,7 +27,13 @@ Short notes on decisions: what, why, date. Newest first.
 
   The helpers are now STABLE SECURITY DEFINER lookups: one read of `profiles` by its primary key per call. Every policy calls them as `(select app.tenant_id())`, `(select app.staff_role())` and `(select app.technician_access_enabled())` (migration 0020; the fragments are in `packages/db/src/schema/policies.ts`). Postgres then evaluates each call once per query as an InitPlan, not once per row. A test fails if a policy calls a helper bare, and another checks that a work order list plans them as InitPlans.
 - **Roles change only through `change_staff_role`.** `UPDATE (role)` was revoked from `authenticated`. Nobody can change their own role or remove themselves.
-- **Last admin:** the rule counts only admins who have signed in at least once and are neither banned nor removed. An invited admin who never accepted can't keep a tenant running. A fresh tenant whose admins have never signed in can't demote or remove an admin until one signs in.
+- **Last admin and "active" status:** the rule counts only admins with a password and a verified TOTP factor who are neither banned nor removed (migration 0021, `app.staff_access_ready`). Opening an invite link already counts as a sign-in in Supabase, so signing in isn't enough. An admin who hasn't finished setting up can't keep a tenant running. A fresh tenant whose admins haven't set up two-factor can't demote or remove an admin until one does.
+- **Statuses on Korisnici:**
+  - "Aktivan": password and a verified TOTP factor.
+  - "Pozvan": invited or link opened, setup not finished.
+  - "Bez pristupa": not invited and never signed in. Technicians always, while technician access is off.
+  - "Uklonjen": removed.
+  The two-factor column follows the status, so the page no longer calls the admin API. An invite can be resent only while the account has never signed in, because Supabase refuses an invite once the link was opened.
 - **Two-admin rule:** the database keeps the floor of one admin. The page shows the banner below two active admins, and the confirmation of a role change or removal warns when it would leave fewer than two. It doesn't refuse.
 - **Technicians with open work orders** (draft, scheduled or in progress, assigned to them) can't be removed or moved to another role. The message says how many orders need reassigning.
 - **Dev seed:** `pnpm db:seed:staff` creates a dispatcher (with a password) and a technician (without one) for manual testing. It runs only with `APP_ENV=development`.

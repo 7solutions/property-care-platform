@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { activeAdminCount } from "./admins";
 
 describe("activeAdminCount (the admins the last-admin rule counts, decided 2026-12-08)", () => {
-  it("counts admins who have signed in and are not removed", () => {
+  it("counts active admins (password and verified TOTP factor) who are not removed", () => {
     expect(
       activeAdminCount([
         { role: "admin", status: "active" },

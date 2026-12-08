@@ -1,6 +1,6 @@
 "use client";
 
-import { staffRoles, type StaffRole, type StaffStatus } from "@pcp/shared";
+import { canSendInvite, staffRoles, type StaffRole, type StaffStatus } from "@pcp/shared";
 import { useActionState, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
@@ -16,7 +16,13 @@ import { staffResultMessage } from "./staff-messages";
 const t = getMessages().users;
 const s = t.staff;
 
-type Member = { id: string; fullName: string; role: StaffRole; status: StaffStatus };
+type Member = {
+  id: string;
+  fullName: string;
+  role: StaffRole;
+  status: StaffStatus;
+  lastSignInAt: string | null;
+};
 
 function Result({ state }: { state: StaffActionState }) {
   const message = staffResultMessage(state);
@@ -53,8 +59,7 @@ export function StaffRowActions({
   const [confirming, setConfirming] = useState<"role" | "remove" | null>(null);
 
   const leavesFewAdmins = member.role === "admin" && member.status === "active" && activeAdmins < 3;
-  const canInvite =
-    member.role !== "technician" && (member.status === "invited" || member.status === "no_access");
+  const canInvite = canSendInvite(member);
 
   return (
     <div className="flex flex-col items-end gap-2">

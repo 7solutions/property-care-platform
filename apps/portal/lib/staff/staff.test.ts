@@ -267,7 +267,7 @@ describe("role changes, removal and resending", () => {
     expect(calls).toEqual([]);
   });
 
-  const listed = (status: string, role = "dispatcher") =>
+  const listed = (status: string, role = "dispatcher", lastSignInAt: string | null = null) =>
     ok([
       {
         id: target,
@@ -275,7 +275,7 @@ describe("role changes, removal and resending", () => {
         email: "ana@example.com",
         role,
         status,
-        last_sign_in_at: null,
+        last_sign_in_at: lastSignInAt,
       },
     ]);
 
@@ -304,6 +304,15 @@ describe("role changes, removal and resending", () => {
     await expect(
       resendInvite({ supabase: user.client, session: admin, auth, portalUrl }, target),
     ).rejects.toMatchObject({ code: "notFound" });
+  });
+
+  it("resend: not once the invite link was opened (still 'invited' until two-factor is set up)", async () => {
+    const user = userClient({ staff_list: listed("invited", "admin", "2026-12-08T10:00:00Z") });
+    const { auth, calls } = fakeAuth();
+    await expect(
+      resendInvite({ supabase: user.client, session: admin, auth, portalUrl }, target),
+    ).rejects.toMatchObject({ code: "notInvitable" });
+    expect(calls).toEqual([]);
   });
 
   it("the list maps the database rows", async () => {
@@ -358,11 +367,7 @@ describe("the service role is used for the account API only", () => {
       )
       .map((file) => relative(root, file).replaceAll("\\", "/"));
     // app/users/actions.ts: the existing two-factor reset (factors and log_mfa_reset, decided
-    // 2026-12-07); app/users/page.tsx: factor status per row.
-    expect(importing.sort()).toEqual([
-      "app/users/actions.ts",
-      "app/users/page.tsx",
-      "lib/staff/auth-admin.ts",
-    ]);
+    // 2026-12-07). The page reads two-factor state from public.staff_list's status (migration 0021).
+    expect(importing.sort()).toEqual(["app/users/actions.ts", "lib/staff/auth-admin.ts"]);
   });
 });

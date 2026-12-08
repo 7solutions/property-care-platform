@@ -113,8 +113,7 @@
     },
     "status": {
       "set": "Eingerichtet",
-      "notSet": "Nicht eingerichtet",
-      "unknown": "Unbekannt"
+      "notSet": "Nicht eingerichtet"
     },
     "reset": {
       "button": "Zurücksetzen",

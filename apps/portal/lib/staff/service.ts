@@ -1,6 +1,7 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
+  canSendInvite,
   staffInputSchema,
   staffRoleChangeSchema,
   type StaffRole,
@@ -197,9 +198,7 @@ export async function resendInvite(caller: StaffCaller, id: string): Promise<voi
   requireAdmin(caller);
   const row = (await listStaff(caller)).find((member) => member.id === id);
   if (!row) throw new StaffError("notFound");
-  if (row.role === "technician" || (row.status !== "invited" && row.status !== "no_access")) {
-    throw new StaffError("notInvitable");
-  }
+  if (!canSendInvite(row)) throw new StaffError("notInvitable");
   if (!caller.portalUrl) {
     console.error("PORTAL_URL is not set: the invite was not sent");
     throw new StaffError("unavailable");
