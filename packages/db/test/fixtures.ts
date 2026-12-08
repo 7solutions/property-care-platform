@@ -81,10 +81,11 @@ export async function seed(pg: PGlite) {
     await pg.query("insert into tenant (id, tenant_id, name) values ($1, $1, $2)", [tenant, name]);
   }
   for (const [key, p] of Object.entries(people)) {
-    await pg.query("insert into auth.users (id, email) values ($1, $2)", [
-      p.id,
-      `${key}@example.test`,
-    ]);
+    // Everyone has signed in before (the last-admin rule counts only admins who have).
+    await pg.query(
+      "insert into auth.users (id, email, email_confirmed_at, last_sign_in_at) values ($1, $2, now(), now())",
+      [p.id, `${key}@example.test`],
+    );
     await pg.query(
       "insert into profiles (id, tenant_id, full_name, email, role) values ($1, $2, $3, $4, $5)",
       [p.id, p.tenant, key, `${key}@example.test`, p.role],

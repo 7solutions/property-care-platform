@@ -85,20 +85,18 @@ describe("profiles", () => {
       asUser(pg, claimsFor("owner1"), (tx) =>
         tx.query("update profiles set role = 'admin' where id = $1", [people.owner1.id]),
       ),
-    ).rejects.toThrow(/role/i);
+    ).rejects.toThrow(/permission denied/);
     await expect(
       asUser(pg, claimsFor("dispatcherA"), (tx) =>
         tx.query("update profiles set role = 'admin' where id = $1", [people.dispatcherA.id]),
       ),
-    ).rejects.toThrow(/role/i);
+    ).rejects.toThrow(/permission denied/);
   });
 
   it("an admin can change roles in their tenant, and the change is audited", async () => {
+    // Since 0019 only through change_staff_role (test/staff.test.ts has the rules).
     await asUser(pg, claimsFor("adminA"), async (tx) => {
-      const res = await tx.query("update profiles set role = 'dispatcher' where id = $1", [
-        people.technicianA.id,
-      ]);
-      expect(res.affectedRows).toBe(1);
+      await tx.query("select public.change_staff_role($1, 'dispatcher')", [people.technicianA.id]);
       await tx.exec("reset role");
       const audit = await rows<{
         actor_id: string;
@@ -457,9 +455,9 @@ describe("last active admin of a tenant", () => {
   it("cannot demote themselves", async () => {
     await expect(
       asUser(pg, claimsFor("adminB"), (tx) =>
-        tx.query("update profiles set role = 'dispatcher' where id = $1", [people.adminB.id]),
+        tx.query("select public.change_staff_role($1, 'dispatcher')", [people.adminB.id]),
       ),
-    ).rejects.toThrow(lastAdmin);
+    ).rejects.toThrow(/You cannot change your own role/);
   });
 
   it("cannot be demoted, soft-deleted or deleted, not even by the service role", async () => {
@@ -481,17 +479,19 @@ describe("last active admin of a tenant", () => {
     ).rejects.toThrow(lastAdmin);
   });
 
-  it("can step down once another active admin exists", async () => {
+  it("can be demoted by another admin once that admin exists (and has signed in)", async () => {
     await asOwner(pg, async (tx) => {
       await tx.query("update profiles set role = 'admin' where id = $1", [people.dispatcherA.id]);
       await tx.query("select set_config('request.jwt.claims', $1, true)", [
-        JSON.stringify(claimsFor("adminA")),
+        JSON.stringify(claimsFor("dispatcherA")),
       ]);
       await tx.exec("set local role authenticated");
-      const res = await tx.query("update profiles set role = 'dispatcher' where id = $1", [
+      await tx.query("select public.change_staff_role($1, 'dispatcher')", [people.adminA.id]);
+      await tx.exec("reset role");
+      const role = await rows<{ role: string }>(tx, "select role from profiles where id = $1", [
         people.adminA.id,
       ]);
-      expect(res.affectedRows).toBe(1);
+      expect(role).toEqual([{ role: "dispatcher" }]);
     });
   });
 

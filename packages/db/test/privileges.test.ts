@@ -52,6 +52,17 @@ const reportFunctions = [
   "set_auto_publish_clean_reports(boolean)",
 ] as const;
 
+// Staff management (0019): admins call these with their own token; never anon or the service role.
+const staffFunctions = [
+  "staff_list()",
+  "staff_email_in_use(text)",
+  "create_staff_profile(uuid, text, text, public.staff_role)",
+  "change_staff_role(uuid, public.staff_role)",
+  "remove_staff(uuid)",
+] as const;
+// Internal helpers of the staff functions: nobody calls them directly.
+const staffHelpers = ["app.require_staff_admin()", "app.technician_open_orders(uuid)"] as const;
+
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
   "with %s Supabase defaults",
   (defaults) => {
@@ -252,15 +263,15 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
         }
       });
 
-      it("only logged-in users may call the report steps", async () => {
+      it("only logged-in users may call the report steps and the staff functions", async () => {
         const callers = await asOwner(pg, async (tx) => {
           const result: Record<string, string[]> = {};
-          for (const fn of reportFunctions) {
+          for (const fn of [...reportFunctions, ...staffFunctions, ...staffHelpers]) {
             const can: string[] = [];
             for (const role of ["anon", "authenticated", "service_role", "public"]) {
               const [row] = await rows<{ ok: boolean }>(
                 tx,
-                `select has_function_privilege(${role === "public" ? "'public'" : `'${role}'`}, 'public.${fn}', 'execute') as ok`,
+                `select has_function_privilege(${role === "public" ? "'public'" : `'${role}'`}, '${fn.startsWith("app.") ? fn : `public.${fn}`}', 'execute') as ok`,
               );
               if (row!.ok) can.push(role);
             }
@@ -268,7 +279,10 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
           }
           return result;
         });
-        for (const fn of reportFunctions) expect(callers[fn], fn).toEqual(["authenticated"]);
+        for (const fn of [...reportFunctions, ...staffFunctions]) {
+          expect(callers[fn], fn).toEqual(["authenticated"]);
+        }
+        for (const fn of staffHelpers) expect(callers[fn], fn).toEqual([]);
       });
 
       it("anonymous visitors read nothing", async () => {
@@ -307,3 +321,68 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
     });
   },
 );
+
+// Since migration 0019 app.tenant_id() and app.staff_role() read the caller's profile. Policies
+// must call them as (select app.…()) so Postgres evaluates them once per query (an InitPlan)
+// instead of once per row (migration 0020).
+describe("RLS helpers are evaluated once per query", () => {
+  const helpers = /app\.(tenant_id|staff_role|technician_access_enabled)\(\)/g;
+  let pg: PGlite;
+
+  beforeAll(async () => {
+    pg = await createTestDb();
+    await seed(pg);
+  }, 120_000);
+
+  afterAll(async () => {
+    await pg?.close();
+  });
+
+  it("every policy calls the helpers inside a sub-select", async () => {
+    const policies = await asOwner(pg, (tx) =>
+      rows<{ name: string; expression: string }>(
+        tx,
+        `select schemaname || '.' || tablename || ' ' || policyname as name,
+                coalesce(qual, '') || ' ' || coalesce(with_check, '') as expression
+           from pg_policies where schemaname = 'public'`,
+      ),
+    );
+    const usingHelpers = policies.filter((p) => p.expression.match(helpers));
+    expect(usingHelpers.length).toBeGreaterThan(50);
+    const bare = usingHelpers
+      .filter((p) => p.expression.replace(/\(\s*SELECT app\.\w+\(\) AS \w+\)/gi, "").match(helpers))
+      .map((p) => p.name);
+    expect(bare).toEqual([]);
+  });
+
+  it("the helpers are STABLE", async () => {
+    const volatility = await asOwner(pg, (tx) =>
+      rows<{ name: string; provolatile: string }>(
+        tx,
+        `select p.proname as name, p.provolatile from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'app' and p.proname in ('tenant_id', 'staff_role', 'technician_access_enabled')
+          order by 1`,
+      ),
+    );
+    expect(volatility).toEqual([
+      { name: "staff_role", provolatile: "s" },
+      { name: "technician_access_enabled", provolatile: "s" },
+      { name: "tenant_id", provolatile: "s" },
+    ]);
+  });
+
+  it("a work order list as an admin evaluates them in InitPlans, not per row", async () => {
+    const plan = await asUser(pg, claimsFor("adminA"), async (tx) =>
+      (
+        await rows<{ "QUERY PLAN": string }>(
+          tx,
+          "explain (costs off) select id from work_order where deleted_at is null order by created_at desc limit 25",
+        )
+      )
+        .map((row) => row["QUERY PLAN"])
+        .join("\n"),
+    );
+    expect(plan).toMatch(/InitPlan/);
+    expect(plan).not.toMatch(/Filter:[^\n]*[^$\w]app\.(tenant_id|staff_role)\(\)/);
+  });
+});
