@@ -1,0 +1,40 @@
+# Runs what `pnpm check` and `pnpm build` run locally, on every pull request and on main.
+# No secrets: the database tests run on PGlite, and the portal builds without Supabase settings.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm version from "packageManager" in package.json.
+      - uses: pnpm/action-setup@v4
+
+      # Node version from .nvmrc.
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      - name: Format, lint, typecheck, test
+        run: pnpm check
+
+      - name: Build
+        run: pnpm build
