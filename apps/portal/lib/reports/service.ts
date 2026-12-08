@@ -172,23 +172,29 @@ export async function getReport(caller: ReportCaller, id: string): Promise<Repor
         "id, item_id, room_id, result, note, urgency, resolved_on_site, finding_work_order_id",
       )
       .eq("work_order_id", id)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .order("created_at")
+      .order("id"),
     supabase
       .from("photo")
       .select("id, room_id, answer_id, taken_at, created_at, storage_path")
       .eq("work_order_id", id)
-      .order("created_at"),
+      .order("created_at")
+      .order("id"),
     supabase
       .from("meter_reading")
       .select("id, meter_id, value, photo_id, read_at, warning")
       .eq("work_order_id", id)
-      .is("deleted_at", null),
+      .is("deleted_at", null)
+      .order("created_at")
+      .order("id"),
     supabase
       .from("work_order")
       .select("id, status, priority, description")
       .eq("parent_id", id)
       .is("deleted_at", null)
-      .order("created_at"),
+      .order("created_at")
+      .order("id"),
   ]);
 
   type PhotoRow = {

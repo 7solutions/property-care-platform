@@ -21,6 +21,8 @@ import {
 } from "./fixtures";
 import { asOwner, asUser, become, createTestDb, rows } from "./harness";
 
+const becomeService = (tx: Transaction) => tx.exec("set local role service_role");
+
 // Visit reports (docs/fsd.md §4.1 steps 4–6, §5 E AP-44/AP-45, §6 MA-20–22, §8; decisions of
 // 2026-12-07): answers, meters and photos while in progress; submit checks completeness and
 // turns open issues into proposed interventions; the office reviews and publishes; owners read
@@ -336,6 +338,31 @@ describe("work order photos", () => {
     ).rejects.toThrow(/The answer belongs to another work order/);
   });
 
+  it("logged-in users cannot remove a photo after submit; the service role can (cleanup)", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      await readyReport(tx);
+      await submit(tx);
+      let userError = "";
+      await tx.query("savepoint s");
+      try {
+        await tx.query("delete from photo where work_order_id = $1", [wo3]);
+      } catch (error) {
+        userError = (error as Error).message;
+      }
+      await tx.query("rollback to savepoint s");
+      await tx.exec("reset role");
+      await becomeService(tx);
+      const removed = await rows(tx, "delete from photo where work_order_id = $1 returning id", [
+        wo3,
+      ]);
+      return { userError, removed: removed.length };
+    });
+    expect(result).toEqual({
+      userError: expect.stringMatching(/The work order is not in progress/),
+      removed: 1,
+    });
+  });
+
   it("only while the order is in progress, and an answer needs its work order", async () => {
     await expect(asUser(pg, claimsFor("dispatcherA"), (tx) => addPhoto(tx))).rejects.toThrow(
       /The work order is not in progress/,
@@ -420,6 +447,44 @@ describe("meters and readings (FA-26)", () => {
         )
       ).warning;
     });
+
+  it("saving the same reading again without readAt keeps its time; a new value or an explicit readAt sets it", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      await become(tx, claimsFor("dispatcherA"));
+      await start(tx);
+      const readAt = async () => {
+        await tx.exec("reset role");
+        const r = await one<{ t: string }>(
+          tx,
+          "select to_char(read_at at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as t from meter_reading where work_order_id = $1",
+          [wo3],
+        );
+        await become(tx, claimsFor("dispatcherA"));
+        return r.t;
+      };
+      const { readAt: _omit, ...withoutTime } = reading(120);
+      await saveReadings(tx, [reading(120)]);
+      await saveReadings(tx, [withoutTime]);
+      const repeated = await readAt();
+      await saveReadings(tx, [{ ...withoutTime, value: 121 }]);
+      const changed = await readAt();
+      await saveReadings(tx, [{ ...reading(121), readAt: "2030-01-11T09:30:00Z" }]);
+      const explicit = await readAt();
+      await tx.exec("reset role");
+      const now = (
+        await one<{ t: string }>(
+          tx,
+          "select to_char(now() at time zone 'UTC', 'YYYY-MM-DD HH24:MI') as t",
+        )
+      ).t;
+      return { repeated, changedIsNow: changed === now, explicit };
+    });
+    expect(result).toEqual({
+      repeated: "2030-01-10 08:00",
+      changedIsNow: true,
+      explicit: "2030-01-11 09:30",
+    });
+  });
 
   it("warn per meter: lower than before, or more than 3× the previous daily use", async () => {
     expect(await warningFor(120)).toBeNull();
@@ -692,6 +757,36 @@ describe("review and publishing (completed → reviewed)", () => {
       owner_note: "Kuća je u redu.",
       published_by: people.dispatcherA.id,
     });
+  });
+
+  it("saving the same note again changes nothing (no update, no audit row)", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      await readyReport(tx);
+      await submit(tx);
+      await tx.query("select public.save_report_note($1, $2)", [wo3, "Ista napomena"]);
+      await tx.exec("reset role");
+      // An UPDATE always writes a new row version (ctid), even inside one transaction.
+      const first = await one<{ updated_at: string }>(
+        tx,
+        "select ctid::text as updated_at from work_order where id = $1",
+        [wo3],
+      );
+      await become(tx, claimsFor("dispatcherA"));
+      await tx.query("select public.save_report_note($1, $2)", [wo3, " Ista napomena "]);
+      await tx.exec("reset role");
+      const second = await one<{ updated_at: string }>(
+        tx,
+        "select ctid::text as updated_at from work_order where id = $1",
+        [wo3],
+      );
+      const audits = await rows(
+        tx,
+        "select id from audit_log where object_id = $1 and action = 'update' and new_values ? 'owner_note'",
+        [wo3],
+      );
+      return { same: first.updated_at === second.updated_at, audits: audits.length };
+    });
+    expect(result).toEqual({ same: true, audits: 1 });
   });
 
   it("not before submission, and the note is locked after publishing", async () => {
