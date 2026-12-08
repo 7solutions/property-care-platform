@@ -29,6 +29,9 @@ export const actions = [
   "checklist.manage",
   "visit.perform",
   "report.publish",
+  "report.enter",
+  "meter.manage",
+  "settings.manage",
   "quote.prepare",
   "quote.suggest",
   "quote.approve",
@@ -89,6 +92,12 @@ const rules: Record<Action, Rule> = {
   "checklist.manage": ["admin"],
   "visit.perform": ["technician"],
   "report.publish": office,
+  // Decided 2026-12-07: for the pilot the office enters visit reports in the portal, through
+  // the same API the field app will use.
+  "report.enter": office,
+  "meter.manage": office,
+  // Tenant settings such as auto-publishing reports without findings (AP-45).
+  "settings.manage": ["admin"],
   "quote.prepare": office,
   // "Suggest": a technician proposes a quote that the office then prepares.
   "quote.suggest": ["technician"],

@@ -47,6 +47,13 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
     allowed: ["technician"],
   },
   { row: "Publish report to owner", actions: ["report.publish"], allowed: ["admin", "dispatcher"] },
+  {
+    row: "Enter a visit report in the portal (pilot, before the field app)",
+    actions: ["report.enter"],
+    allowed: ["admin", "dispatcher"],
+  },
+  { row: "Manage meters", actions: ["meter.manage"], allowed: ["admin", "dispatcher"] },
+  { row: "Tenant settings (auto-publish)", actions: ["settings.manage"], allowed: ["admin"] },
   { row: "Prepare quote (Yes)", actions: ["quote.prepare"], allowed: ["admin", "dispatcher"] },
   { row: "Prepare quote (Suggest)", actions: ["quote.suggest"], allowed: ["technician"] },
   {

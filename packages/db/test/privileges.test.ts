@@ -27,6 +27,29 @@ const tables = [
   "service_price",
   "checklist_template",
   "work_order",
+  "meter",
+  "meter_reading",
+  "checklist_answer",
+] as const;
+
+/** Published reports for owners and members (migration 0016): logged-in users only, read-only. */
+const ownerViews = [
+  "owner_report",
+  "owner_report_answer",
+  "owner_report_photo",
+  "owner_report_meter_reading",
+] as const;
+
+/** The report steps (migration 0016): logged-in users only; each checks the caller itself. */
+const reportFunctions = [
+  "start_work_order(uuid, uuid, numeric, numeric)",
+  "save_checklist_answers(uuid, jsonb)",
+  "save_meter_readings(uuid, jsonb)",
+  "submit_work_order(uuid, integer)",
+  "save_report_note(uuid, text)",
+  "publish_work_order_report(uuid, text)",
+  "reopen_work_order(uuid, text)",
+  "set_auto_publish_clean_reports(boolean)",
 ] as const;
 
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
@@ -208,6 +231,44 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             }),
           ).rejects.toThrow(/permission denied/);
         }
+      });
+
+      it("owner report views: logged-in users read them, nobody writes them, others cannot read", async () => {
+        const privileges = await asOwner(pg, async (tx) => {
+          const result: Record<string, unknown> = {};
+          for (const view of ownerViews) {
+            result[view] = (
+              await rows<{ grantee: string; privilege_type: string }>(
+                tx,
+                "select grantee, privilege_type from information_schema.role_table_grants where table_schema = 'public' and table_name = $1 and grantee in ('anon', 'authenticated', 'service_role', 'PUBLIC') order by grantee, privilege_type",
+                [view],
+              )
+            ).map((g) => `${g.grantee}:${g.privilege_type}`);
+          }
+          return result;
+        });
+        for (const view of ownerViews) {
+          expect(privileges[view], view).toEqual(["authenticated:SELECT"]);
+        }
+      });
+
+      it("only logged-in users may call the report steps", async () => {
+        const callers = await asOwner(pg, async (tx) => {
+          const result: Record<string, string[]> = {};
+          for (const fn of reportFunctions) {
+            const can: string[] = [];
+            for (const role of ["anon", "authenticated", "service_role", "public"]) {
+              const [row] = await rows<{ ok: boolean }>(
+                tx,
+                `select has_function_privilege(${role === "public" ? "'public'" : `'${role}'`}, 'public.${fn}', 'execute') as ok`,
+              );
+              if (row!.ok) can.push(role);
+            }
+            result[fn] = can;
+          }
+          return result;
+        });
+        for (const fn of reportFunctions) expect(callers[fn], fn).toEqual(["authenticated"]);
       });
 
       it("anonymous visitors read nothing", async () => {
