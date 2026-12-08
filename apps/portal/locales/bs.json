@@ -70,7 +70,8 @@
     "priceList": "Cjenovnik",
     "schedule": "Raspored",
     "workOrders": "Radni nalozi",
-    "checklists": "Checkliste"
+    "checklists": "Checkliste",
+    "reportSettings": "Izvještaji"
   },
   "users": {
     "title": "Korisnici",
@@ -782,7 +783,8 @@
       "type": "Vrsta",
       "allTypes": "Sve vrste",
       "technician": "Tehničar",
-      "allTechnicians": "Svi tehničari"
+      "allTechnicians": "Svi tehničari",
+      "forReview": "Za pregled"
     },
     "columns": {
       "property": "Nekretnina",
@@ -857,12 +859,13 @@
     },
     "detail": {
       "draftNote": "Nalog je nacrt dok nema i termin i tehničara.",
-      "lockedNote": "Nalog je na terenu ili kasnije u toku i više se ne mijenja u portalu.",
+      "lockedNote": "Nalog je na terenu ili kasnije; planiranje se više ne mijenja. Izvještaj je na stranici izvještaja.",
       "cancelledNote": "Otkazan: {reason}",
       "checklistEmpty": "Nalog nema checklistu.",
       "photo": "foto",
       "perRoom": "po prostoriji",
-      "created": "Kreiran {date}"
+      "created": "Kreiran {date}",
+      "report": "Izvještaj"
     },
     "assign": {
       "button": "Rasporedi",
@@ -1000,6 +1003,156 @@
       "conflict": "Checklista je u međuvremenu promijenjena. Otvorite je ponovo.",
       "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo.",
       "duplicate": "Već postoji aktivna checklista za ovu vrstu i paket."
+    }
+  },
+  "reports": {
+    "title": "Izvještaj",
+    "open": "Izvještaj",
+    "performedBy": "Obavio",
+    "enteredBy": "Unio {name} ({channel})",
+    "channel": {
+      "portal": "portal",
+      "field_app": "terenska aplikacija"
+    },
+    "notStarted": "Izvještaj se unosi kad je nalog zakazan (termin i tehničar).",
+    "notAvailable": "Za ovaj nalog nema izvještaja.",
+    "start": {
+      "title": "Unos izvještaja",
+      "hint": "U pilotu izvještaj unosi kancelarija. Izaberite tehničara koji je obavio posjetu.",
+      "performer": "Tehničar koji je obavio posjetu",
+      "submit": "Započni unos",
+      "submitting": "Pokretanje…"
+    },
+    "reopened": "Vraćeno na ispravku: {reason}",
+    "checklist": {
+      "title": "Checklista",
+      "empty": "Nalog nema checklistu.",
+      "whole": "Cijela nekretnina",
+      "noRooms": "Nekretnina nema prostorija, pa se stavke po prostoriji ne mogu odgovoriti.",
+      "save": "Sačuvaj odgovore",
+      "saving": "Čuvanje…",
+      "saved": "Odgovori su sačuvani.",
+      "nothing": "Odaberite bar jedan odgovor.",
+      "unanswered": "Bez odgovora",
+      "photoRequired": "potrebna fotografija"
+    },
+    "result": {
+      "ok": "U redu",
+      "issue": "Problem",
+      "not_possible": "Nije moguće provjeriti"
+    },
+    "note": "Napomena",
+    "noteRequired": "Za problem je napomena obavezna.",
+    "urgency": "Hitnost",
+    "urgencyLevels": {
+      "normal": "Normalno",
+      "high": "Visoko",
+      "urgent": "Hitno"
+    },
+    "resolvedOnSite": "Riješeno na licu mjesta",
+    "resolvedHint": "Vlasnik vidi problem u izvještaju, ali se ne predlaže intervencija.",
+    "photos": {
+      "title": "Fotografije",
+      "add": "Dodaj fotografije",
+      "general": "Opće fotografije",
+      "uploading": "Otpremanje {done}/{total}…",
+      "failed": "{name}: otpremanje nije uspjelo.",
+      "notImage": "{name} nije slika.",
+      "none": "Nema fotografija.",
+      "saveFirst": "Fotografije za odgovor dodajete kad je odgovor sačuvan.",
+      "alt": "Fotografija"
+    },
+    "meters": {
+      "title": "Stanja brojila",
+      "empty": "Nekretnina nema aktivnih brojila. Dodajte ih na stranici nekretnine.",
+      "value": "Stanje ({unit})",
+      "save": "Sačuvaj stanja",
+      "saving": "Čuvanje…",
+      "saved": "Stanja su sačuvana.",
+      "nothing": "Unesite bar jedno stanje.",
+      "warning": {
+        "decreased": "Manje od prethodnog očitanja",
+        "unusual": "Neuobičajeno velika potrošnja"
+      }
+    },
+    "submit": {
+      "title": "Završi izvještaj",
+      "time": "Utrošeno vrijeme (minute)",
+      "submit": "Završi i pošalji na pregled",
+      "submitting": "Slanje…",
+      "incomplete": "Izvještaj nije potpun: {answers} bez odgovora, {photos} bez obavezne fotografije."
+    },
+    "review": {
+      "findings": "Predložene intervencije",
+      "noFindings": "Nema predloženih intervencija.",
+      "ownerNote": "Napomena za vlasnika",
+      "ownerNoteHint": "Vlasnik vidi ovu napomenu uz objavljeni izvještaj.",
+      "saveNote": "Sačuvaj napomenu",
+      "savingNote": "Čuvanje…",
+      "noteSaved": "Napomena je sačuvana.",
+      "publish": "Objavi izvještaj vlasniku",
+      "publishing": "Objavljivanje…",
+      "published": "Objavljeno vlasniku {date}.",
+      "publishedAuto": "Objavljeno automatski {date} (izvještaj bez nalaza).",
+      "waiting": "Izvještaj čeka pregled kancelarije.",
+      "reopen": "Vrati na ispravku",
+      "reopenHint": "Izvještaj se vraća u unos; razlog se čuva.",
+      "reopenReason": "Razlog",
+      "reopenConfirm": "Vrati na ispravku",
+      "timeSpent": "Utrošeno vrijeme: {minutes} min",
+      "noAnswer": "Bez odgovora"
+    },
+    "errors": {
+      "notAllowed": "Nemate dozvolu za ovaj korak.",
+      "notFound": "Nalog nije pronađen.",
+      "conflict": "Nalog je u međuvremenu promijenjen. Osvježite stranicu.",
+      "incomplete": "Izvještaj nije potpun.",
+      "invalid": "Provjerite unesene podatke.",
+      "uploadFailed": "Fotografija nije otpremljena.",
+      "unavailable": "Usluga trenutno nije dostupna. Pokušajte ponovo."
+    }
+  },
+  "meters": {
+    "title": "Brojila",
+    "subtitle": "Struja, voda i plin; očitavaju se pri svakom obilasku.",
+    "empty": "Nema brojila.",
+    "add": "Dodaj brojilo",
+    "edit": "Uredi",
+    "save": "Sačuvaj brojilo",
+    "saving": "Čuvanje…",
+    "type": "Vrsta",
+    "label": "Naziv",
+    "labelHint": "Npr. Struja VT, Struja NT, Voda kupatilo",
+    "serial": "Serijski broj",
+    "unit": "Jedinica",
+    "active": "Aktivno (očitava se pri obilasku)",
+    "inactive": "neaktivno",
+    "types": {
+      "electricity": "Struja",
+      "water": "Voda",
+      "gas": "Plin"
+    },
+    "units": {
+      "kWh": "kWh",
+      "m3": "m³"
+    },
+    "errors": {
+      "notAllowed": "Nemate dozvolu za uređivanje brojila.",
+      "duplicate": "Brojilo s tim nazivom već postoji na ovoj nekretnini.",
+      "unavailable": "Brojilo nije sačuvano. Pokušajte ponovo."
+    }
+  },
+  "reportSettings": {
+    "title": "Izvještaji",
+    "subtitle": "Postavke izvještaja s obilazaka.",
+    "autoPublish": "Automatski objavi izvještaje bez nalaza",
+    "autoPublishHint": "Izvještaj bez problema (ni riješenih na licu mjesta), bez stavki koje nije bilo moguće provjeriti i bez upozorenja na brojilima vlasnik vidi odmah po završetku. Ostali čekaju pregled kancelarije.",
+    "save": "Sačuvaj",
+    "saving": "Čuvanje…",
+    "saved": "Postavka je sačuvana.",
+    "errors": {
+      "notAllowed": "Samo administrator mijenja postavke.",
+      "unavailable": "Postavka nije sačuvana. Pokušajte ponovo."
     }
   }
 }

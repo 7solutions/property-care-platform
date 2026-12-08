@@ -7,6 +7,8 @@ import {
   type InspectionInput,
   type InspectionStatus,
   type Installations,
+  type MeterType,
+  type MeterUnit,
   type Meters,
   type PropertyFeature,
   type PropertyInput,
@@ -392,4 +394,30 @@ export function inspectionFormValues(row: InspectionRow): Record<string, string>
     risks: row.risks ?? "",
     notes: row.notes ?? "",
   };
+}
+
+export type MeterRow = {
+  id: string;
+  meter_type: MeterType;
+  label: string;
+  serial_number: string | null;
+  unit: MeterUnit;
+  active: boolean;
+};
+
+/** Meters of a property (readings at visits, FA-26); inactive ones last. */
+export async function listMeters(propertyId: string): Promise<MeterRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("meter")
+    .select("id, meter_type, label, serial_number, unit, active")
+    .eq("property_id", propertyId)
+    .is("deleted_at", null)
+    .order("active", { ascending: false })
+    .order("label");
+  if (error) {
+    console.error("Meter list failed", error.message);
+    return [];
+  }
+  return (data ?? []) as MeterRow[];
 }
