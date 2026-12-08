@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createClient } from "@/lib/supabase/server";
+import { DataLoadError } from "@/lib/data/load-error";
 import { listTechnicians } from "./data";
 
 // The technician options on "Novi radni nalog", the edit form, the report start form, the list
@@ -47,5 +48,13 @@ describe("listTechnicians (the work order forms' technician options)", () => {
       ["is", "deleted_at", null],
       ["order", "full_name"],
     ]);
+  });
+
+  it("a failed lookup throws instead of returning an empty list", async () => {
+    const { client } = recordingClient({ data: null, error: { message: "permission denied" } });
+    vi.mocked(createClient).mockResolvedValue(client as never);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    await expect(listTechnicians()).rejects.toThrow(DataLoadError);
   });
 });

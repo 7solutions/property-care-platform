@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { loadFailed } from "@/lib/data/load-error";
 import { z } from "zod";
 import { AppShell } from "@/components/layout/app-shell";
 import { Card, Detail } from "@/components/layout/card";
@@ -219,7 +220,7 @@ async function names(
   const wanted = [...new Set(ids.filter((id): id is string => id !== null))];
   if (wanted.length === 0) return new Map();
   const { data, error } = await supabase.from("profiles").select("id, full_name").in("id", wanted);
-  if (error) console.error("Report people failed", error.message);
+  if (error) loadFailed("Report people", error);
   return new Map(
     ((data ?? []) as { id: string; full_name: string }[]).map((p) => [p.id, p.full_name]),
   );

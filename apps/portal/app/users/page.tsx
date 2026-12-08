@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { isStaffRole, type StaffRole } from "@pcp/shared";
 import { AppShell } from "@/components/layout/app-shell";
 import { canResetSecondFactor } from "@/lib/auth/access";
+import { loadFailed } from "@/lib/data/load-error";
 import { hasSingleAdmin } from "@/lib/users/admins";
 import { requirePortalPage } from "@/lib/auth/session";
 import { getMessages } from "@/lib/i18n";
@@ -35,12 +36,13 @@ export default async function UsersPage() {
 
   // RLS: an admin at aal2 sees the profiles of their own tenant.
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("profiles")
     .select("id, full_name, email, role")
     .not("role", "is", null)
     .is("deleted_at", null)
     .order("full_name");
+  if (error) loadFailed("Staff list", error);
   const staff = (data ?? []).filter((row): row is StaffRow => isStaffRole(row.role));
 
   // Factor status comes from Supabase's admin API, only for the profiles RLS returned.

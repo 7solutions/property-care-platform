@@ -142,7 +142,15 @@
       "November",
       "December"
     ],
-    "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+    "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "loadError": {
+      "title": "The data can’t be loaded right now",
+      "body": "Part of the data for this page did not load, so the page is not shown incomplete. Please try again in a moment. If the error persists, give your administrator the reference below.",
+      "retry": "Try again",
+      "home": "Go to the start page",
+      "reference": "Error reference: {digest}"
+    },
+    "photoUnavailable": "Photo not available right now. Refresh the page."
   },
   "form": {
     "checkFields": "Please check the marked fields.",

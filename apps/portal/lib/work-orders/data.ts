@@ -1,4 +1,5 @@
 import "server-only";
+import { loadFailed } from "@/lib/data/load-error";
 import {
   PROPERTY_TIME_ZONE,
   addDays,
@@ -86,6 +87,8 @@ async function propertiesMatching(q: string): Promise<string[]> {
       .ilike("customer.search_text", pattern)
       .limit(1000),
   ]);
+  const failed = byProperty.error ?? byCustomer.error;
+  if (failed) loadFailed("Work order search", failed);
   return [
     ...new Set(
       [...(byProperty.data ?? []), ...(byCustomer.data ?? [])].map((row) => row.id as string),
@@ -134,21 +137,19 @@ export async function listOpenWorkOrdersOf(propertyId: string): Promise<WorkOrde
     .in("status", ["draft", "awaiting_approval", "scheduled", "in_progress"])
     .order("window_from", { ascending: true, nullsFirst: false })
     .limit(20);
-  if (error) {
-    console.error("Work order list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Work order list", error);
   return (data ?? []) as unknown as WorkOrderListRow[];
 }
 
 export async function getWorkOrder(id: string): Promise<WorkOrderRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("work_order")
     .select(detailColumns)
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
+  if (error) loadFailed("Work order", error);
   return (data as unknown as WorkOrderRow | null) ?? null;
 }
 
@@ -163,10 +164,7 @@ export async function listTechnicians(): Promise<TechnicianOption[]> {
     .eq("role", "technician")
     .is("deleted_at", null)
     .order("full_name");
-  if (error) {
-    console.error("Technician list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Technician list", error);
   return (data ?? []) as TechnicianOption[];
 }
 
@@ -260,28 +258,26 @@ export async function listChecklistTemplates({ activeOnly = false } = {}): Promi
     .order("work_order_type")
     .order("package_id", { ascending: true, nullsFirst: true })
     .order("name");
-  if (error) {
-    console.error("Checklist list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Checklist list", error);
   return (data ?? []) as unknown as ChecklistTemplateRow[];
 }
 
 export async function getChecklistTemplate(id: string): Promise<ChecklistTemplateRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("checklist_template")
     .select(templateColumns)
     .eq("id", id)
     .is("deleted_at", null)
     .maybeSingle();
+  if (error) loadFailed("Checklist template", error);
   return (data as unknown as ChecklistTemplateRow | null) ?? null;
 }
 
 /** The active default template of a type (no package), for orders entered by hand. */
 export async function defaultTemplateId(type: WorkOrderType): Promise<string | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("checklist_template")
     .select("id")
     .eq("work_order_type", type)
@@ -289,5 +285,6 @@ export async function defaultTemplateId(type: WorkOrderType): Promise<string | n
     .eq("active", true)
     .is("deleted_at", null)
     .maybeSingle<{ id: string }>();
+  if (error) loadFailed("Default checklist template", error);
   return data?.id ?? null;
 }

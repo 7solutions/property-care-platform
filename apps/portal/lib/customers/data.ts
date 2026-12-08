@@ -1,4 +1,5 @@
 import "server-only";
+import { loadFailed } from "@/lib/data/load-error";
 import type {
   BillingAddress,
   CustomerInput,
@@ -67,11 +68,12 @@ export async function listCustomers(
 
 export async function getCustomer(id: string): Promise<CustomerRow | null> {
   const supabase = await createClient();
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("customer")
     .select(customerColumns)
     .eq("id", id)
     .maybeSingle();
+  if (error) loadFailed("Customer", error);
   return (data as CustomerRow | null) ?? null;
 }
 
@@ -83,10 +85,7 @@ export async function listMembers(customerId: string): Promise<MemberRow[]> {
     .select("id, role, can_approve, profile:profiles(id, full_name, email, phone)")
     .eq("customer_id", customerId)
     .is("deleted_at", null);
-  if (error) {
-    console.error("Member list failed", error.message);
-    return [];
-  }
+  if (error) loadFailed("Member list", error);
   const rows = (data ?? []) as unknown as MemberRow[];
   return rows.sort(
     (a, b) =>

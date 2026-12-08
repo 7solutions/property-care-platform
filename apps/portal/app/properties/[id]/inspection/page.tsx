@@ -59,7 +59,9 @@ function Photos({ photos, place, ids }: { photos: PhotoRow[]; place: string; ids
               />
             </a>
           ) : (
-            <div className="aspect-square w-full rounded-md bg-surface-sunken" />
+            <p className="flex aspect-square w-full items-center rounded-md bg-surface-sunken p-2 text-caption text-ink-muted">
+              {t.common.photoUnavailable}
+            </p>
           )}
           <span className="text-caption text-ink-muted">
             {format(i.photos.taken, { date: formatDateTime(photo.taken_at ?? photo.created_at) })}

@@ -1,4 +1,5 @@
 import "server-only";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { photoBucket } from "@pcp/shared";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -7,7 +8,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * docs/decisions.md): Storage has no policies for logged-in users, so these four Storage calls
  * use the service role. Callers use them only after the caller's own token has passed the
  * database checks (RLS and the report functions), and only for paths the server built from ids
- * it read with that token. Nothing else of the service-role client leaves this module: no
+ * it read with that token; view links are signed only for paths that token reads again. Nothing else of the service-role client leaves this module: no
  * table, RPC or auth access.
  */
 export type ReportStorage = {
@@ -17,9 +18,19 @@ export type ReportStorage = {
   info(path: string): Promise<{ size: number; contentType: string } | null>;
   /** Removes a rejected upload. */
   remove(path: string): Promise<void>;
-  /** Signed view links for photo rows already read through RLS. */
-  viewUrls(paths: string[], seconds: number): Promise<Map<string, string>>;
+  /**
+   * Signed view links, at most one hour, only for the paths the caller's own client returns from
+   * `photo` (RLS decides); any other path is left out.
+   */
+  viewUrls(
+    supabase: Pick<SupabaseClient, "from">,
+    paths: string[],
+    seconds: number,
+  ): Promise<Map<string, string>>;
 };
+
+/** Longest lifetime of a signed photo view link, in seconds (decided 2026-12-08). */
+export const maxPhotoViewSeconds = 3600;
 
 export function reportStorage(): ReportStorage {
   const bucket = () => createAdminClient().storage.from(photoBucket);
@@ -41,9 +52,27 @@ export function reportStorage(): ReportStorage {
       const { error } = await bucket().remove([path]);
       if (error) console.error("Photo object remove failed", error.message);
     },
-    async viewUrls(paths, seconds) {
-      if (paths.length === 0) return new Map();
-      const { data, error } = await bucket().createSignedUrls(paths, seconds);
+    async viewUrls(supabase, paths, seconds) {
+      if (!Number.isInteger(seconds) || seconds <= 0 || seconds > maxPhotoViewSeconds) {
+        throw new RangeError(`A photo view link lasts 1 to ${maxPhotoViewSeconds} seconds`);
+      }
+      const wanted = [...new Set(paths)];
+      if (wanted.length === 0) return new Map();
+      // Sign only what the caller's own token can read: the photo rows RLS returns.
+      const visible = await supabase
+        .from("photo")
+        .select("storage_path")
+        .in("storage_path", wanted);
+      if (visible.error) {
+        console.error("Photo link check failed", visible.error.message);
+        return new Map();
+      }
+      const allowed = new Set(
+        ((visible.data ?? []) as { storage_path: string }[]).map((row) => row.storage_path),
+      );
+      const signable = wanted.filter((path) => allowed.has(path));
+      if (signable.length === 0) return new Map();
+      const { data, error } = await bucket().createSignedUrls(signable, seconds);
       if (error) console.error("Photo links failed", error.message);
       return new Map(
         (data ?? []).flatMap((entry) =>

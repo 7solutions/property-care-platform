@@ -142,7 +142,15 @@
       "November",
       "Dezember"
     ],
-    "weekdaysShort": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    "weekdaysShort": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+    "loadError": {
+      "title": "Die Daten können gerade nicht geladen werden",
+      "body": "Ein Teil der Daten für diese Seite wurde nicht geladen, deshalb wird sie nicht unvollständig angezeigt. Bitte versuchen Sie es gleich noch einmal. Wenn der Fehler bleibt, nennen Sie dem Administrator die Kennung unten.",
+      "retry": "Erneut versuchen",
+      "home": "Zur Startseite",
+      "reference": "Fehlerkennung: {digest}"
+    },
+    "photoUnavailable": "Foto derzeit nicht verfügbar. Bitte laden Sie die Seite neu."
   },
   "form": {
     "checkFields": "Bitte prüfen Sie die markierten Felder.",

@@ -207,6 +207,7 @@ export async function getReport(caller: ReportCaller, id: string): Promise<Repor
   };
   const photoRows = rowsOf<PhotoRow>("Report photos failed", photos);
   const urls = await (caller.storage ?? reportStorage()).viewUrls(
+    caller.supabase,
     photoRows.map((photo) => photo.storage_path),
     photoViewSeconds,
   );

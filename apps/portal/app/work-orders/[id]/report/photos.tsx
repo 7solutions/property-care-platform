@@ -10,7 +10,8 @@ import type { Report } from "@/lib/reports/service";
 import { cn } from "@/lib/utils";
 import { confirmReportPhoto, requestReportUpload } from "./actions";
 
-const t = getMessages().reports;
+const messages = getMessages();
+const t = messages.reports;
 
 /** Thumbnails of report photos; each opens the full photo. */
 export function PhotoStrip({ photos }: { photos: Report["photos"] }) {
@@ -31,7 +32,13 @@ export function PhotoStrip({ photos }: { photos: Report["photos"] }) {
               />
             </a>
           </li>
-        ) : null,
+        ) : (
+          <li key={photo.id}>
+            <p className="flex aspect-square w-full items-center rounded-md bg-surface-sunken p-2 text-caption text-ink-muted">
+              {messages.common.photoUnavailable}
+            </p>
+          </li>
+        ),
       )}
     </ul>
   );

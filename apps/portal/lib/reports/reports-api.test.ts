@@ -7,6 +7,7 @@ import type { Session } from "@/lib/auth/access";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 const storageCalls: string[] = [];
+const signedPaths: string[][] = [];
 vi.mock("@/lib/supabase/admin", () => ({
   createAdminClient: () =>
     new Proxy(
@@ -23,10 +24,13 @@ vi.mock("@/lib/supabase/admin", () => ({
               }),
               info: async () => ({ data: { size: 10, contentType: "image/jpeg" }, error: null }),
               remove: async () => ({ data: [], error: null }),
-              createSignedUrls: async (paths: string[]) => ({
-                data: paths.map((path) => ({ path, signedUrl: `https://view/${path}` })),
-                error: null,
-              }),
+              createSignedUrls: async (paths: string[]) => (
+                signedPaths.push(paths),
+                {
+                  data: paths.map((path) => ({ path, signedUrl: `https://view/${path}` })),
+                  error: null,
+                }
+              ),
             }),
           };
         },
@@ -37,7 +41,24 @@ vi.mock("@/lib/supabase/admin", () => ({
 const { assertMayUseReportApi, errorResponse, orderId, readBody } = await import("./api");
 const { ReportError, fromDbError } = await import("./errors");
 const { workOrderPhotoPath } = await import("./paths");
-const { reportStorage } = await import("./storage");
+const { maxPhotoViewSeconds, reportStorage } = await import("./storage");
+const { photoViewSeconds } = await import("@/lib/properties/photos");
+
+/** A user-token client whose photo query returns the given paths (what RLS lets through). */
+function userClient(visible: string[], error: { message: string } | null = null) {
+  const calls: [string, ...unknown[]][] = [];
+  const query = {
+    select: (...args: unknown[]) => (calls.push(["select", ...args]), query),
+    in: (...args: unknown[]) => (calls.push(["in", ...args]), query),
+    then: (resolve: (value: unknown) => unknown) =>
+      Promise.resolve({
+        data: error ? null : visible.map((storage_path) => ({ storage_path })),
+        error,
+      }).then(resolve),
+  };
+  const client = { from: (table: string) => (calls.push(["from", table]), query) };
+  return { client: client as never, calls };
+}
 
 const tenant = "00000000-0000-4000-8000-000000000001";
 const property = "00000000-0000-4000-8000-000000000002";
@@ -180,10 +201,50 @@ describe("the service role is used for Storage only (decided 2026-12-07)", () =>
     await storage.createSignedUploadUrl("a.jpg");
     await storage.info("a.jpg");
     await storage.remove("a.jpg");
-    expect(await storage.viewUrls(["a.jpg"], 60)).toEqual(
+    expect(await storage.viewUrls(userClient(["a.jpg"]).client, ["a.jpg"], 60)).toEqual(
       new Map([["a.jpg", "https://view/a.jpg"]]),
     );
     expect(new Set(storageCalls)).toEqual(new Set(["storage"]));
+  });
+
+  it("view links: only for paths the user's own photo query returns", async () => {
+    const user = userClient(["t/p/a.jpg"]);
+    const urls = await reportStorage().viewUrls(
+      user.client,
+      ["t/p/a.jpg", "other-tenant/x/b.jpg", "t/p/a.jpg"],
+      600,
+    );
+    expect(urls).toEqual(new Map([["t/p/a.jpg", "https://view/t/p/a.jpg"]]));
+    expect(signedPaths.at(-1)).toEqual(["t/p/a.jpg"]);
+    expect(user.calls).toEqual([
+      ["from", "photo"],
+      ["select", "storage_path"],
+      ["in", "storage_path", ["t/p/a.jpg", "other-tenant/x/b.jpg"]],
+    ]);
+  });
+
+  it("view links: nothing is signed when the user's query returns nothing or fails", async () => {
+    const before = signedPaths.length;
+    expect(await reportStorage().viewUrls(userClient([]).client, ["x.jpg"], 600)).toEqual(
+      new Map(),
+    );
+    expect(
+      await reportStorage().viewUrls(userClient([], { message: "denied" }).client, ["x.jpg"], 600),
+    ).toEqual(new Map());
+    expect(signedPaths.length).toBe(before);
+  });
+
+  it("view links: at most one hour", async () => {
+    const storage = reportStorage();
+    const user = userClient(["a.jpg"]).client;
+    expect(maxPhotoViewSeconds).toBe(3600);
+    expect((await storage.viewUrls(user, ["a.jpg"], 3600)).size).toBe(1);
+    for (const seconds of [3601, 86_400, 0, -1, 1.5, Number.NaN]) {
+      await expect(storage.viewUrls(user, ["a.jpg"], seconds), String(seconds)).rejects.toThrow(
+        RangeError,
+      );
+    }
+    expect(photoViewSeconds).toBeLessThanOrEqual(maxPhotoViewSeconds);
   });
 
   it("no report code or API route imports the service-role client, except the storage helper", () => {

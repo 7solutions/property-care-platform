@@ -142,7 +142,15 @@
       "novembar",
       "decembar"
     ],
-    "weekdaysShort": ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"]
+    "weekdaysShort": ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"],
+    "loadError": {
+      "title": "Podaci se trenutno ne mogu učitati",
+      "body": "Dio podataka za ovu stranicu nije učitan, pa ona nije prikazana nepotpuna. Pokušajte ponovo za trenutak. Ako se greška ponavlja, javite administratoru oznaku ispod.",
+      "retry": "Pokušaj ponovo",
+      "home": "Na početnu",
+      "reference": "Oznaka greške: {digest}"
+    },
+    "photoUnavailable": "Fotografija trenutno nije dostupna. Osvježite stranicu."
   },
   "form": {
     "checkFields": "Provjerite označena polja.",
