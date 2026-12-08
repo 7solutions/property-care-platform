@@ -1,5 +1,6 @@
 import "server-only";
 import { redirect } from "next/navigation";
+import { loadFailed } from "@/lib/data/load-error";
 import { createClient } from "@/lib/supabase/server";
 import { parseClaims, paths, portalAccess, type Session } from "./access";
 
@@ -22,7 +23,24 @@ export async function requirePortalPage(): Promise<
   const access = portalAccess(session);
   if (access === "login" || !session) redirect(paths.login);
   if (access === "secondFactor") redirect(paths.verify);
+  if (access === "allowed" && !(await profileIsActive(session.userId))) {
+    // Removed (or moved) since the token was issued: the database already refuses every read;
+    // show the no-access screen instead of an empty portal (decided 2026-12-08).
+    return { access: "denied", session };
+  }
   return { access, session };
+}
+
+/** Is the caller's own profile still visible? RLS hides it once it is removed. */
+async function profileIsActive(userId: string): Promise<boolean> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("profiles")
+    .select("id")
+    .eq("id", userId)
+    .maybeSingle();
+  if (error) loadFailed("Own profile", error);
+  return data !== null;
 }
 
 /** For the two-factor pages: only signed-in office staff who still need aal2. */

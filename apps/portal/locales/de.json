@@ -53,6 +53,25 @@
         "tooManyAttempts": "Zu viele Versuche. Versuchen Sie es in einigen Minuten erneut.",
         "unavailable": "Die Prüfung ist derzeit nicht möglich. Versuchen Sie es in einigen Minuten erneut."
       }
+    },
+    "invite": {
+      "invalid": "Die Einladung ist ungültig oder wurde bereits verwendet. Bitten Sie den Administrator um eine neue Einladung."
+    },
+    "setPassword": {
+      "title": "Passwort festlegen",
+      "subtitle": "Willkommen. Wählen Sie ein Passwort für das Portal; danach richten Sie die Zwei-Faktor-Anmeldung ein.",
+      "password": "Neues Passwort",
+      "hint": "Mindestens 12 Zeichen.",
+      "confirmation": "Passwort wiederholen",
+      "submit": "Passwort speichern",
+      "submitting": "Speichern…",
+      "errors": {
+        "tooShort": "Das Passwort muss mindestens 12 Zeichen haben.",
+        "tooLong": "Das Passwort darf höchstens 72 Zeichen haben.",
+        "mismatch": "Die Passwörter stimmen nicht überein.",
+        "weak": "Dieses Passwort ist nicht sicher genug (es ist möglicherweise aus einem Datenleck bekannt). Wählen Sie ein anderes.",
+        "unavailable": "Das Passwort kann gerade nicht gespeichert werden. Bitte versuchen Sie es in einigen Minuten erneut."
+      }
     }
   },
   "dashboard": {
@@ -83,7 +102,9 @@
       "email": "E-Mail",
       "role": "Rolle",
       "secondFactor": "Zwei-Faktor-Anmeldung",
-      "actions": "Aktionen"
+      "actions": "Aktionen",
+      "status": "Status",
+      "lastLogin": "Letzte Anmeldung"
     },
     "roles": {
       "admin": "Administrator",
@@ -113,6 +134,59 @@
     "singleAdmin": {
       "title": "Nur ein Administrator",
       "body": "Jeder Mandant braucht mindestens zwei Administratoren. Fügen Sie einen zweiten hinzu: Verliert der einzige Administrator den Zugang, lässt sich das Konto nur mit dem Verfahren aus dem Betriebshandbuch wiederherstellen."
+    },
+    "staff": {
+      "invite": {
+        "title": "Benutzer einladen",
+        "name": "Vor- und Nachname",
+        "email": "E-Mail-Adresse",
+        "role": "Rolle",
+        "technicianHint": "Techniker erhalten ein Konto ohne Zugang; die Einladung folgt mit der Außendienst-App.",
+        "submit": "Einladen",
+        "submitting": "Senden…"
+      },
+      "status": {
+        "active": "Aktiv",
+        "invited": "Eingeladen",
+        "no_access": "Ohne Zugang",
+        "removed": "Entfernt"
+      },
+      "never": "Nie",
+      "roleFor": "Rolle für {name}",
+      "changeRole": "Rolle ändern",
+      "sendInvite": "Einladung senden",
+      "resendInvite": "Einladung erneut senden",
+      "technicianInviteLater": "Einladungen für Techniker kommen mit der Außendienst-App.",
+      "remove": "Entfernen",
+      "confirmRole": "Rolle von {name} auf „{role}“ ändern?",
+      "confirmRemove": "{name} entfernen? Der Zugang endet sofort und alle Sitzungen werden abgemeldet. Der Verlauf bleibt erhalten.",
+      "confirmRemoveButton": "Ja, entfernen",
+      "fewAdminsWarning": "Nach dieser Änderung bleiben weniger als zwei aktive Administratoren. Wir empfehlen, zuerst einen weiteren Administrator hinzuzufügen.",
+      "confirm": "Ja, ändern",
+      "cancel": "Abbrechen",
+      "working": "Speichern…",
+      "showRemoved": "Entfernte anzeigen",
+      "hideRemoved": "Entfernte ausblenden",
+      "done": {
+        "invited": "Die Einladung wurde gesendet.",
+        "created": "Der Techniker wurde angelegt, ohne Zugang bis zur Außendienst-App.",
+        "inviteFailed": "Der Benutzer wurde angelegt, aber die Einladung wurde nicht gesendet. Versuchen Sie „Einladung senden“ in einigen Minuten.",
+        "roleChanged": "Die Rolle wurde geändert.",
+        "removed": "Der Benutzer wurde entfernt und abgemeldet.",
+        "removedNotBanned": "Der Benutzer wurde entfernt und hat keinen Zugriff mehr auf Daten, aber das Sperren des Kontos ist fehlgeschlagen. Informieren Sie den technischen Support.",
+        "inviteSent": "Die Einladung wurde gesendet."
+      },
+      "errors": {
+        "notAllowed": "Sie haben keine Berechtigung für diese Aktion.",
+        "invalid": "Bitte prüfen Sie die Eingaben.",
+        "emailInUse": "Diese E-Mail-Adresse gehört bereits zu einem Konto (Eigentümer, Familienmitglied oder Mitarbeiter). Verwenden Sie eine andere Adresse.",
+        "notFound": "Benutzer nicht gefunden.",
+        "self": "Sie können Ihr eigenes Konto nicht ändern oder entfernen.",
+        "openOrders": "Der Techniker hat offene Arbeitsaufträge ({count}). Weisen Sie diese zuerst einem anderen Techniker zu.",
+        "lastAdmin": "Dies ist der letzte aktive Administrator. Fügen Sie zuerst einen weiteren Administrator hinzu, der sich bereits angemeldet hat.",
+        "notInvitable": "Für diesen Benutzer kann keine Einladung gesendet werden.",
+        "unavailable": "Die Aktion ist gerade nicht möglich. Bitte versuchen Sie es in einigen Minuten erneut."
+      }
     }
   },
   "common": {

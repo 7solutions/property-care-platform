@@ -57,6 +57,10 @@ export const paths = {
   login: "/login",
   verify: "/login/verify",
   enroll: "/login/enroll",
+  /** After an invite link: the new staff member chooses a password (then two-factor login). */
+  setPassword: "/login/set-password",
+  /** The invite link from Supabase's email lands here (token_hash, type=invite). */
+  confirm: "/auth/confirm",
   home: "/",
 } as const;
 
@@ -78,6 +82,12 @@ export function routeRequest(
 ): string | null {
   const isLogin = pathname === paths.login;
   const isSecondFactor = secondFactorPaths.includes(pathname);
+  // The invite link works in any state: it verifies its token and starts a session itself.
+  if (pathname === paths.confirm) return null;
+  // Choosing a password needs the session the invite link started, whatever its level.
+  if (pathname === paths.setPassword) {
+    return portalAccess(session) === "login" ? paths.login : null;
+  }
 
   switch (portalAccess(session)) {
     case "login":

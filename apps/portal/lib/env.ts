@@ -22,6 +22,15 @@ export function supabaseEnv() {
   };
 }
 
+/**
+ * The portal's public address, where invite links land (PORTAL_URL, e.g. http://localhost:3000 in
+ * development). Null when unset or not a URL: invites are then not sent, and the admin is told.
+ */
+export function portalUrl(): string | null {
+  const parsed = z.string().url().safeParse(process.env.PORTAL_URL);
+  return parsed.success ? parsed.data : null;
+}
+
 /** Service role key: server-only (bypasses RLS). Used only for Supabase admin API calls. */
 export function serviceRoleKey(): string {
   const parsed = z.string().min(1).safeParse(process.env.SUPABASE_SERVICE_ROLE_KEY);

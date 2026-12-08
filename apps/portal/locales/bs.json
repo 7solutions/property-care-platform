@@ -53,6 +53,25 @@
         "tooManyAttempts": "Previše pokušaja. Pokušajte ponovo za nekoliko minuta.",
         "unavailable": "Provjera trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
       }
+    },
+    "invite": {
+      "invalid": "Pozivnica nije važeća ili je već iskorištena. Zatražite od administratora novu pozivnicu."
+    },
+    "setPassword": {
+      "title": "Postavite lozinku",
+      "subtitle": "Dobrodošli. Izaberite lozinku za portal; zatim postavljate dvostepenu prijavu.",
+      "password": "Nova lozinka",
+      "hint": "Najmanje 12 znakova.",
+      "confirmation": "Ponovite lozinku",
+      "submit": "Sačuvaj lozinku",
+      "submitting": "Čuvanje…",
+      "errors": {
+        "tooShort": "Lozinka mora imati najmanje 12 znakova.",
+        "tooLong": "Lozinka može imati najviše 72 znaka.",
+        "mismatch": "Lozinke se ne podudaraju.",
+        "weak": "Ova lozinka nije dovoljno sigurna (možda je poznata iz curenja podataka). Izaberite drugu.",
+        "unavailable": "Lozinka trenutno ne može biti sačuvana. Pokušajte ponovo za nekoliko minuta."
+      }
     }
   },
   "dashboard": {
@@ -83,7 +102,9 @@
       "email": "E-mail",
       "role": "Uloga",
       "secondFactor": "Dvostepena prijava",
-      "actions": "Radnje"
+      "actions": "Radnje",
+      "status": "Status",
+      "lastLogin": "Posljednja prijava"
     },
     "roles": {
       "admin": "Administrator",
@@ -113,6 +134,59 @@
     "singleAdmin": {
       "title": "Samo jedan administrator",
       "body": "Svaki tenant treba najmanje dva administratora. Dodajte drugog administratora: ako jedini administrator izgubi pristup, račun se vraća samo postupkom iz priručnika."
+    },
+    "staff": {
+      "invite": {
+        "title": "Pozovi korisnika",
+        "name": "Ime i prezime",
+        "email": "E-mail adresa",
+        "role": "Uloga",
+        "technicianHint": "Tehničar dobija nalog bez pristupa; poziv se šalje kad bude spremna terenska aplikacija.",
+        "submit": "Pozovi",
+        "submitting": "Slanje…"
+      },
+      "status": {
+        "active": "Aktivan",
+        "invited": "Pozvan",
+        "no_access": "Bez pristupa",
+        "removed": "Uklonjen"
+      },
+      "never": "Nikad",
+      "roleFor": "Uloga za {name}",
+      "changeRole": "Promijeni ulogu",
+      "sendInvite": "Pošalji poziv",
+      "resendInvite": "Ponovo pošalji poziv",
+      "technicianInviteLater": "Poziv za tehničare dolazi s terenskom aplikacijom.",
+      "remove": "Ukloni",
+      "confirmRole": "Promijeniti ulogu za {name} u „{role}”?",
+      "confirmRemove": "Ukloniti {name}? Pristup prestaje odmah, a sve sesije se odjavljuju. Istorija ostaje sačuvana.",
+      "confirmRemoveButton": "Da, ukloni",
+      "fewAdminsWarning": "Nakon ove promjene ostaće manje od dva aktivna administratora. Preporučujemo da prvo dodate još jednog administratora.",
+      "confirm": "Da, promijeni",
+      "cancel": "Odustani",
+      "working": "Čuvanje…",
+      "showRemoved": "Prikaži uklonjene",
+      "hideRemoved": "Sakrij uklonjene",
+      "done": {
+        "invited": "Pozivnica je poslana.",
+        "created": "Tehničar je dodan, bez pristupa dok ne bude spremna terenska aplikacija.",
+        "inviteFailed": "Korisnik je dodan, ali pozivnica nije poslana. Pokušajte „Pošalji poziv” za nekoliko minuta.",
+        "roleChanged": "Uloga je promijenjena.",
+        "removed": "Korisnik je uklonjen i odjavljen.",
+        "removedNotBanned": "Korisnik je uklonjen i više nema pristup podacima, ali zaključavanje naloga nije uspjelo. Obavijestite tehničku podršku.",
+        "inviteSent": "Pozivnica je poslana."
+      },
+      "errors": {
+        "notAllowed": "Nemate pravo na ovu radnju.",
+        "invalid": "Provjerite unesene podatke.",
+        "emailInUse": "Ova e-mail adresa već pripada nekom nalogu (vlasnik, član porodice ili zaposleni). Koristite drugu adresu.",
+        "notFound": "Korisnik nije pronađen.",
+        "self": "Ne možete promijeniti ili ukloniti svoj nalog.",
+        "openOrders": "Tehničar ima otvorene radne naloge ({count}). Prvo ih dodijelite drugom tehničaru.",
+        "lastAdmin": "Ovo je posljednji aktivni administrator. Prvo dodajte drugog administratora koji se već prijavio.",
+        "notInvitable": "Za ovog korisnika se ne može poslati pozivnica.",
+        "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
+      }
     }
   },
   "common": {

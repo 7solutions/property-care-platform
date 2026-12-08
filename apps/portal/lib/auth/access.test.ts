@@ -156,6 +156,29 @@ describe("routeRequest (proxy)", () => {
     });
   });
 
+  describe("accepting an invite (decided 2026-12-08)", () => {
+    it("the invite link (/auth/confirm) opens with or without a session", () => {
+      for (const s of [
+        null,
+        session("admin", "aal1"),
+        session("dispatcher", "aal2"),
+        session(null, "aal1"),
+      ]) {
+        expect(route("/auth/confirm", s, "?token_hash=x&type=invite")).toBeNull();
+      }
+    });
+
+    it("setting a password needs a session, at any level", () => {
+      expect(route("/login/set-password", null)).toBe("/login");
+      expect(route("/login/set-password", session("dispatcher", "aal1"))).toBeNull();
+      expect(route("/login/set-password", session("admin", "aal2"))).toBeNull();
+    });
+
+    it("other /auth paths are not public", () => {
+      expect(route("/auth/other", null)).toBe("/login?next=%2Fauth%2Fother");
+    });
+  });
+
   describe("users without portal access", () => {
     it("see the no-access page and are never asked to enroll", () => {
       for (const s of [session("technician", "aal1"), session(null, "aal1")]) {
