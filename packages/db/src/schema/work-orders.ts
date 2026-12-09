@@ -126,6 +126,12 @@ export const workOrder = pgTable(
     publishedAt: timestamp("published_at", { withTimezone: true, mode: "date" }),
     publishedBy: uuid("published_by"),
     reopenReason: text("reopen_reason"),
+    /**
+     * Quotes (decided 2026-12-09): the actual cost of the work, in the approved quote's currency,
+     * recorded by the office (public.set_work_order_actual_cost, migration 0025). Compared with the
+     * approved quote for re-approval.
+     */
+    actualCostCents: integer("actual_cost_cents"),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),
@@ -192,6 +198,7 @@ export const workOrder = pgTable(
       "work_order_published_status",
       sql`${t.publishedAt} is null or ${t.status} in ('reviewed', 'invoiced')`,
     ),
+    check("work_order_actual_cost_range", sql`${t.actualCostCents} between 0 and 10000000`),
     check("work_order_time_spent_range", sql`${t.timeSpentMinutes} between 0 and 1440`),
     pgPolicy("work_order_select", {
       for: "select",

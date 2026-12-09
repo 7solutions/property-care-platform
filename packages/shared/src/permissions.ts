@@ -35,6 +35,7 @@ export const actions = [
   "quote.prepare",
   "quote.suggest",
   "quote.approve",
+  "quote.recordDecision",
   "key.checkout",
   "alarm.acknowledge",
   "alarm.view",
@@ -100,6 +101,9 @@ const rules: Record<Action, Rule> = {
   // Tenant settings such as auto-publishing reports without findings (AP-45).
   "settings.manage": ["admin"],
   "quote.prepare": office,
+  // Decided 2026-12-09: the office records phone and written decisions for the owner's side and
+  // emergency approvals (audited); owners decide themselves in the app.
+  "quote.recordDecision": office,
   // "Suggest": a technician proposes a quote that the office then prepares.
   "quote.suggest": ["technician"],
   // Owner always; member only with the owner's permission (customer_member.can_approve).

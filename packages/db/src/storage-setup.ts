@@ -12,7 +12,14 @@
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import { photoBucket, photoBucketContentTypes, photoMaxBytes } from "@pcp/shared";
+import {
+  evidenceBucket,
+  evidenceContentTypes,
+  evidenceMaxBytes,
+  photoBucket,
+  photoBucketContentTypes,
+  photoMaxBytes,
+} from "@pcp/shared";
 import { createClient } from "@supabase/supabase-js";
 
 const envFile = resolve(process.cwd(), "../../.env.local");
@@ -31,6 +38,15 @@ const buckets = [
       public: false,
       fileSizeLimit: photoMaxBytes,
       allowedMimeTypes: [...photoBucketContentTypes],
+    },
+  },
+  // Evidence of written quote approvals (decided 2026-12-09): screenshots and PDFs.
+  {
+    id: evidenceBucket,
+    options: {
+      public: false,
+      fileSizeLimit: evidenceMaxBytes,
+      allowedMimeTypes: [...evidenceContentTypes],
     },
   },
 ];

@@ -4,6 +4,7 @@ export * from "./exif";
 export * from "./money";
 export * from "./permissions";
 export * from "./properties";
+export * from "./quotes";
 export * from "./reports";
 export * from "./roles";
 export * from "./staff";
