@@ -4,7 +4,7 @@ Procedures for the people who run the platform (operator, admins). Each one says
 
 ## Admins per tenant
 
-Every tenant keeps **at least two active admins** (decided 2026-12-07, see `docs/open-questions.md`). An admin who loses their authenticator is reset by the other admin on `/users` in the portal (written to `audit_log`). The database itself guarantees only one active admin per tenant (the last admin cannot be demoted or deleted); keeping a second one is the tenant's responsibility, checked when a tenant is set up.
+Every tenant keeps **at least two active admins** (decided 2026-12-07, see `docs/open-questions.md`). An admin who loses their authenticator is reset by another admin on `/users` in the portal (written to `audit_log`). Only an active admin (password and verified TOTP) can reset someone, and never themselves, so the admin doing it always remains a working admin. The database checks this before any factor is deleted (`public.authorize_mfa_reset`, decided 2026-12-08). The database itself guarantees only one active admin per tenant (the last admin cannot be demoted or deleted); keeping a second one is the tenant's responsibility, checked when a tenant is set up.
 
 ## Break-glass: reset an admin's two-factor login when no other admin can
 
@@ -22,7 +22,7 @@ Every tenant keeps **at least two active admins** (decided 2026-12-07, see `docs
 
 1. List the target's factors with the Supabase admin API: `auth.admin.mfa.listFactors({ userId: <target profile id> })`.
 2. Delete each factor: `auth.admin.mfa.deleteFactor({ id: <factor id>, userId: <target profile id> })`. Note the ids of the factors actually deleted.
-3. Record the reset: call `public.log_mfa_reset` with the service role, e.g. `rpc("log_mfa_reset", { p_target_profile_id: <target>, p_actor_id: <approving admin>, p_factor_ids: [<deleted factor ids>] })`. The function checks that the actor is an active admin of the target's tenant and not the target, and writes the reset to `audit_log`.
+3. Record the reset: call `public.log_mfa_reset` with the service role, e.g. `rpc("log_mfa_reset", { p_target_profile_id: <target>, p_actor_id: <approving admin>, p_factor_ids: [<deleted factor ids>] })`. The function checks that the actor is an active admin of the target's tenant (password and verified TOTP) and not the target, and writes the reset to `audit_log`.
 4. Tell the person to log in: they will be asked to set up a new authenticator. Their existing sessions drop to aal1 at the next token refresh (at most the JWT expiry, 15 minutes).
 5. Keep the approval, the identity check and the time of the reset in the operator log.
 
@@ -56,7 +56,14 @@ In each Supabase project (development, staging, production):
 
    The default template links to Supabase's own verify page, which passes the session in the URL fragment, where the portal's server can't read it. The portal sends `redirectTo = <PORTAL_URL>/auth/confirm`. Write the template text in Bosnian, with German and English below it, until templates per language exist (AP-114).
 4. **Email sending.** Supabase's built-in email delivers only to the project's team members and only a few emails per hour. Before the pilot, a custom SMTP provider (EU) must be set up under Authentication > Emails > SMTP Settings. This is open in `docs/open-questions.md`.
-5. **Check:** invite yourself (your own address) as a dispatcher. Open the link, set a password, and set up two-factor login. The "Korisnici" page should then show you as "Aktivan".
+5. **Password link template.** In the dashboard, open Authentication > Emails > Reset password. Replace the link with:
+
+   ```html
+   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Postavi lozinku</a>
+   ```
+
+   The portal sends this email from "Pošalji link za postavljanje lozinke" on Korisnici. The button is offered for staff who opened the invite link but never chose a password; Supabase refuses a second invite to such an account. The link lands on `/auth/confirm`, then the password page, then two-factor setup. A used or invalid link shows a message on the login page. Supabase lets one such email go to the same address per minute.
+6. **Check:** invite yourself (your own address) as a dispatcher. Open the link, set a password, and set up two-factor login. The "Korisnici" page should then show you as "Aktivan".
 
 **Removing staff** soft-deletes the profile and bans the account. Data access ends at once, because the database helpers read the profile. A session can't be refreshed after the ban, and the access token runs out within 15 minutes. If the ban fails, the portal says so: ban the account by hand in the dashboard (Authentication > Users > the user > Ban user). Never edit the `auth` schema.
 

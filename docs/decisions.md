@@ -36,6 +36,15 @@ Short notes on decisions: what, why, date. Newest first.
   The two-factor column follows the status, so the page no longer calls the admin API. An invite can be resent only while the account has never signed in, because Supabase refuses an invite once the link was opened.
 - **Two-admin rule:** the database keeps the floor of one admin. The page shows the banner below two active admins, and the confirmation of a role change or removal warns when it would leave fewer than two. It doesn't refuse.
 - **Technicians with open work orders** (draft, scheduled or in progress, assigned to them) can't be removed or moved to another role. The message says how many orders need reassigning.
+- **"Password set" on Supabase (migration 0023):** Supabase's `createUser` without a password stores a random hash, so a non-empty `encrypted_password` doesn't mean the person chose one (found on dev by the E2E; until 0023 the "password" half of "active" was always true there). `create_staff_profile` records a fingerprint of the fresh account's initial hash in `app.staff_initial_password`, which no API or user can read. A password counts as set once the hash differs. Accounts not created by the invite flow (seeded with a password) count as having one.
+- **Password link (migration 0022):**
+  - "Pošalji link za postavljanje lozinke" is for staff who opened the invite link but never chose a password.
+  - `public.request_password_link` checks with the admin's token, writes `audit_log` (`password_link_requested`) and returns the account's email from the database.
+  - The server then sends Supabase's recovery email. The admin API can only generate such links, not send them, so this uses the public recovery endpoint with the anon key: no service role, and anyone could call that endpoint anyway.
+  - `/auth/confirm` accepts `type=recovery` as well as `type=invite`, then the set-password page, then two-factor setup.
+- **Two-factor reset:**
+  - `public.authorize_mfa_reset` runs with the admin's token before any factor is deleted. It refuses a reset of one's own two-factor login, any admin who isn't active (password and verified TOTP) and other tenants. `log_mfa_reset` checks the actor's readiness again.
+  - The page offers the reset only to an active admin, so the admin doing it always remains a working admin. Recovery for the last admin stays the runbook's break-glass procedure.
 - **Dev seed:** `pnpm db:seed:staff` creates a dispatcher (with a password) and a technician (without one) for manual testing. It runs only with `APP_ENV=development`.
 
 ## 2026-12-08 – Visit reports
