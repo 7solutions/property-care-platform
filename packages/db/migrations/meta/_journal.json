@@ -169,6 +169,20 @@
       "when": 1796739196621,
       "tag": "0023_staff_password_set_from_hash",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796813905341,
+      "tag": "0024_quote_money_helpers",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796813979628,
+      "tag": "0025_quotes_approvals",
+      "breakpoints": true
     }
   ]
 }

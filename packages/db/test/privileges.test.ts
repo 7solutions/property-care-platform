@@ -30,6 +30,10 @@ const tables = [
   "meter",
   "meter_reading",
   "checklist_answer",
+  "quote",
+  "quote_line",
+  "approval",
+  "approval_evidence",
 ] as const;
 
 /** Published reports for owners and members (migration 0016): logged-in users only, read-only. */
@@ -38,6 +42,10 @@ const ownerViews = [
   "owner_report_answer",
   "owner_report_photo",
   "owner_report_meter_reading",
+  "owner_quote",
+  "owner_quote_line",
+  "owner_approval",
+  "owner_approval_evidence",
 ] as const;
 
 /** The report steps (migration 0016): logged-in users only; each checks the caller itself. */
@@ -50,6 +58,32 @@ const reportFunctions = [
   "publish_work_order_report(uuid, text)",
   "reopen_work_order(uuid, text)",
   "set_auto_publish_clean_reports(boolean)",
+] as const;
+
+// Quotes (0025): the office steps and the owners' decision; each checks the caller itself.
+const quoteFunctions = [
+  "create_quote(uuid, text, date, uuid, uuid)",
+  "update_quote(uuid, text, date)",
+  "save_quote_line(uuid, jsonb)",
+  "remove_quote_line(uuid)",
+  "send_quote(uuid)",
+  "withdraw_quote(uuid, text)",
+  "record_quote_decision(uuid, public.approval_decision, public.approval_channel, uuid, text, public.written_source, timestamptz)",
+  "add_quote_evidence(uuid, uuid, text, text, integer)",
+  "remove_quote_evidence(uuid)",
+  "set_work_order_actual_cost(uuid, integer)",
+  "decide_quote(uuid, public.approval_decision, text, text)",
+] as const;
+// Internal helpers of the quote steps and the money rules: nobody calls them directly.
+const quoteHelpers = [
+  "app.round_money(numeric)",
+  "app.convert_cents(integer, public.currency, public.currency)",
+  "app.reapproval_needed(integer, integer, text, integer)",
+  "app.quote_contract(uuid, uuid)",
+  "app.latest_approved_quote(uuid)",
+  "app.work_order_reapproval_pending(uuid)",
+  "app.office_quote(uuid)",
+  "app.apply_quote_decision(public.quote, public.approval_decision, public.approval_channel, uuid, text, text, public.written_source, timestamptz)",
 ] as const;
 
 // Staff management (0019, 0022): admins call these with their own token; never anon or the
@@ -276,7 +310,13 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
       it("only logged-in users may call the report steps and the staff functions", async () => {
         const callers = await asOwner(pg, async (tx) => {
           const result: Record<string, string[]> = {};
-          for (const fn of [...reportFunctions, ...staffFunctions, ...staffHelpers]) {
+          for (const fn of [
+            ...reportFunctions,
+            ...staffFunctions,
+            ...staffHelpers,
+            ...quoteFunctions,
+            ...quoteHelpers,
+          ]) {
             const can: string[] = [];
             for (const role of ["anon", "authenticated", "service_role", "public"]) {
               const [row] = await rows<{ ok: boolean }>(
@@ -289,10 +329,10 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
           }
           return result;
         });
-        for (const fn of [...reportFunctions, ...staffFunctions]) {
+        for (const fn of [...reportFunctions, ...staffFunctions, ...quoteFunctions]) {
           expect(callers[fn], fn).toEqual(["authenticated"]);
         }
-        for (const fn of staffHelpers) expect(callers[fn], fn).toEqual([]);
+        for (const fn of [...staffHelpers, ...quoteHelpers]) expect(callers[fn], fn).toEqual([]);
       });
 
       it("anonymous visitors read nothing", async () => {

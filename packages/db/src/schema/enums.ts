@@ -1,5 +1,10 @@
 import {
   answerResults,
+  approvalChannels,
+  approvalDecisions,
+  quoteLineKinds,
+  quoteStatuses,
+  writtenSources,
   findingUrgencies,
   meterTypes,
   meterUnits,
@@ -57,3 +62,9 @@ export const meterTypeEnum = pgEnum("meter_type", meterTypes);
 export const meterUnitEnum = pgEnum("meter_unit", meterUnits);
 export const meterWarningEnum = pgEnum("meter_warning", meterWarnings);
 export const reportEntryChannelEnum = pgEnum("report_entry_channel", reportEntryChannels);
+
+export const quoteStatusEnum = pgEnum("quote_status", quoteStatuses);
+export const quoteLineKindEnum = pgEnum("quote_line_kind", quoteLineKinds);
+export const approvalDecisionEnum = pgEnum("approval_decision", approvalDecisions);
+export const approvalChannelEnum = pgEnum("approval_channel", approvalChannels);
+export const writtenSourceEnum = pgEnum("written_source", writtenSources);

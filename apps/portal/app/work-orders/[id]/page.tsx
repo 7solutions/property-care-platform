@@ -17,6 +17,7 @@ import { monthLabel } from "@/lib/schedule/labels";
 import { getWorkOrder, listTechnicians, workOrderFormValues } from "@/lib/work-orders/data";
 import { formatWindow, workOrderStatusTone } from "@/lib/work-orders/display";
 import { AssignControl, CancelControl, RestoreControl } from "./controls";
+import { QuoteSection } from "./quote-section";
 
 const t = getMessages();
 const w = t.workOrders;
@@ -209,6 +210,8 @@ export default async function WorkOrderPage(props: PageProps<"/work-orders/[id]"
             )}
           </Card>
         </div>
+
+        {canAct(session, "quote.prepare") ? <QuoteSection session={session} order={order} /> : null}
       </main>
     </AppShell>
   );

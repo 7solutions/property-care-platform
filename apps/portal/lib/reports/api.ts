@@ -18,8 +18,18 @@ import type { ReportCaller } from "./service";
 // item and room, readings and photos by the client's id, steps return the current state), so
 // a retry returns the same success response; the key store comes with the field app's sync.
 
-/** The calling user and a Supabase client acting as that user. */
+/** The calling user and a Supabase client acting as that user, for report staff. */
 export async function callerFrom(request: Request): Promise<ReportCaller> {
+  const caller = await signedInCaller(request);
+  assertMayUseReportApi(caller.session);
+  return caller;
+}
+
+/**
+ * The calling user (bearer token or session cookie) and a Supabase client acting as that user;
+ * 401 without a valid session. Each API checks who may use it on top of this.
+ */
+export async function signedInCaller(request: Request): Promise<ReportCaller> {
   const header = request.headers.get("authorization");
   let supabase;
   let claims: unknown;
@@ -41,7 +51,6 @@ export async function callerFrom(request: Request): Promise<ReportCaller> {
   }
   const session = parseClaims(claims);
   if (!session) throw new ReportError("unauthorized", "Not signed in");
-  assertMayUseReportApi(session);
   return { supabase, session };
 }
 
@@ -107,10 +116,11 @@ export function errorResponse(error: unknown): Response {
 export async function handle(
   request: Request,
   handler: (caller: ReportCaller) => Promise<unknown>,
+  caller: (request: Request) => Promise<ReportCaller> = callerFrom,
 ): Promise<Response> {
   try {
-    const caller = await callerFrom(request);
-    return Response.json(await handler(caller), { headers: { "Cache-Control": "no-store" } });
+    const signedIn = await caller(request);
+    return Response.json(await handler(signedIn), { headers: { "Cache-Control": "no-store" } });
   } catch (error) {
     return errorResponse(error);
   }

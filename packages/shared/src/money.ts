@@ -28,8 +28,14 @@ export function money(amountCents: number, currency: Currency): Money {
   return { amountCents, currency };
 }
 
-/** Integer division rounding half away from zero. */
-function divideRounded(numerator: bigint, denominator: bigint): bigint {
+/**
+ * The one rounding rule for money (decided 2026-12-09, provisional until the accountant
+ * confirms): integer division rounding half up, i.e. half away from zero (for the non-negative
+ * amounts of quotes this is plain half-up). The database mirrors it in app.round_money
+ * (Postgres round(numeric) rounds half away from zero too); a test compares both.
+ */
+export function divideRounded(numerator: bigint, denominator: bigint): bigint {
+  if (denominator <= 0n) throw new RangeError("The denominator must be positive");
   const negative = numerator < 0n;
   const abs = negative ? -numerator : numerator;
   const rounded = (2n * abs + denominator) / (2n * denominator);

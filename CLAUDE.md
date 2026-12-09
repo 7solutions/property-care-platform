@@ -68,7 +68,7 @@ Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable` picks th
 | Migration from schema change | `pnpm db:generate` (writes SQL to `packages/db/migrations`; commit it) |
 | Apply migrations | `pnpm db:migrate` (uses `DATABASE_URL` from `.env.local`; refuses when `APP_ENV=production`) |
 | Inspect database | `pnpm db:studio` |
-| Storage buckets | `pnpm storage:setup` (creates or updates the private `property-photos` bucket through the Storage admin API; idempotent; refuses `APP_ENV=production`) |
+| Storage buckets | `pnpm storage:setup` (creates or updates the private `property-photos` and `approval-evidence` buckets through the Storage admin API; idempotent; refuses `APP_ENV=production`) |
 | Seed | `pnpm db:seed` (development tenant, admin user and optional second admin from `SEED_*` in `.env.local`; idempotent; refuses `APP_ENV=production`) |
 | Staff for manual testing | `pnpm db:seed:staff` (one dispatcher who can log in and one technician without access, from `SEED_DISPATCHER_*` and `SEED_TECHNICIAN_*` in `.env.local`, in the seeded tenant; idempotent; runs only with `APP_ENV=development`) |
 | Supabase project setup (once per environment) | apply migrations, run `pnpm storage:setup`, then in the dashboard: Authentication > Hooks > Custom Access Token → `public.custom_access_token_hook`; Authentication > Multi-Factor: TOTP enabled (default); JWT expiry 900 s; refresh token reuse detection on; public sign-up off; staff invites: `PORTAL_URL`, redirect allow list and the "Invite user" and "Reset password" email templates (`docs/runbook.md`, "Staff invites"). See `docs/decisions.md` (2026-12-06 auth, 2026-12-07 two-factor, 2026-12-08 staff management) |

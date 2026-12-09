@@ -57,6 +57,11 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
   { row: "Prepare quote (Yes)", actions: ["quote.prepare"], allowed: ["admin", "dispatcher"] },
   { row: "Prepare quote (Suggest)", actions: ["quote.suggest"], allowed: ["technician"] },
   {
+    row: "Record phone, written and emergency decisions",
+    actions: ["quote.recordDecision"],
+    allowed: ["admin", "dispatcher"],
+  },
+  {
     row: "Check out or return key",
     actions: ["key.checkout"],
     allowed: ["admin", "dispatcher", "technician"],
