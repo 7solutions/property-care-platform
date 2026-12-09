@@ -2,6 +2,13 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-09 – Contract trigger fix (migration 0026)
+
+- **Bug:** `app.contract_rules` (migration 0011) read `pkg.price_cents` in a price check that runs on every insert and update. `pkg` is a `record` that's assigned only when the package changes. PL/pgSQL plans an expression the first time it runs, and to do that it needs the record's shape. So on a fresh database connection, an update without a package change failed with "record pkg is not assigned yet" for every role, until an insert had run on that connection. That covered activating a contract, changing its limits and setting its end date. The end-to-end runs missed it because each one inserted a contract on the same connection first.
+- **Fix:** the check now reads `package_price`, an integer set in the same branch as `pkg`. Nothing else changes.
+- **Tests:** they reproduce a fresh connection with `discard plans` before each update, for admin, dispatcher, the service role and the table owner. The quotes test no longer skips the triggers to set an end date. The other `record` variables in the migrations are always assigned before they're read.
+- **Database tests:** they run at most two Vitest workers, in their own group. Each worker holds a full PGlite database (about 1 GB). With the default worker count, `pnpm check` ran out of memory on an 8 GB machine.
+
 ## 2026-12-09 – Quotes and approvals
 
 - Quotes and approvals module (docs/fsd.md, quotes and approvals). Migrations 0024 (money helpers) and 0025 (tables, rules, functions, owner views). Tables: `quote`, `quote_line`, `approval`, `approval_evidence`. Users can only read them (office: admin and dispatcher in their tenant). Every write goes through a SECURITY DEFINER function that checks the role, the tenant and the state. All four tables are audited.
