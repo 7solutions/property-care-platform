@@ -378,6 +378,108 @@ describe("contract: activation and fixed terms", () => {
   });
 });
 
+// A new database connection has no cached plans. `discard plans` gives the same state inside
+// one PGlite session, so each update below runs the contract trigger as the first contract
+// statement on a fresh connection would. The trigger used to read pkg.price_cents in a check
+// on every path, which on a fresh plan fails with "record pkg is not assigned yet" for every
+// update that does not change the package (fixed in migration 0026).
+describe("contract: updates on a fresh connection", () => {
+  const fresh = (tx: Transaction) => tx.exec("discard plans");
+
+  it("an admin activates a draft, changes limits and sets the end date", async () => {
+    const row = await asOwner(pg, async (tx) => {
+      await become(tx, claimsFor("adminA"));
+      const draft = await insertDraft(tx);
+      await fresh(tx);
+      await tx.query("update contract set status = 'active' where id = $1", [draft.id]);
+      await fresh(tx);
+      await tx.query("update contract set emergency_limit_cents = 20000 where id = $1", [draft.id]);
+      await fresh(tx);
+      return (
+        await rows<ContractRow & { emergency_limit_cents: number }>(
+          tx,
+          `update contract set end_date = '2027-06-30' where id = $1 returning ${contractColumns}, emergency_limit_cents`,
+          [draft.id],
+        )
+      )[0];
+    });
+    expect(row).toMatchObject({
+      status: "active",
+      end_date: "2027-06-30",
+      emergency_limit_cents: 20000,
+    });
+  });
+
+  it("a dispatcher edits a draft; the price rules still hold", async () => {
+    const notes = await asOwner(pg, async (tx) => {
+      await become(tx, claimsFor("dispatcherA"));
+      const draft = await insertDraft(tx);
+      await fresh(tx);
+      return (
+        await rows<{ notes: string }>(
+          tx,
+          "update contract set notes = 'Ključ kod komšije' where id = $1 returning notes",
+          [draft.id],
+        )
+      )[0]?.notes;
+    });
+    expect(notes).toBe("Ključ kod komšije");
+    await expect(
+      asOwner(pg, async (tx) => {
+        await become(tx, claimsFor("dispatcherA"));
+        const draft = await insertDraft(tx);
+        await fresh(tx);
+        await tx.query("update contract set price_cents = 100 where id = $1", [draft.id]);
+      }),
+    ).rejects.toThrow(/Only an admin can set a contract price/);
+    const switched = await asOwner(pg, async (tx) => {
+      await become(tx, claimsFor("dispatcherA"));
+      const draft = await insertDraft(tx);
+      await fresh(tx);
+      return (
+        await rows<ContractRow>(
+          tx,
+          `update contract set package_id = $2 where id = $1 returning ${contractColumns}`,
+          [draft.id, packages.comfort.id],
+        )
+      )[0];
+    });
+    expect(switched).toMatchObject({
+      package_name: packages.comfort.name,
+      price_cents: packages.comfort.priceCents,
+    });
+    await expect(
+      asOwner(pg, async (tx) => {
+        await become(tx, claimsFor("dispatcherA"));
+        const draft = await insertDraft(tx);
+        await fresh(tx);
+        await tx.query("update contract set package_id = $2, price_cents = 1 where id = $1", [
+          draft.id,
+          packages.comfort.id,
+        ]);
+      }),
+    ).rejects.toThrow(/Only an admin can set a contract price/);
+  });
+
+  it("the service role and the table owner update a contract", async () => {
+    const byService = await asOwner(pg, async (tx) => {
+      const id = await activeContract(tx);
+      await becomeService(tx);
+      await fresh(tx);
+      return (await tx.query("update contract set end_date = '2027-09-30' where id = $1", [id]))
+        .affectedRows;
+    });
+    expect(byService).toBe(1);
+    const byOwner = await asOwner(pg, async (tx) => {
+      const id = await activeContract(tx);
+      await tx.exec("reset role");
+      await fresh(tx);
+      return (await tx.query("update contract set notes = 'x' where id = $1", [id])).affectedRows;
+    });
+    expect(byOwner).toBe(1);
+  });
+});
+
 describe("contract: ending", () => {
   it("an admin sets the end date (the last day); a dispatcher cannot", async () => {
     const row = await asOwner(pg, async (tx) => {

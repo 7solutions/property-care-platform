@@ -479,12 +479,11 @@ describe("sending a quote", () => {
 
   it("an ended contract counts as no contract", async () => {
     const result = await as("dispatcherA", async (tx) => {
+      // Ending the contract as the table owner (an admin cannot set a past end date in the app).
       await tx.exec("reset role");
-      await tx.exec("set local session_replication_role = replica");
       await tx.query("update contract set end_date = '2026-11-30' where id = $1", [
         "00000000-0000-4000-8000-000000000211",
       ]);
-      await tx.exec("set local session_replication_role = origin");
       await tx.exec("set local role authenticated");
       const { quote, status } = await sentQuote(tx, 100);
       return { status, row: await quoteRow(tx, quote) };
