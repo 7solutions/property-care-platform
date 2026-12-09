@@ -547,6 +547,13 @@ describe("amounts are locked once sent", () => {
         await peek(tx, "update quote_line set unit_price_cents = 1 where quote_id = $1", [quote]);
       }),
     ).rejects.toThrow(/locked/);
+    // A change that leaves the total alone is stopped by the line rule itself.
+    await expect(
+      as("dispatcherA", async (tx) => {
+        const { quote } = await sentQuote(tx, 9000);
+        await peek(tx, "update quote_line set description = $2 where quote_id = $1", [quote, "x"]);
+      }),
+    ).rejects.toThrow(/only a draft quote can be changed/);
     await expect(
       as("dispatcherA", async (tx) => {
         const { quote } = await sentQuote(tx, 9000);
@@ -771,7 +778,20 @@ describe("written decisions", () => {
         });
         await tx.query("select public.remove_quote_evidence($1)", [id]);
       }),
-    ).rejects.toThrow(/linked/);
+    ).rejects.toThrow(/linked to a decision cannot be removed/);
+    // Below the function, the table rule keeps linked evidence, even for the table owner.
+    await expect(
+      as("dispatcherA", async (tx) => {
+        const { quote } = await sentQuote(tx, 9000);
+        const id = await addEvidence(tx, quote);
+        await decide(tx, quote, "approved", "written", {
+          member: owner1,
+          source: "email",
+          at: new Date().toISOString(),
+        });
+        await peek(tx, "update approval_evidence set deleted_at = now() where id = $1", [id]);
+      }),
+    ).rejects.toThrow(/linked to a decision cannot be changed/);
   });
 });
 
@@ -1263,6 +1283,17 @@ describe("owner views", () => {
       },
     ]);
     expect(seen.evidence).toBe(1);
+    // Evidence uploaded for a quote of their own property but not yet used for a decision stays hidden.
+    const unlinked = await as("dispatcherA", async (tx) => {
+      const { quote } = await sentQuote(tx, 900_000);
+      await addEvidence(tx, quote);
+      await become(tx, claimsFor("owner1"));
+      return {
+        quotes: (await rows(tx, "select id from owner_quote where id = $1", [quote])).length,
+        evidence: (await rows(tx, "select id from owner_approval_evidence")).length,
+      };
+    });
+    expect(unlinked).toEqual({ quotes: 1, evidence: 0 });
   });
 });
 
