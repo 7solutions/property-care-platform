@@ -2,6 +2,32 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-09 – Quotes and approvals
+
+- Quotes and approvals module (docs/fsd.md, quotes and approvals). Migrations 0024 (money helpers) and 0025 (tables, rules, functions, owner views). Tables: `quote`, `quote_line`, `approval`, `approval_evidence`. Users can only read them (office: admin and dispatcher in their tenant). Every write goes through a SECURITY DEFINER function that checks the role, the tenant and the state. All four tables are audited.
+- **Price list:** no new table. The existing `service_catalog_item` and `service_price` (price per area) are used. A price-list line takes the price for the property's area, converted to the quote's currency if needed, and the line is marked as converted. A price can't be overridden on a price-list line; anything else is a free line.
+- **Money:**
+  - Line total = quantity (thousandths) × unit price (cents) / 1000, rounded. It is a generated column (`line_total_cents`), so the database computes it. The quote total is the sum of the lines that haven't been removed, kept up to date by a trigger.
+  - Rounding is in one place per side: `divideRounded` in `@pcp/shared` and `app.round_money` in SQL. Both round half away from zero, which is half-up for the non-negative amounts used here. Tests cover the .5 cases on both sides.
+  - Conversion uses the fixed rate (`app.convert_cents`, mirroring the shared helper).
+  - **Provisional:** the rounding rule holds until the accountant confirms it (see the 2026-12-04 money note).
+- **Contract in force:** the work order's contract, else the property's. It must be active (`contract_effective_status`) and started (`start_date` on or before today in Sarajevo). The quote's currency is the contract's, or EUR without one. With no contract in force, the limit and the emergency limit are both 0. When a quote is sent, the limits are copied onto it, converted to its currency, so later contract changes don't move a quote that is already open.
+- **Routing when sent:** a quote is approved automatically (channel `auto`) when its total is at or under the limit, no line requires approval, and it doesn't replace an earlier approved quote. Otherwise it waits for a decision and the work order moves to "awaiting approval". There's one open quote per work order, enforced by a unique index. A sent quote and its lines are locked.
+- **Deadline:** `deadline_at` = sent + the contract's response hours (default 48). There's no automatic expiry: a quote stays open until it's decided or withdrawn. Until notifications exist, the portal's "Ponude" list shows the reminder states: waiting, reminder due (24 h before the deadline) and overdue (alert the dispatcher).
+- **Who decides:**
+  - Owners use the app API (`/api/v1/quotes`, approve and reject). The owner or a member with `can_approve` on the property may decide. Repeating the same decision is accepted with no change, so retries are safe; a different decision on a decided quote is refused.
+  - The office (admin or dispatcher at aal2, action `quote.recordDecision`) records decisions on three channels:
+    - `phone`: an approval only up to the emergency limit.
+    - `written` (email, WhatsApp or SMS): no upper limit. It needs at least one evidence file, the source, and the date and time of the owner's message, which can't be before the quote was sent or in the future.
+    - `emergency`: an approval only, up to the emergency limit, with a reason. The owner is informed later: for now the decision shows in the quote history, and a notification comes with that module.
+  - For phone and written decisions, the office picks who gave the decision: the customer's owner, or a member with `can_approve`. A member without that right, a removed member, or a member of another customer is refused (tested).
+  - A rejection always needs a reason.
+  - Approvals are append-only.
+- **Evidence (rule 9):** a private bucket `approval-evidence` (PDF, JPEG, PNG or WebP, 10 MB), created by `pnpm storage:setup`. Files are uploaded through signed upload URLs to `{tenant}/{property}/quotes/{quote}/{id}.{ext}`, and the database checks that path. Evidence is linked to the decision when it's recorded, and from then on it can't be removed. Owners see linked evidence through `owner_approval_evidence`. Signed view URLs are made only for paths the caller's own token can read.
+- **Actual cost and re-approval:** the office enters the actual cost on the work order. Re-approval is needed when the actual cost is more than 10 % above the approved total, or when a quote approved automatically ends above the contract limit it was approved under. A work order can't move to reviewed or invoiced while re-approval is pending. The way out is a replacement quote, which never goes the automatic route.
+- **Withdrawing and cancelling:** the office can withdraw an open quote, with a reason. Cancelling a work order withdraws its open quotes.
+- **Owner views** (`owner_quote`, `owner_quote_line`, `owner_approval`, `owner_approval_evidence`) show only sent quotes on the owner's own properties. They never show the cost price.
+
 ## 2026-12-08 – Staff management
 
 - Staff management module (docs/fsd.md §3, AP-112). Only admins manage staff, on the "Korisnici" page. They invite a staff member (name, email, role), change roles, remove staff, and send or resend invites. Migration 0019.
