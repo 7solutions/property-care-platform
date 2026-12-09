@@ -26,7 +26,7 @@ import {
   workOrderStatusEnum,
   workOrderTypeEnum,
 } from "./enums";
-import { currentTenant, isOffice } from "./policies";
+import { currentTenant, isOffice, staffRole } from "./policies";
 import { adminWrites, officeWrites, property } from "./properties";
 import { profiles, tenant } from "./tenancy";
 
@@ -38,7 +38,7 @@ import { profiles, tenant } from "./tenancy";
 // on (migration 0013): it stays off until the field app has two-factor login.
 
 const inTenant = sql`tenant_id = ${currentTenant}`;
-const technicianAccess = sql`app.technician_access_enabled() and app.staff_role() = 'technician'`;
+const technicianAccess = sql`(select app.technician_access_enabled()) and ${staffRole} = 'technician'`;
 
 /**
  * Checklist template (§8): items are { id, text, photoRequired, perRoom }. A visit uses the

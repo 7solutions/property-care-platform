@@ -6,7 +6,32 @@ create role service_role nologin bypassrls;
 create role supabase_auth_admin nologin;
 
 create schema auth;
-create table auth.users (id uuid primary key, email text);
+-- The columns of Supabase's auth.users that the app reads (staff status, last-admin rule).
+create table auth.users (
+  id uuid primary key,
+  email text,
+  created_at timestamptz default now(),
+  invited_at timestamptz,
+  email_confirmed_at timestamptz,
+  last_sign_in_at timestamptz,
+  banned_until timestamptz,
+  encrypted_password varchar(255)
+);
+
+-- Supabase's MFA factors (the columns the app reads): staff status and the last-admin rule count
+-- only a verified TOTP factor.
+create type auth.factor_type as enum ('totp', 'webauthn', 'phone', 'recovery_code');
+create type auth.factor_status as enum ('unverified', 'verified');
+create table auth.mfa_factors (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  friendly_name text,
+  factor_type auth.factor_type not null,
+  status auth.factor_status not null,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  secret text
+);
 
 create function auth.jwt() returns jsonb language sql stable as $$
   select coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb

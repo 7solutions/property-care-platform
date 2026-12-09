@@ -53,6 +53,26 @@
         "tooManyAttempts": "Too many attempts. Try again in a few minutes.",
         "unavailable": "Checking is not possible right now. Try again in a few minutes."
       }
+    },
+    "invite": {
+      "invalid": "The invitation is not valid or has already been used. Ask your administrator for a new one.",
+      "linkInvalid": "The link is not valid or has already been used. Ask an administrator for a new link."
+    },
+    "setPassword": {
+      "title": "Set your password",
+      "subtitle": "Welcome. Choose a password for the portal; next you set up two-factor login.",
+      "password": "New password",
+      "hint": "At least 12 characters.",
+      "confirmation": "Repeat the password",
+      "submit": "Save password",
+      "submitting": "Saving…",
+      "errors": {
+        "tooShort": "The password must have at least 12 characters.",
+        "tooLong": "The password can have at most 72 characters.",
+        "mismatch": "The passwords do not match.",
+        "weak": "This password is not safe enough (it may be known from a data breach). Choose another one.",
+        "unavailable": "The password can’t be saved right now. Please try again in a few minutes."
+      }
     }
   },
   "dashboard": {
@@ -83,7 +103,9 @@
       "email": "Email",
       "role": "Role",
       "secondFactor": "Two-factor sign-in",
-      "actions": "Actions"
+      "actions": "Actions",
+      "status": "Status",
+      "lastLogin": "Last login"
     },
     "roles": {
       "admin": "Administrator",
@@ -92,8 +114,7 @@
     },
     "status": {
       "set": "Set up",
-      "notSet": "Not set up",
-      "unknown": "Unknown"
+      "notSet": "Not set up"
     },
     "reset": {
       "button": "Reset",
@@ -113,6 +134,63 @@
     "singleAdmin": {
       "title": "Only one admin",
       "body": "Every tenant needs at least two admins. Add a second one: if the only admin loses access, the account can only be recovered with the procedure in the runbook."
+    },
+    "staff": {
+      "invite": {
+        "title": "Invite a user",
+        "name": "Full name",
+        "email": "Email address",
+        "role": "Role",
+        "technicianHint": "Technicians get an account without access; the invite follows with the field app.",
+        "submit": "Invite",
+        "submitting": "Sending…"
+      },
+      "status": {
+        "active": "Active",
+        "invited": "Invited",
+        "no_access": "No access",
+        "removed": "Removed"
+      },
+      "never": "Never",
+      "roleFor": "Role for {name}",
+      "changeRole": "Change role",
+      "sendInvite": "Send invite",
+      "resendInvite": "Send invite again",
+      "sendPasswordLink": "Send link to set a password",
+      "technicianInviteLater": "Invites for technicians come with the field app.",
+      "remove": "Remove",
+      "confirmRole": "Change the role of {name} to “{role}”?",
+      "confirmRemove": "Remove {name}? Access ends at once and all sessions are signed out. The history is kept.",
+      "confirmRemoveButton": "Yes, remove",
+      "fewAdminsWarning": "After this change fewer than two active admins remain. We recommend adding another admin first.",
+      "confirm": "Yes, change",
+      "cancel": "Cancel",
+      "working": "Saving…",
+      "showRemoved": "Show removed",
+      "hideRemoved": "Hide removed",
+      "done": {
+        "invited": "The invite has been sent.",
+        "created": "The technician has been added, without access until the field app is ready.",
+        "inviteFailed": "The user has been added, but the invite was not sent. Try “Send invite” in a few minutes.",
+        "roleChanged": "The role has been changed.",
+        "removed": "The user has been removed and signed out.",
+        "removedNotBanned": "The user has been removed and can no longer read any data, but locking the account failed. Tell technical support.",
+        "inviteSent": "The invite has been sent.",
+        "passwordLinkSent": "The link to set a password has been sent."
+      },
+      "errors": {
+        "notAllowed": "You are not allowed to do this.",
+        "invalid": "Check the details you entered.",
+        "emailInUse": "This email address already belongs to an account (an owner, a family member or staff). Use another address.",
+        "notFound": "User not found.",
+        "self": "You cannot change or remove your own account.",
+        "openOrders": "The technician has open work orders ({count}). Assign them to another technician first.",
+        "lastAdmin": "This is the last active admin. First add another admin who has already signed in.",
+        "notInvitable": "An invite can’t be sent for this user.",
+        "passwordLinkNotNeeded": "This person does not need a link to set a password.",
+        "tooSoon": "The link was just sent. Please try again in a minute.",
+        "unavailable": "This action is not possible right now. Please try again in a few minutes."
+      }
     }
   },
   "common": {

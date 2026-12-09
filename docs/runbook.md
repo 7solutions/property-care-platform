@@ -4,7 +4,7 @@ Procedures for the people who run the platform (operator, admins). Each one says
 
 ## Admins per tenant
 
-Every tenant keeps **at least two active admins** (decided 2026-12-07, see `docs/open-questions.md`). An admin who loses their authenticator is reset by the other admin on `/users` in the portal (written to `audit_log`). The database itself guarantees only one active admin per tenant (the last admin cannot be demoted or deleted); keeping a second one is the tenant's responsibility, checked when a tenant is set up.
+Every tenant keeps **at least two active admins** (decided 2026-12-07, see `docs/open-questions.md`). An admin who loses their authenticator is reset by another admin on `/users` in the portal (written to `audit_log`). Only an active admin (password and verified TOTP) can reset someone, and never themselves, so the admin doing it always remains a working admin. The database checks this before any factor is deleted (`public.authorize_mfa_reset`, decided 2026-12-08). The database itself guarantees only one active admin per tenant (the last admin cannot be demoted or deleted); keeping a second one is the tenant's responsibility, checked when a tenant is set up.
 
 ## Break-glass: reset an admin's two-factor login when no other admin can
 
@@ -22,7 +22,7 @@ Every tenant keeps **at least two active admins** (decided 2026-12-07, see `docs
 
 1. List the target's factors with the Supabase admin API: `auth.admin.mfa.listFactors({ userId: <target profile id> })`.
 2. Delete each factor: `auth.admin.mfa.deleteFactor({ id: <factor id>, userId: <target profile id> })`. Note the ids of the factors actually deleted.
-3. Record the reset: call `public.log_mfa_reset` with the service role, e.g. `rpc("log_mfa_reset", { p_target_profile_id: <target>, p_actor_id: <approving admin>, p_factor_ids: [<deleted factor ids>] })`. The function checks that the actor is an active admin of the target's tenant and not the target, and writes the reset to `audit_log`.
+3. Record the reset: call `public.log_mfa_reset` with the service role, e.g. `rpc("log_mfa_reset", { p_target_profile_id: <target>, p_actor_id: <approving admin>, p_factor_ids: [<deleted factor ids>] })`. The function checks that the actor is an active admin of the target's tenant (password and verified TOTP) and not the target, and writes the reset to `audit_log`.
 4. Tell the person to log in: they will be asked to set up a new authenticator. Their existing sessions drop to aal1 at the next token refresh (at most the JWT expiry, 15 minutes).
 5. Keep the approval, the identity check and the time of the reset in the operator log.
 
@@ -39,3 +39,32 @@ The development Supabase project (never production) keeps a second tenant, **"E2
 - **Don't delete the tenant or its anchor admin.** A script recreates the tenant if it's missing, but deleting the anchor admin by hand gets around the last-admin guard. If dev ever has to be reset, delete the anchor through the admin API together with the tenant, never by editing the `auth` schema.
 - **Leftovers after a failed run** (users `reports-e2e-*@example.com`, properties named "E2E Kuća Izvještaj …", checklists named "E2E Izvještaj …", customers named "E2E Izvještaji …") are removed with the service role in this order. First photos (and their Storage objects), meter readings, checklist answers and work orders. Then the checklist template, meters, rooms and the property, then customer members and the customer. Finally, delete the users through the admin API (`auth.admin.deleteUser`), never in the `auth` schema. Only with `APP_ENV=development`.
 - **In production** there is no test tenant and no test user. End-to-end runs never point at production.
+
+## Staff invites: Supabase settings (once per project)
+
+Admins invite admins and dispatchers on the "Korisnici" page. The invite email comes from Supabase Auth, and its link has to reach the portal's `/auth/confirm` route. That route checks the token and starts the session; the new staff member then chooses a password and sets up two-factor login. Technicians get no invite until the field app exists.
+
+In each Supabase project (development, staging, production):
+
+1. **Portal address.** Set `PORTAL_URL` in the environment (for example `http://localhost:3000` in development, the real https address in production). Without it the portal creates the staff member but sends no invite, and the admin is told.
+2. **Redirect allow list.** In the dashboard, open Authentication > URL Configuration. Set Site URL to the portal address, and add `<PORTAL_URL>/auth/confirm` under Redirect URLs. Supabase refuses links to any address not on this list.
+3. **Invite email template.** In the dashboard, open Authentication > Emails > Invite user. Replace the link with:
+
+   ```html
+   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=invite">Prihvati pozivnicu</a>
+   ```
+
+   The default template links to Supabase's own verify page, which passes the session in the URL fragment, where the portal's server can't read it. The portal sends `redirectTo = <PORTAL_URL>/auth/confirm`. Write the template text in Bosnian, with German and English below it, until templates per language exist (AP-114).
+4. **Email sending.** Supabase's built-in email delivers only to the project's team members and only a few emails per hour. Before the pilot, a custom SMTP provider (EU) must be set up under Authentication > Emails > SMTP Settings. This is open in `docs/open-questions.md`.
+5. **Password link template.** In the dashboard, open Authentication > Emails > Reset password. Replace the link with:
+
+   ```html
+   <a href="{{ .RedirectTo }}?token_hash={{ .TokenHash }}&type=recovery">Postavi lozinku</a>
+   ```
+
+   The portal sends this email from "Pošalji link za postavljanje lozinke" on Korisnici. The button is offered for staff who opened the invite link but never chose a password; Supabase refuses a second invite to such an account. The link lands on `/auth/confirm`, then the password page, then two-factor setup. A used or invalid link shows a message on the login page. Supabase lets one such email go to the same address per minute.
+6. **Check:** invite yourself (your own address) as a dispatcher. Open the link, set a password, and set up two-factor login. The "Korisnici" page should then show you as "Aktivan".
+
+**Removing staff** soft-deletes the profile and bans the account. Data access ends at once, because the database helpers read the profile. A session can't be refreshed after the ban, and the access token runs out within 15 minutes. If the ban fails, the portal says so: ban the account by hand in the dashboard (Authentication > Users > the user > Ban user). Never edit the `auth` schema.
+
+**Development staff for manual testing:** fill in `SEED_DISPATCHER_*` and `SEED_TECHNICIAN_*` in `.env.local`, then run `pnpm db:seed:staff`. It creates a dispatcher (logs in with that password, then sets up two-factor login) and a technician without a password, in the development tenant. It runs only with `APP_ENV=development`.

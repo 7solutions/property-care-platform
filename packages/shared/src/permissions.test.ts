@@ -79,6 +79,12 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
     actions: ["user.resetSecondFactor"],
     allowed: ["admin"],
   },
+  // Decided 2026-12-08: only admins invite staff, change roles and remove staff.
+  {
+    row: "Invite, change the role of and remove staff",
+    actions: ["staff.manage"],
+    allowed: ["admin"],
+  },
   // §3 role descriptions: the dispatcher works with customers; deletion is the administrator's.
   // AP-12: family members and their approval right are managed by the office.
   {

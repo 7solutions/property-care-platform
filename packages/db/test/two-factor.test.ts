@@ -73,9 +73,9 @@ describe("staff at aal1 (password only)", () => {
   it("cannot change roles", async () => {
     await expect(
       asUser(pg, claimsFor("adminA", "aal1"), (tx) =>
-        tx.query("update profiles set role = 'dispatcher' where id = $1", [people.adminA.id]),
+        tx.query("select public.change_staff_role($1, 'dispatcher')", [people.dispatcherA.id]),
       ),
-    ).rejects.toThrow(/Only an admin can change a role/);
+    ).rejects.toThrow(/Only an admin can manage staff/);
   });
 
   it("can still edit their own name (needed before enrolling a second factor)", async () => {

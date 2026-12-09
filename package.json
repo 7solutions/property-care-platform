@@ -22,6 +22,7 @@
     "db:migrate": "pnpm --filter @pcp/db db:migrate",
     "db:studio": "pnpm --filter @pcp/db db:studio",
     "db:seed": "pnpm --filter @pcp/db db:seed",
+    "db:seed:staff": "pnpm --filter @pcp/db db:seed:staff",
     "storage:setup": "pnpm --filter @pcp/db storage:setup"
   },
   "devDependencies": {

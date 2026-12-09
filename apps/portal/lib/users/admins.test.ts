@@ -1,25 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { hasSingleAdmin } from "./admins";
+import { activeAdminCount } from "./admins";
 
-describe("hasSingleAdmin (decided 2026-12-07: every tenant keeps at least two admins)", () => {
-  it("warns when exactly one active admin is left", () => {
+describe("activeAdminCount (the admins the last-admin rule counts, decided 2026-12-08)", () => {
+  it("counts active admins (password and verified TOTP factor) who are not removed", () => {
     expect(
-      hasSingleAdmin([{ role: "admin" }, { role: "dispatcher" }, { role: "technician" }]),
-    ).toBe(true);
+      activeAdminCount([
+        { role: "admin", status: "active" },
+        { role: "admin", status: "active" },
+        { role: "dispatcher", status: "active" },
+        { role: "technician", status: "active" },
+      ]),
+    ).toBe(2);
   });
 
-  it("does not warn with two or more admins", () => {
-    expect(hasSingleAdmin([{ role: "admin" }, { role: "admin" }])).toBe(false);
-    expect(hasSingleAdmin([{ role: "admin" }, { role: "admin" }, { role: "admin" }])).toBe(false);
-  });
-
-  it("does not count removed staff", () => {
+  it("does not count invited, never-invited or removed admins", () => {
     expect(
-      hasSingleAdmin([{ role: "admin" }, { role: "admin", deleted_at: "2026-12-01T10:00:00Z" }]),
-    ).toBe(true);
-  });
-
-  it("has nothing to warn about without any admin row (the database keeps one)", () => {
-    expect(hasSingleAdmin([])).toBe(false);
+      activeAdminCount([
+        { role: "admin", status: "active" },
+        { role: "admin", status: "invited" },
+        { role: "admin", status: "no_access" },
+        { role: "admin", status: "removed" },
+      ]),
+    ).toBe(1);
+    expect(activeAdminCount([])).toBe(0);
   });
 });

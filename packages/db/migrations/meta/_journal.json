@@ -134,6 +134,41 @@
       "when": 1796718179499,
       "tag": "0018_repeated_reading_keeps_time",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796729209607,
+      "tag": "0019_staff_management",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796734217387,
+      "tag": "0020_rls_helpers_once_per_query",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796735433371,
+      "tag": "0021_staff_active_needs_totp",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796737801551,
+      "tag": "0022_staff_password_link_mfa_reset_guard",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796739196621,
+      "tag": "0023_staff_password_set_from_hash",
+      "breakpoints": true
     }
   ]
 }

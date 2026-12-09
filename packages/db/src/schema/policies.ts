@@ -9,7 +9,11 @@ import { sql } from "drizzle-orm";
  * app.staff_role() returns the role only for a two-factor session (aal2, migration 0004), so
  * every policy built on isOffice or isAdmin requires two-factor login. Owner/member access and
  * a user's own profile work at aal1.
+ *
+ * Since migration 0019 both helpers read the caller's profile. Policies call them as
+ * (select app.…()) so Postgres evaluates them once per query (an InitPlan), not once per row.
  */
-export const currentTenant = sql`app.tenant_id()`;
-export const isOffice = sql`app.staff_role() in ('admin', 'dispatcher')`;
-export const isAdmin = sql`app.staff_role() = 'admin'`;
+export const currentTenant = sql`(select app.tenant_id())`;
+export const staffRole = sql`(select app.staff_role())`;
+export const isOffice = sql`${staffRole} in ('admin', 'dispatcher')`;
+export const isAdmin = sql`${staffRole} = 'admin'`;
