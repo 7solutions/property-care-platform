@@ -13,7 +13,7 @@ import {
   tenantB,
   type Person,
 } from "./fixtures";
-import { asOwner, asUser, become, becomeService, createTestDb, rows } from "./harness";
+import { asOwner, asUser, become, becomeService, createTestDb, rows, type Claims } from "./harness";
 
 // Staff management (docs/fsd.md §3, AP-112; decisions of 2026-12-08). Only admins invite, change
 // roles and remove staff of their own tenant. A staff profile is attached only to an account the
@@ -54,7 +54,7 @@ async function freshAccount(tx: Transaction, options: Fresh = {}) {
   const id = crypto.randomUUID();
   const email = options.email ?? `new-${id.slice(0, 8)}@example.test`;
   await tx.query(
-    "insert into auth.users (id, email, created_at, invited_at, last_sign_in_at, email_confirmed_at) values ($1, $2, coalesce($3::timestamptz, now()), $4, $5, $6)",
+    "insert into auth.users (id, email, created_at, invited_at, last_sign_in_at, email_confirmed_at, encrypted_password) values ($1, $2, coalesce($3::timestamptz, now()), $4, $5, $6, $7)",
     [
       id,
       email,
@@ -62,6 +62,8 @@ async function freshAccount(tx: Transaction, options: Fresh = {}) {
       options.invitedAt === undefined ? new Date().toISOString() : options.invitedAt,
       options.lastSignInAt ?? null,
       options.confirmedAt ?? null,
+      // As Supabase's createUser without a password: a random hash nobody knows.
+      `$2a$10$random-initial-${id}`,
     ],
   );
   return { id, email };
@@ -501,19 +503,33 @@ const verifiedTotp = { type: "totp", status: "verified" } as const;
 /** Signed in, password set, verified TOTP factor: what "active" means since 2026-12-08. */
 const ready: Access = { lastSignInAt: now(), password: true, factor: verifiedTotp };
 
-/** A staff member of tenant A with the given auth state, as the migration owner. */
+/**
+ * A staff member of tenant A whose account came from the invite flow, as on Supabase: createUser
+ * without a password stores a random hash the person never learns, then create_staff_profile
+ * attaches the profile (as adminA). Then the account's later state: invited, link opened (signed
+ * in), password chosen (the hash changes), factor, ban. As the migration owner.
+ */
 async function staffWith(tx: Transaction, role: string, access: Access) {
   const id = crypto.randomUUID();
   const email = `${role}-${id.slice(0, 8)}@example.test`;
+  await tx.query("insert into auth.users (id, email, encrypted_password) values ($1, $2, $3)", [
+    id,
+    email,
+    `$2a$10$random-initial-${id}`,
+  ]);
+  await become(tx, claimsFor("adminA"));
+  await tx.query("select public.create_staff_profile($1, 'Osoba', $2, $3)", [id, email, role]);
+  await tx.exec("reset role");
   await tx.query(
-    "insert into auth.users (id, email, invited_at, last_sign_in_at, banned_until, encrypted_password) values ($1, $2, $3, $4, $5, $6)",
+    `update auth.users set invited_at = $2, last_sign_in_at = $3, banned_until = $4,
+       encrypted_password = case when $5 then '$2a$10$chosen-' || id::text else encrypted_password end
+     where id = $1`,
     [
       id,
-      email,
       access.invitedAt === undefined ? now() : access.invitedAt,
       access.lastSignInAt ?? null,
       access.bannedUntil ?? null,
-      access.password ? "hash" : null,
+      access.password === true,
     ],
   );
   if (access.factor) {
@@ -522,10 +538,6 @@ async function staffWith(tx: Transaction, role: string, access: Access) {
       [id, access.factor.type, access.factor.status],
     );
   }
-  await tx.query(
-    "insert into profiles (id, tenant_id, full_name, email, role) values ($1, $2, 'Osoba', $3, $4)",
-    [id, tenantA, email, role],
-  );
   return id;
 }
 
@@ -673,5 +685,268 @@ describe("status on the Korisnici page: 'active' only with a password and a veri
     expect(await statusOf("technician", { invitedAt: null })).toBe("no_access");
     expect(await statusOf("technician", {})).toBe("no_access");
     expect(await statusOf("technician", ready)).toBe("no_access");
+  });
+});
+
+// Password link (migration 0022): for staff who opened the invite link but never set a password.
+// Supabase refuses a new invite to such an account; a recovery link leads to /login/set-password.
+describe("password link: staff who signed in without a password", () => {
+  const linkOpened: Access = { lastSignInAt: now() };
+  const targets = (person: Person, aal?: "aal1" | "aal2") =>
+    asUser(pg, claimsFor(person, aal), async (tx) =>
+      (await rows<{ id: string }>(tx, "select id from public.staff_needing_password()")).map(
+        (row) => row.id,
+      ),
+    );
+
+  it("staff_needing_password lists only them, only to the tenant's admins", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      const needs = await staffWith(tx, "dispatcher", linkOpened);
+      const needsAdmin = await staffWith(tx, "admin", linkOpened);
+      const withPassword = await staffWith(tx, "dispatcher", {
+        lastSignInAt: now(),
+        password: true,
+      });
+      const neverSignedIn = await staffWith(tx, "dispatcher", {});
+      const technician = await staffWith(tx, "technician", linkOpened);
+      const removed = await staffWith(tx, "dispatcher", linkOpened);
+      await tx.query("update profiles set deleted_at = now() where id = $1", [removed]);
+      const banned = await staffWith(tx, "dispatcher", {
+        ...linkOpened,
+        bannedUntil: new Date(Date.now() + 86_400_000).toISOString(),
+      });
+      const ids = async (person: Person, aal?: "aal1" | "aal2") => {
+        await become(tx, claimsFor(person, aal));
+        const list = (
+          await rows<{ id: string }>(tx, "select id from public.staff_needing_password()")
+        ).map((row) => row.id);
+        await tx.exec("reset role");
+        return list;
+      };
+      return {
+        expected: [needs, needsAdmin],
+        excluded: [withPassword, neverSignedIn, technician, removed, banned],
+        admin: await ids("adminA"),
+        adminAal1: await ids("adminA", "aal1"),
+        dispatcher: await ids("dispatcherA"),
+        otherTenant: await ids("adminB"),
+      };
+    });
+    expect(result.admin.sort()).toEqual(result.expected.sort());
+    for (const id of result.excluded) expect(result.admin).not.toContain(id);
+    expect(result.adminAal1).toEqual([]);
+    expect(result.dispatcher).toEqual([]);
+    expect(result.otherTenant).toEqual([]);
+    expect(await targets("owner1")).toEqual([]);
+  });
+
+  it("request_password_link returns the account's email and is audited with the admin as actor", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      const id = await staffWith(tx, "dispatcher", linkOpened);
+      await become(tx, claimsFor("adminA"));
+      const { email } = await one<{ email: string }>(
+        tx,
+        "select public.request_password_link($1) as email",
+        [id],
+      );
+      await tx.exec("reset role");
+      const audit = await rows<{ actor_id: string; new_values: Record<string, unknown> }>(
+        tx,
+        "select actor_id, new_values from audit_log where object_id = $1 and new_values ? 'password_link_requested'",
+        [id],
+      );
+      const account = await one<{ email: string }>(
+        tx,
+        "select email from auth.users where id = $1",
+        [id],
+      );
+      return { email, account: account.email, audit };
+    });
+    expect(result.email).toBe(result.account);
+    expect(result.audit).toEqual([
+      { actor_id: people.adminA.id, new_values: { password_link_requested: true } },
+    ]);
+  });
+
+  it("refused for anyone who does not need it, for dispatchers, for oneself and across tenants", async () => {
+    const attempt = (access: Access | null, role = "dispatcher", person: Person = "adminA") =>
+      asOwner(pg, async (tx) => {
+        const id = access ? await staffWith(tx, role, access) : people.adminA.id;
+        await become(tx, claimsFor(person));
+        await tx.query("select public.request_password_link($1)", [id]);
+      });
+    const notNeeded = /does not need a password link/;
+    await expect(attempt({ lastSignInAt: now(), password: true })).rejects.toThrow(notNeeded);
+    await expect(attempt({})).rejects.toThrow(notNeeded);
+    await expect(attempt(linkOpened, "technician")).rejects.toThrow(notNeeded);
+    await expect(attempt(ready)).rejects.toThrow(notNeeded);
+    await expect(attempt(linkOpened, "dispatcher", "dispatcherA")).rejects.toThrow(
+      /Only an admin can manage staff/,
+    );
+    await expect(attempt(linkOpened, "dispatcher", "adminB")).rejects.toThrow(
+      /Staff member not found/,
+    );
+    await expect(attempt(null)).rejects.toThrow(/You cannot send yourself a password link/);
+    await expect(
+      asOwner(pg, async (tx) => {
+        const id = await staffWith(tx, "dispatcher", linkOpened);
+        await tx.query("update profiles set deleted_at = now() where id = $1", [id]);
+        await become(tx, claimsFor("adminA"));
+        await tx.query("select public.request_password_link($1)", [id]);
+      }),
+    ).rejects.toThrow(/Staff member not found/);
+  });
+});
+
+// Two-factor reset (decided 2026-12-07; tightened 2026-12-08): checked with the admin's own token
+// before any factor is deleted. Never one's own; only an active admin (password and verified TOTP)
+// may reset someone else, so the admin doing it always remains a working admin.
+describe("two-factor reset: authorize_mfa_reset before any factor is deleted", () => {
+  const authorize = (claims: Claims, target: string) =>
+    asOwner(pg, async (tx) => {
+      await become(tx, claims);
+      return (
+        await one<{ name: string }>(tx, "select public.authorize_mfa_reset($1) as name", [target])
+      ).name;
+    });
+
+  it("an active admin may reset another admin or a dispatcher of the tenant", async () => {
+    expect(await authorize(claimsFor("adminA"), people.dispatcherA.id)).toBe("dispatcherA");
+    const result = await asOwner(pg, async (tx) => {
+      const other = await staffWith(tx, "admin", ready);
+      await become(tx, claimsFor("adminA"));
+      return (
+        await one<{ name: string }>(tx, "select public.authorize_mfa_reset($1) as name", [other])
+      ).name;
+    });
+    expect(result).toBe("Osoba");
+  });
+
+  it("never one's own two-factor login", async () => {
+    await expect(authorize(claimsFor("adminA"), people.adminA.id)).rejects.toThrow(
+      /cannot reset their own two-factor login/,
+    );
+  });
+
+  it("an admin at aal2 without a password (not active) may not reset anyone", async () => {
+    await expect(
+      asOwner(pg, async (tx) => {
+        const notReady = await staffWith(tx, "admin", {
+          lastSignInAt: now(),
+          factor: verifiedTotp,
+        });
+        await become(tx, { sub: notReady, tenant_id: tenantA, staff_role: "admin", aal: "aal2" });
+        await tx.query("select public.authorize_mfa_reset($1)", [people.adminA.id]);
+      }),
+    ).rejects.toThrow(/Only an active admin can reset two-factor login/);
+  });
+
+  it("not dispatchers, not without two-factor login, not across tenants", async () => {
+    await expect(authorize(claimsFor("dispatcherA"), people.technicianA.id)).rejects.toThrow(
+      /Only an admin/,
+    );
+    await expect(authorize(claimsFor("adminA", "aal1"), people.dispatcherA.id)).rejects.toThrow(
+      /Only an admin/,
+    );
+    await expect(authorize(claimsFor("adminA"), people.adminB.id)).rejects.toThrow(
+      /Staff member not found/,
+    );
+  });
+
+  it("log_mfa_reset (after the deletion) refuses an actor who is not an active admin", async () => {
+    await expect(
+      asOwner(pg, async (tx) => {
+        const notReady = await staffWith(tx, "admin", {
+          lastSignInAt: now(),
+          factor: verifiedTotp,
+        });
+        await becomeService(tx);
+        await tx.query(
+          "select public.log_mfa_reset($1, $2, array['00000000-0000-4000-8000-000000000901']::uuid[])",
+          [people.dispatcherA.id, notReady],
+        );
+      }),
+    ).rejects.toThrow(/Only an active admin can reset two-factor login/);
+  });
+
+  it("authorize_mfa_reset is for logged-in users only, never anonymous visitors", async () => {
+    const can = await asOwner(pg, (tx) =>
+      rows<{ role: string; ok: boolean }>(
+        tx,
+        "select r as role, has_function_privilege(r, 'public.authorize_mfa_reset(uuid)', 'execute') as ok from unnest(array['anon', 'authenticated']) r order by 1",
+      ),
+    );
+    expect(can).toEqual([
+      { role: "anon", ok: false },
+      { role: "authenticated", ok: true },
+    ]);
+  });
+});
+
+// Supabase stores a random hash for an account created without a password, so a password counts as
+// set only once the hash differs from the one recorded when the invite flow attached the profile
+// (migration 0023).
+describe("password set: the account's hash changed since the invite flow created it", () => {
+  const statusOf = (access: Access) =>
+    asOwner(pg, async (tx) => {
+      const id = await staffWith(tx, "admin", access);
+      await become(tx, claimsFor("adminA"));
+      return (
+        await one<{ status: string }>(tx, "select status from public.staff_list() where id = $1", [
+          id,
+        ])
+      ).status;
+    });
+
+  it("the random initial hash with a verified TOTP factor is not a password: still invited", async () => {
+    expect(await statusOf({ lastSignInAt: now(), factor: verifiedTotp })).toBe("invited");
+  });
+
+  it("a chosen password (new hash) with a verified TOTP factor: active", async () => {
+    expect(await statusOf({ lastSignInAt: now(), password: true, factor: verifiedTotp })).toBe(
+      "active",
+    );
+  });
+
+  it("the initial hash is kept where users and the API cannot read it", async () => {
+    const can = await asOwner(pg, (tx) =>
+      rows<{ role: string; ok: boolean }>(
+        tx,
+        "select r as role, has_table_privilege(r, 'app.staff_initial_password', 'select') as ok from unnest(array['anon', 'authenticated', 'service_role']) r order by 1",
+      ),
+    );
+    expect(can.every((row) => !row.ok)).toBe(true);
+  });
+
+  it("an account without any hash (created outside the invite flow) has no password", async () => {
+    const status = await asOwner(pg, async (tx) => {
+      const id = crypto.randomUUID();
+      await tx.query(
+        "insert into auth.users (id, email, last_sign_in_at, encrypted_password) values ($1, $2, now(), null)",
+        [id, `nohash-${id.slice(0, 8)}@example.test`],
+      );
+      await tx.query(
+        "insert into auth.mfa_factors (user_id, factor_type, status) values ($1, 'totp', 'verified')",
+        [id],
+      );
+      await tx.query(
+        "insert into profiles (id, tenant_id, full_name, email, role) values ($1, $2, 'Bez lozinke', $3, 'admin')",
+        [id, tenantA, `nohash-${id.slice(0, 8)}@example.test`],
+      );
+      await become(tx, claimsFor("adminA"));
+      return (
+        await one<{ status: string }>(tx, "select status from public.staff_list() where id = $1", [
+          id,
+        ])
+      ).status;
+    });
+    expect(status).toBe("invited");
+  });
+
+  it("accounts not created by the invite flow (seeded with a real password) count as having one", async () => {
+    // fixtures: adminA was created with a password, no recorded initial hash.
+    expect((await staffList("adminA")).find((row) => row.id === people.adminA.id)?.status).toBe(
+      "active",
+    );
   });
 });

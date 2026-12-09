@@ -52,19 +52,25 @@ const reportFunctions = [
   "set_auto_publish_clean_reports(boolean)",
 ] as const;
 
-// Staff management (0019): admins call these with their own token; never anon or the service role.
+// Staff management (0019, 0022): admins call these with their own token; never anon or the
+// service role.
 const staffFunctions = [
   "staff_list()",
   "staff_email_in_use(text)",
   "create_staff_profile(uuid, text, text, public.staff_role)",
   "change_staff_role(uuid, public.staff_role)",
   "remove_staff(uuid)",
+  "staff_needing_password()",
+  "request_password_link(uuid)",
+  "authorize_mfa_reset(uuid)",
 ] as const;
 // Internal helpers of the staff functions: nobody calls them directly.
 const staffHelpers = [
   "app.require_staff_admin()",
   "app.technician_open_orders(uuid)",
   "app.staff_access_ready(uuid)",
+  "app.needs_password(uuid)",
+  "app.password_set(uuid)",
 ] as const;
 
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
