@@ -38,6 +38,9 @@ export function AppShell({
                 <NavLink href="/work-orders">{t.nav.workOrders}</NavLink>
               </>
             ) : null}
+            {canAct(session, "quote.prepare") ? (
+              <NavLink href="/quotes">{t.nav.quotes}</NavLink>
+            ) : null}
             {canAct(session, "contract.view") ? (
               <>
                 <NavLink href="/contracts">{t.nav.contracts}</NavLink>

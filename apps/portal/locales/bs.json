@@ -90,6 +90,7 @@
     "priceList": "Cjenovnik",
     "schedule": "Raspored",
     "workOrders": "Radni nalozi",
+    "quotes": "Ponude",
     "checklists": "Checkliste",
     "reportSettings": "Izvještaji"
   },
@@ -1239,6 +1240,191 @@
     "errors": {
       "notAllowed": "Samo administrator mijenja postavke.",
       "unavailable": "Postavka nije sačuvana. Pokušajte ponovo."
+    }
+  },
+  "quotes": {
+    "title": "Ponude",
+    "subtitle": "Ponude za radne naloge: nacrti, poslane vlasniku i odluke.",
+    "empty": "Nema ponuda za ovaj filter.",
+    "filterLabel": "Prikaz",
+    "filter": {
+      "open": "Otvorene",
+      "draft": "Nacrti",
+      "sent": "Čekaju vlasnika",
+      "approved": "Odobrene",
+      "rejected": "Odbijene",
+      "withdrawn": "Povučene",
+      "all": "Sve"
+    },
+    "columns": {
+      "property": "Nekretnina",
+      "workOrder": "Nalog",
+      "total": "Iznos",
+      "status": "Status",
+      "sent": "Poslano",
+      "deadline": "Rok za odgovor"
+    },
+    "status": {
+      "draft": "Nacrt",
+      "sent": "Čeka vlasnika",
+      "approved": "Odobrena",
+      "rejected": "Odbijena",
+      "withdrawn": "Povučena"
+    },
+    "reminder": {
+      "none": "",
+      "waiting": "Čeka odgovor",
+      "reminder_due": "Podsjetnik vlasniku (manje od 24 h)",
+      "overdue": "Rok istekao – dispečer preuzima"
+    },
+    "reminderNote": "Ponude ne ističu: rok služi za podsjetnik vlasniku 24 h ranije i upozorenje dispečeru na roku. Dok obavještenja ne postoje, stanje je vidljivo ovdje.",
+    "kind": {
+      "material": "Materijal",
+      "labour": "Rad",
+      "call_out": "Izlazak na teren",
+      "subcontractor": "Podizvođač",
+      "other": "Ostalo"
+    },
+    "channel": {
+      "app": "Aplikacija",
+      "phone": "Telefon",
+      "auto": "Automatski (u limitu)",
+      "emergency": "Hitno (kancelarija)",
+      "written": "Pisano"
+    },
+    "decision": {
+      "approved": "Odobreno",
+      "rejected": "Odbijeno"
+    },
+    "source": {
+      "email": "E-mail",
+      "whatsapp": "WhatsApp",
+      "sms": "SMS"
+    },
+    "section": {
+      "title": "Ponuda",
+      "none": "Za ovaj nalog još nema ponude.",
+      "create": "Nova ponuda",
+      "createReplacement": "Nova ponuda (zamjena odobrene)",
+      "creating": "Pravljenje…",
+      "history": "Ranije ponude",
+      "replaces": "Zamjenjuje odobrenu ponudu",
+      "contract": "Ugovor: bez odobrenja do {limit}, hitni limit {emergency}, rok za odgovor {hours} h.",
+      "noContract": "Nema aktivnog ugovora: limit i hitni limit su 0, pa svaka ponuda ide vlasniku na odobrenje.",
+      "snapshot": "Pri slanju: bez odobrenja do {limit}, hitni limit {emergency}.",
+      "total": "Ukupno",
+      "costTotal": "Nabavno (interno): {amount}",
+      "sentAt": "Poslano {date}",
+      "deadline": "Rok za odgovor {date}",
+      "withdrawn": "Povučeno {date}",
+      "withdrawnReason": "Povučeno {date}: {reason}",
+      "requiresApproval": "traži odobrenje",
+      "converted": "preračunato iz {price}"
+    },
+    "fields": {
+      "description": "Opis za vlasnika",
+      "proposedDate": "Predloženi datum radova",
+      "kind": "Vrsta",
+      "catalogItem": "Usluga iz cjenovnika",
+      "freeLine": "Slobodna stavka",
+      "lineDescription": "Opis stavke",
+      "unit": "Jedinica",
+      "quantity": "Količina",
+      "unitPrice": "Jedinična cijena",
+      "costPrice": "Nabavna cijena (interno)",
+      "requiresApproval": "Uvijek traži odobrenje vlasnika",
+      "lineTotal": "Iznos"
+    },
+    "draft": {
+      "save": "Sačuvaj opis",
+      "addLine": "Dodaj stavku",
+      "adding": "Dodavanje…",
+      "remove": "Ukloni",
+      "removing": "Uklanjanje…",
+      "send": "Pošalji ponudu",
+      "sending": "Slanje…",
+      "sendHint": "Do limita i bez stavki koje traže odobrenje ponuda se odobrava automatski; inače nalog čeka odgovor vlasnika.",
+      "noLines": "Dodajte bar jednu stavku.",
+      "priceListHint": "Cijena dolazi iz cjenovnika za područje nekretnine; ako je u drugoj valuti, preračunava se po fiksnom kursu 1 EUR = 1,95583 KM.",
+      "noArea": "Nekretnina nema područje, pa cjenovnik nije dostupan; koristite slobodne stavke.",
+      "fromPriceList": "Iz cjenovnika",
+      "free": "Slobodna stavka"
+    },
+    "withdraw": {
+      "button": "Povuci ponudu",
+      "reason": "Razlog povlačenja",
+      "confirm": "Povuci",
+      "confirming": "Povlačenje…"
+    },
+    "record": {
+      "button": "Upiši odluku vlasnika",
+      "title": "Odluka",
+      "channel": "Kako je odluka stigla",
+      "decision": "Odluka",
+      "member": "Ko je odlučio",
+      "memberChoose": "Odaberite osobu",
+      "memberNoRight": "{name} (bez prava odobravanja)",
+      "owner": "vlasnik",
+      "memberRole": "član",
+      "reason": "Razlog",
+      "reasonHint": "Obavezan kod odbijanja i hitne odluke.",
+      "source": "Izvor poruke",
+      "messageAt": "Vrijeme poruke vlasnika",
+      "evidence": "Dokaz (snimak ekrana ili PDF)",
+      "addEvidence": "Dodaj dokaz",
+      "uploading": "Otpremanje…",
+      "evidenceNone": "Još nema dokaza.",
+      "evidenceItem": "Dokaz {n}",
+      "removeEvidence": "Ukloni",
+      "phoneHint": "Telefonom se odobrava najviše do hitnog limita ({limit}). Odbijanje nema limit.",
+      "writtenHint": "Pisana odluka (e-mail, WhatsApp, SMS) nema gornji limit, ali traži bar jedan dokaz i vrijeme poruke.",
+      "emergencyHint": "Kancelarija odlučuje sama, samo do hitnog limita ({limit}) i uz razlog. Vlasnik se obavještava naknadno; odluka je vidljiva u historiji ponude.",
+      "submit": "Sačuvaj odluku",
+      "submitting": "Čuvanje…"
+    },
+    "decided": {
+      "line": "{decision} · {channel} · {date}",
+      "by": "Na strani vlasnika: {name}",
+      "enteredBy": "Upisao: {name}",
+      "device": "Uređaj: {device}",
+      "message": "Poruka vlasnika: {date} ({source})",
+      "reason": "Razlog: {reason}"
+    },
+    "actual": {
+      "title": "Stvarni trošak",
+      "hint": "Upisuje se nakon radova, u valuti odobrene ponude.",
+      "field": "Stvarni trošak",
+      "save": "Sačuvaj",
+      "saving": "Čuvanje…",
+      "recorded": "Upisano: {amount}",
+      "reapproval": "Stvarni trošak traži ponovno odobrenje vlasnika (više od 10 % iznad odobrenog, ili automatski odobrena ponuda iznad limita). Napravite zamjensku ponudu; dok ne bude odobrena, nalog se ne može pregledati ni fakturisati.",
+      "ok": "Stvarni trošak je u okviru odobrenog."
+    },
+    "result": {
+      "approved": "Ponuda je odobrena automatski (u limitu).",
+      "sent": "Ponuda je poslana. Nalog čeka odgovor vlasnika."
+    },
+    "errors": {
+      "notAllowed": "Nemate pravo na ovu radnju.",
+      "notFound": "Ponuda nije pronađena.",
+      "locked": "Poslana ponuda se više ne mijenja.",
+      "openQuote": "Ovaj nalog već ima otvorenu ponudu.",
+      "replaceLatest": "Nova ponuda mora zamijeniti posljednju odobrenu ponudu.",
+      "noLines": "Ponuda treba bar jednu stavku.",
+      "notOffered": "Ova usluga se ne nudi u području nekretnine.",
+      "emergencyLimit": "Iznos je iznad hitnog limita.",
+      "phoneLimit": "Telefonom se može odobriti najviše do hitnog limita. Za veći iznos upišite pisano odobrenje.",
+      "approver": "Odaberite vlasnika ili člana s pravom odobravanja.",
+      "reason": "Razlog je obavezan.",
+      "source": "Odaberite izvor pisane poruke.",
+      "messageTime": "Vrijeme poruke mora biti nakon slanja ponude i ne u budućnosti.",
+      "evidence": "Pisana odluka traži bar jedan dokaz (snimak ekrana ili PDF).",
+      "alreadyDecided": "O ponudi je već odlučeno.",
+      "notOpen": "Ponuda više nije otvorena.",
+      "noApprovedQuote": "Nalog nema odobrenu ponudu.",
+      "workOrderClosed": "Za ovaj nalog se ponude više ne mijenjaju.",
+      "uploadFailed": "Datoteka nije prihvaćena (dozvoljeni su JPEG, PNG, WebP i PDF do 10 MB).",
+      "unavailable": "Usluga trenutno nije dostupna. Pokušajte ponovo."
     }
   }
 }

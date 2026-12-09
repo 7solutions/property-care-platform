@@ -90,6 +90,7 @@
     "priceList": "Price list",
     "schedule": "Schedule",
     "workOrders": "Work orders",
+    "quotes": "Quotes",
     "checklists": "Checklists",
     "reportSettings": "Reports"
   },
@@ -1239,6 +1240,191 @@
     "errors": {
       "notAllowed": "Only an admin changes settings.",
       "unavailable": "The setting was not saved. Try again."
+    }
+  },
+  "quotes": {
+    "title": "Quotes",
+    "subtitle": "Quotes for work orders: drafts, sent to owners and decisions.",
+    "empty": "No quotes for this filter.",
+    "filterLabel": "Show",
+    "filter": {
+      "open": "Open",
+      "draft": "Drafts",
+      "sent": "Waiting for owner",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn",
+      "all": "All"
+    },
+    "columns": {
+      "property": "Property",
+      "workOrder": "Work order",
+      "total": "Amount",
+      "status": "Status",
+      "sent": "Sent",
+      "deadline": "Response deadline"
+    },
+    "status": {
+      "draft": "Draft",
+      "sent": "Waiting for owner",
+      "approved": "Approved",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "reminder": {
+      "none": "",
+      "waiting": "Waiting for reply",
+      "reminder_due": "Remind owner (under 24 h)",
+      "overdue": "Deadline passed – dispatcher takes over"
+    },
+    "reminderNote": "Quotes do not expire: the deadline triggers a reminder to the owner 24 h before and an alert to the dispatcher at the deadline. Until notifications exist, the state shows here.",
+    "kind": {
+      "material": "Material",
+      "labour": "Labour",
+      "call_out": "Call-out",
+      "subcontractor": "Subcontractor",
+      "other": "Other"
+    },
+    "channel": {
+      "app": "App",
+      "phone": "Phone",
+      "auto": "Automatic (within limit)",
+      "emergency": "Emergency (office)",
+      "written": "Written"
+    },
+    "decision": {
+      "approved": "Approved",
+      "rejected": "Rejected"
+    },
+    "source": {
+      "email": "Email",
+      "whatsapp": "WhatsApp",
+      "sms": "SMS"
+    },
+    "section": {
+      "title": "Quote",
+      "none": "No quote for this work order yet.",
+      "create": "New quote",
+      "createReplacement": "New quote (replaces the approved one)",
+      "creating": "Creating…",
+      "history": "Earlier quotes",
+      "replaces": "Replaces the approved quote",
+      "contract": "Contract: no approval up to {limit}, emergency limit {emergency}, response within {hours} h.",
+      "noContract": "No active contract: limit and emergency limit are 0, so every quote goes to the owner for approval.",
+      "snapshot": "When sent: no approval up to {limit}, emergency limit {emergency}.",
+      "total": "Total",
+      "costTotal": "Cost (internal): {amount}",
+      "sentAt": "Sent {date}",
+      "deadline": "Response deadline {date}",
+      "withdrawn": "Withdrawn {date}",
+      "withdrawnReason": "Withdrawn {date}: {reason}",
+      "requiresApproval": "requires approval",
+      "converted": "converted from {price}"
+    },
+    "fields": {
+      "description": "Description for the owner",
+      "proposedDate": "Proposed date of the work",
+      "kind": "Kind",
+      "catalogItem": "Service from the price list",
+      "freeLine": "Free line",
+      "lineDescription": "Description",
+      "unit": "Unit",
+      "quantity": "Quantity",
+      "unitPrice": "Unit price",
+      "costPrice": "Cost price (internal)",
+      "requiresApproval": "Always ask the owner to approve",
+      "lineTotal": "Amount"
+    },
+    "draft": {
+      "save": "Save description",
+      "addLine": "Add line",
+      "adding": "Adding…",
+      "remove": "Remove",
+      "removing": "Removing…",
+      "send": "Send quote",
+      "sending": "Sending…",
+      "sendHint": "Up to the limit and without lines that require approval the quote is approved automatically; otherwise the work order waits for the owner.",
+      "noLines": "Add at least one line.",
+      "priceListHint": "The price comes from the price list for the property's area; in another currency it is converted at the fixed rate 1 EUR = 1.95583 BAM.",
+      "noArea": "The property has no area, so the price list is not available; use free lines.",
+      "fromPriceList": "From the price list",
+      "free": "Free line"
+    },
+    "withdraw": {
+      "button": "Withdraw quote",
+      "reason": "Reason",
+      "confirm": "Withdraw",
+      "confirming": "Withdrawing…"
+    },
+    "record": {
+      "button": "Record the owner's decision",
+      "title": "Decision",
+      "channel": "How the decision came",
+      "decision": "Decision",
+      "member": "Who decided",
+      "memberChoose": "Choose a person",
+      "memberNoRight": "{name} (no approval right)",
+      "owner": "owner",
+      "memberRole": "member",
+      "reason": "Reason",
+      "reasonHint": "Required for rejections and emergencies.",
+      "source": "Source of the message",
+      "messageAt": "Time of the owner's message",
+      "evidence": "Evidence (screenshot or PDF)",
+      "addEvidence": "Add evidence",
+      "uploading": "Uploading…",
+      "evidenceNone": "No evidence yet.",
+      "evidenceItem": "Evidence {n}",
+      "removeEvidence": "Remove",
+      "phoneHint": "By phone up to the emergency limit ({limit}) only. Rejections have no limit.",
+      "writtenHint": "Written decisions (email, WhatsApp, SMS) have no upper limit but need at least one evidence file and the time of the message.",
+      "emergencyHint": "The office decides alone, only up to the emergency limit ({limit}) and with a reason. The owner is informed afterwards; the decision shows in the quote history.",
+      "submit": "Save decision",
+      "submitting": "Saving…"
+    },
+    "decided": {
+      "line": "{decision} · {channel} · {date}",
+      "by": "Owner's side: {name}",
+      "enteredBy": "Recorded by: {name}",
+      "device": "Device: {device}",
+      "message": "Owner's message: {date} ({source})",
+      "reason": "Reason: {reason}"
+    },
+    "actual": {
+      "title": "Actual cost",
+      "hint": "Recorded after the work, in the approved quote's currency.",
+      "field": "Actual cost",
+      "save": "Save",
+      "saving": "Saving…",
+      "recorded": "Recorded: {amount}",
+      "reapproval": "The actual cost needs the owner's approval again (more than 10 % above the approved amount, or an automatically approved quote above the limit). Prepare a replacement quote; until it is approved the work order cannot be reviewed or invoiced.",
+      "ok": "The actual cost is within the approved amount."
+    },
+    "result": {
+      "approved": "The quote was approved automatically (within the limit).",
+      "sent": "The quote was sent. The work order waits for the owner."
+    },
+    "errors": {
+      "notAllowed": "You are not allowed to do this.",
+      "notFound": "Quote not found.",
+      "locked": "A sent quote can no longer be changed.",
+      "openQuote": "This work order already has an open quote.",
+      "replaceLatest": "A new quote must replace the latest approved quote.",
+      "noLines": "The quote needs at least one line.",
+      "notOffered": "This service is not offered in the property's area.",
+      "emergencyLimit": "The amount is above the emergency limit.",
+      "phoneLimit": "By phone you can approve up to the emergency limit only. For more, record a written approval.",
+      "approver": "Choose the owner or a member with the approval right.",
+      "reason": "A reason is required.",
+      "source": "Choose the source of the written message.",
+      "messageTime": "The message must be after the quote was sent and not in the future.",
+      "evidence": "A written decision needs at least one evidence file (screenshot or PDF).",
+      "alreadyDecided": "The quote has already been decided.",
+      "notOpen": "The quote is no longer open.",
+      "noApprovedQuote": "The work order has no approved quote.",
+      "workOrderClosed": "Quotes of this work order can no longer be changed.",
+      "uploadFailed": "File not accepted (JPEG, PNG, WebP and PDF up to 10 MB).",
+      "unavailable": "The service is unavailable right now. Please try again."
     }
   }
 }

@@ -38,6 +38,8 @@ export type WorkOrderRow = {
   checklist_template_id: string | null;
   checklist: ChecklistItem[];
   cancel_reason: string | null;
+  /** Quotes: the actual cost after the work (migration 0025). */
+  actual_cost_cents?: number | null;
   created_at: string;
   updated_at: string;
   property: {
@@ -45,6 +47,7 @@ export type WorkOrderRow = {
     name: string;
     street: string;
     city: string;
+    area_id?: string | null;
     customer: { id: string; name: string } | null;
   } | null;
   technician: { full_name: string } | null;
@@ -67,7 +70,7 @@ export type WorkOrderListRow = Pick<
 > & { property: { id: string; name: string; city: string } | null };
 
 const detailColumns =
-  "id, property_id, type, status, priority, origin, description, window_from, window_to, technician_id, contract_id, visit_month, visit_number, checklist_template_id, checklist, cancel_reason, created_at, updated_at, property:property(id, name, street, city, customer:customer(id, name)), technician:profiles!work_order_technician_fk(full_name), contract:contract(id, package_name), template:checklist_template(name)";
+  "id, property_id, type, status, priority, origin, description, window_from, window_to, technician_id, contract_id, visit_month, visit_number, checklist_template_id, checklist, cancel_reason, actual_cost_cents, created_at, updated_at, property:property(id, name, street, city, area_id, customer:customer(id, name)), technician:profiles!work_order_technician_fk(full_name), contract:contract(id, package_name), template:checklist_template(name)";
 
 const listColumns =
   "id, type, status, priority, window_from, window_to, visit_month, visit_number, property:property(id, name, city), technician:profiles!work_order_technician_fk(full_name), contract:contract(id, package_name)";

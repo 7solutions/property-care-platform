@@ -90,6 +90,7 @@
     "priceList": "Preisliste",
     "schedule": "Einsatzplan",
     "workOrders": "Aufträge",
+    "quotes": "Angebote",
     "checklists": "Checklisten",
     "reportSettings": "Berichte"
   },
@@ -1239,6 +1240,191 @@
     "errors": {
       "notAllowed": "Nur ein Administrator ändert Einstellungen.",
       "unavailable": "Die Einstellung wurde nicht gespeichert. Versuchen Sie es erneut."
+    }
+  },
+  "quotes": {
+    "title": "Angebote",
+    "subtitle": "Angebote zu Arbeitsaufträgen: Entwürfe, an Eigentümer gesendet und Entscheidungen.",
+    "empty": "Keine Angebote für diesen Filter.",
+    "filterLabel": "Anzeige",
+    "filter": {
+      "open": "Offen",
+      "draft": "Entwürfe",
+      "sent": "Warten auf Eigentümer",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen",
+      "all": "Alle"
+    },
+    "columns": {
+      "property": "Immobilie",
+      "workOrder": "Auftrag",
+      "total": "Betrag",
+      "status": "Status",
+      "sent": "Gesendet",
+      "deadline": "Antwortfrist"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "sent": "Wartet auf Eigentümer",
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt",
+      "withdrawn": "Zurückgezogen"
+    },
+    "reminder": {
+      "none": "",
+      "waiting": "Wartet auf Antwort",
+      "reminder_due": "Erinnerung an Eigentümer (unter 24 h)",
+      "overdue": "Frist abgelaufen – Disposition übernimmt"
+    },
+    "reminderNote": "Angebote verfallen nicht: Die Frist löst 24 h vorher eine Erinnerung an den Eigentümer und bei Ablauf einen Hinweis an die Disposition aus. Bis es Benachrichtigungen gibt, ist der Stand hier sichtbar.",
+    "kind": {
+      "material": "Material",
+      "labour": "Arbeit",
+      "call_out": "Anfahrt",
+      "subcontractor": "Subunternehmer",
+      "other": "Sonstiges"
+    },
+    "channel": {
+      "app": "App",
+      "phone": "Telefon",
+      "auto": "Automatisch (im Limit)",
+      "emergency": "Notfall (Büro)",
+      "written": "Schriftlich"
+    },
+    "decision": {
+      "approved": "Genehmigt",
+      "rejected": "Abgelehnt"
+    },
+    "source": {
+      "email": "E-Mail",
+      "whatsapp": "WhatsApp",
+      "sms": "SMS"
+    },
+    "section": {
+      "title": "Angebot",
+      "none": "Für diesen Auftrag gibt es noch kein Angebot.",
+      "create": "Neues Angebot",
+      "createReplacement": "Neues Angebot (ersetzt das genehmigte)",
+      "creating": "Wird erstellt…",
+      "history": "Frühere Angebote",
+      "replaces": "Ersetzt das genehmigte Angebot",
+      "contract": "Vertrag: ohne Genehmigung bis {limit}, Notfalllimit {emergency}, Antwortfrist {hours} h.",
+      "noContract": "Kein aktiver Vertrag: Limit und Notfalllimit sind 0, jedes Angebot geht zur Genehmigung an den Eigentümer.",
+      "snapshot": "Beim Versand: ohne Genehmigung bis {limit}, Notfalllimit {emergency}.",
+      "total": "Summe",
+      "costTotal": "Einkauf (intern): {amount}",
+      "sentAt": "Gesendet {date}",
+      "deadline": "Antwortfrist {date}",
+      "withdrawn": "Zurückgezogen {date}",
+      "withdrawnReason": "Zurückgezogen {date}: {reason}",
+      "requiresApproval": "genehmigungspflichtig",
+      "converted": "umgerechnet aus {price}"
+    },
+    "fields": {
+      "description": "Beschreibung für den Eigentümer",
+      "proposedDate": "Vorgeschlagenes Datum",
+      "kind": "Art",
+      "catalogItem": "Leistung aus der Preisliste",
+      "freeLine": "Freie Position",
+      "lineDescription": "Beschreibung",
+      "unit": "Einheit",
+      "quantity": "Menge",
+      "unitPrice": "Einzelpreis",
+      "costPrice": "Einkaufspreis (intern)",
+      "requiresApproval": "Immer Genehmigung des Eigentümers einholen",
+      "lineTotal": "Betrag"
+    },
+    "draft": {
+      "save": "Beschreibung speichern",
+      "addLine": "Position hinzufügen",
+      "adding": "Wird hinzugefügt…",
+      "remove": "Entfernen",
+      "removing": "Wird entfernt…",
+      "send": "Angebot senden",
+      "sending": "Wird gesendet…",
+      "sendHint": "Bis zum Limit und ohne genehmigungspflichtige Positionen wird das Angebot automatisch genehmigt; sonst wartet der Auftrag auf den Eigentümer.",
+      "noLines": "Fügen Sie mindestens eine Position hinzu.",
+      "priceListHint": "Der Preis kommt aus der Preisliste für das Gebiet der Immobilie; in anderer Währung wird zum festen Kurs 1 EUR = 1,95583 KM umgerechnet.",
+      "noArea": "Die Immobilie hat kein Gebiet, daher ist die Preisliste nicht verfügbar; nutzen Sie freie Positionen.",
+      "fromPriceList": "Aus der Preisliste",
+      "free": "Freie Position"
+    },
+    "withdraw": {
+      "button": "Angebot zurückziehen",
+      "reason": "Grund",
+      "confirm": "Zurückziehen",
+      "confirming": "Wird zurückgezogen…"
+    },
+    "record": {
+      "button": "Entscheidung des Eigentümers erfassen",
+      "title": "Entscheidung",
+      "channel": "Wie kam die Entscheidung",
+      "decision": "Entscheidung",
+      "member": "Wer hat entschieden",
+      "memberChoose": "Person wählen",
+      "memberNoRight": "{name} (ohne Genehmigungsrecht)",
+      "owner": "Eigentümer",
+      "memberRole": "Mitglied",
+      "reason": "Grund",
+      "reasonHint": "Pflicht bei Ablehnung und Notfallentscheidung.",
+      "source": "Quelle der Nachricht",
+      "messageAt": "Zeitpunkt der Nachricht",
+      "evidence": "Nachweis (Screenshot oder PDF)",
+      "addEvidence": "Nachweis hinzufügen",
+      "uploading": "Wird hochgeladen…",
+      "evidenceNone": "Noch kein Nachweis.",
+      "evidenceItem": "Nachweis {n}",
+      "removeEvidence": "Entfernen",
+      "phoneHint": "Telefonisch höchstens bis zum Notfalllimit ({limit}). Ablehnungen ohne Limit.",
+      "writtenHint": "Schriftliche Entscheidungen (E-Mail, WhatsApp, SMS) haben kein Limit, brauchen aber mindestens einen Nachweis und den Zeitpunkt der Nachricht.",
+      "emergencyHint": "Das Büro entscheidet allein, nur bis zum Notfalllimit ({limit}) und mit Grund. Der Eigentümer wird nachträglich informiert; die Entscheidung steht in der Angebotshistorie.",
+      "submit": "Entscheidung speichern",
+      "submitting": "Wird gespeichert…"
+    },
+    "decided": {
+      "line": "{decision} · {channel} · {date}",
+      "by": "Seitens des Eigentümers: {name}",
+      "enteredBy": "Erfasst von: {name}",
+      "device": "Gerät: {device}",
+      "message": "Nachricht des Eigentümers: {date} ({source})",
+      "reason": "Grund: {reason}"
+    },
+    "actual": {
+      "title": "Tatsächliche Kosten",
+      "hint": "Nach den Arbeiten erfassen, in der Währung des genehmigten Angebots.",
+      "field": "Tatsächliche Kosten",
+      "save": "Speichern",
+      "saving": "Wird gespeichert…",
+      "recorded": "Erfasst: {amount}",
+      "reapproval": "Die tatsächlichen Kosten brauchen eine neue Genehmigung (mehr als 10 % über dem genehmigten Betrag, oder ein automatisch genehmigtes Angebot über dem Limit). Erstellen Sie ein Ersatzangebot; bis es genehmigt ist, kann der Auftrag weder geprüft noch abgerechnet werden.",
+      "ok": "Die tatsächlichen Kosten liegen im genehmigten Rahmen."
+    },
+    "result": {
+      "approved": "Das Angebot wurde automatisch genehmigt (im Limit).",
+      "sent": "Das Angebot wurde gesendet. Der Auftrag wartet auf den Eigentümer."
+    },
+    "errors": {
+      "notAllowed": "Sie dürfen diese Aktion nicht ausführen.",
+      "notFound": "Angebot nicht gefunden.",
+      "locked": "Ein versendetes Angebot wird nicht mehr geändert.",
+      "openQuote": "Dieser Auftrag hat bereits ein offenes Angebot.",
+      "replaceLatest": "Ein neues Angebot muss das zuletzt genehmigte ersetzen.",
+      "noLines": "Das Angebot braucht mindestens eine Position.",
+      "notOffered": "Diese Leistung wird im Gebiet der Immobilie nicht angeboten.",
+      "emergencyLimit": "Der Betrag liegt über dem Notfalllimit.",
+      "phoneLimit": "Telefonisch kann höchstens bis zum Notfalllimit genehmigt werden. Für höhere Beträge eine schriftliche Genehmigung erfassen.",
+      "approver": "Wählen Sie den Eigentümer oder ein Mitglied mit Genehmigungsrecht.",
+      "reason": "Ein Grund ist erforderlich.",
+      "source": "Wählen Sie die Quelle der schriftlichen Nachricht.",
+      "messageTime": "Die Nachricht muss nach dem Versand des Angebots liegen und nicht in der Zukunft.",
+      "evidence": "Eine schriftliche Entscheidung braucht mindestens einen Nachweis (Screenshot oder PDF).",
+      "alreadyDecided": "Über das Angebot wurde bereits entschieden.",
+      "notOpen": "Das Angebot ist nicht mehr offen.",
+      "noApprovedQuote": "Der Auftrag hat kein genehmigtes Angebot.",
+      "workOrderClosed": "Für diesen Auftrag werden Angebote nicht mehr geändert.",
+      "uploadFailed": "Datei nicht akzeptiert (erlaubt sind JPEG, PNG, WebP und PDF bis 10 MB).",
+      "unavailable": "Der Dienst ist gerade nicht verfügbar. Bitte erneut versuchen."
     }
   }
 }
