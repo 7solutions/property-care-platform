@@ -35,9 +35,40 @@ vi.mock("@/lib/supabase/admin", () => ({
     ),
 }));
 
+// The password link goes through the public recovery endpoint: a client with the anon key only.
+const publicClients: { url: string; key: string; methods: string[] }[] = [];
+vi.mock("@/lib/env", () => ({
+  supabaseEnv: () => ({ url: "https://project.example.supabase.co", anonKey: "anon-key" }),
+}));
+vi.mock("@supabase/supabase-js", () => ({
+  createClient: (url: string, key: string) => {
+    const record = { url, key, methods: [] as string[] };
+    publicClients.push(record);
+    return {
+      auth: new Proxy(
+        {},
+        {
+          get(_auth, method) {
+            record.methods.push(String(method));
+            return async () => ({ data: {}, error: null });
+          },
+        },
+      ),
+    };
+  },
+}));
+
 const { staffAuthAdmin } = await import("./auth-admin");
-const { inviteStaff, changeStaffRole, removeStaff, resendInvite, listStaff, StaffError } =
-  await import("./service");
+const {
+  inviteStaff,
+  changeStaffRole,
+  removeStaff,
+  resendInvite,
+  listStaff,
+  listNeedingPassword,
+  sendPasswordLink,
+  StaffError,
+} = await import("./service");
 
 const tenant = "00000000-0000-4000-8000-000000000001";
 const admin: Session = {
@@ -91,6 +122,10 @@ function fakeAuth(overrides: Partial<Record<keyof StaffAuthAdmin, unknown>> = {}
     ),
     deleteUser: async (id) => void calls.push(`delete ${id}`),
     ban: async (id) => (calls.push(`ban ${id}`), (overrides.ban as never) ?? true),
+    sendPasswordLink: async (email, redirectTo) => (
+      calls.push(`password-link ${email} ${redirectTo}`),
+      (overrides.sendPasswordLink as never) ?? { ok: true }
+    ),
   };
   return { auth, calls };
 }
@@ -331,13 +366,14 @@ describe("role changes, removal and resending", () => {
 });
 
 describe("the service role is used for the account API only", () => {
-  it("the helper exposes four account calls and touches nothing but auth.admin", async () => {
+  it("the helper exposes five account calls; the service role touches nothing but auth.admin", async () => {
     const helper = staffAuthAdmin();
     expect(Object.keys(helper).sort()).toEqual([
       "ban",
       "createWithoutPassword",
       "deleteUser",
       "invite",
+      "sendPasswordLink",
     ]);
     await helper.createWithoutPassword("a@example.com");
     await helper.invite("a@example.com", `${portalUrl}/auth/confirm`);
@@ -346,6 +382,19 @@ describe("the service role is used for the account API only", () => {
     expect(new Set(adminCalls)).toEqual(
       new Set(["createUser", "inviteUserByEmail", "deleteUser", "updateUserById"]),
     );
+    // The password link: the anon key and the recovery endpoint only, no service role.
+    const before = adminCalls.length;
+    expect(await helper.sendPasswordLink("a@example.com", `${portalUrl}/auth/confirm`)).toEqual({
+      ok: true,
+    });
+    expect(adminCalls.length).toBe(before);
+    expect(publicClients).toEqual([
+      {
+        url: "https://project.example.supabase.co",
+        key: "anon-key",
+        methods: ["resetPasswordForEmail"],
+      },
+    ]);
   });
 
   it("no staff code imports the service-role client except the helper", () => {
@@ -361,13 +410,95 @@ describe("the service role is used for the account API only", () => {
     walk(join(root, "lib/staff"));
     walk(join(root, "app/users"));
     walk(join(root, "app/auth"));
+    walk(join(root, "lib/users"));
     const importing = files
       .filter((file) =>
         /supabase\/admin|SUPABASE_SERVICE_ROLE_KEY|serviceRoleKey/.test(readFileSync(file, "utf8")),
       )
       .map((file) => relative(root, file).replaceAll("\\", "/"));
-    // app/users/actions.ts: the existing two-factor reset (factors and log_mfa_reset, decided
-    // 2026-12-07). The page reads two-factor state from public.staff_list's status (migration 0021).
-    expect(importing.sort()).toEqual(["app/users/actions.ts", "lib/staff/auth-admin.ts"]);
+    // lib/users/mfa-reset.ts: the two-factor reset (factors and log_mfa_reset, decided 2026-12-07),
+    // after public.authorize_mfa_reset has passed with the admin's token. The page reads two-factor
+    // state from public.staff_list's status (migration 0021).
+    expect(importing.sort()).toEqual(["lib/staff/auth-admin.ts", "lib/users/mfa-reset.ts"]);
+  });
+});
+
+describe("password link for staff who opened the invite link but never set a password", () => {
+  const caller = (
+    session: Session,
+    answers: Record<string, RpcResult | RpcResult[]>,
+    overrides: Partial<Record<keyof StaffAuthAdmin, unknown>> = {},
+    url: string | null = portalUrl,
+  ) => {
+    const user = userClient(answers);
+    const { auth, calls } = fakeAuth(overrides);
+    return { user, calls, caller: { supabase: user.client, session, auth, portalUrl: url } };
+  };
+
+  it("the admin's token decides first (and audits); the link goes to the email the database returns", async () => {
+    const c = caller(admin, { request_password_link: ok("ana@example.com") });
+    await sendPasswordLink(c.caller, target);
+    expect(c.user.calls).toEqual([["request_password_link", { p_id: target }]]);
+    expect(c.calls).toEqual([`password-link ana@example.com ${portalUrl}/auth/confirm`]);
+  });
+
+  it("dispatchers, invalid ids and a missing PORTAL_URL stop before the database and send nothing", async () => {
+    const asDispatcher = caller(dispatcher, {});
+    await expect(sendPasswordLink(asDispatcher.caller, target)).rejects.toMatchObject({
+      code: "notAllowed",
+    });
+    const invalid = caller(admin, {});
+    await expect(sendPasswordLink(invalid.caller, "x")).rejects.toMatchObject({ code: "invalid" });
+    const noUrl = caller(admin, {}, {}, null);
+    await expect(sendPasswordLink(noUrl.caller, target)).rejects.toMatchObject({
+      code: "unavailable",
+    });
+    for (const c of [asDispatcher, invalid, noUrl]) {
+      expect(c.user.calls).toEqual([]);
+      expect(c.calls).toEqual([]);
+    }
+  });
+
+  it("database refusals map to localised errors and nothing is sent", async () => {
+    for (const [error, code] of [
+      [
+        { code: "55000", message: "This staff member does not need a password link" },
+        "passwordLinkNotNeeded",
+      ],
+      [{ code: "42501", message: "You cannot send yourself a password link" }, "self"],
+      [{ code: "42501", message: "Only an admin can manage staff" }, "notAllowed"],
+      [{ code: "P0002", message: "Staff member not found" }, "notFound"],
+    ] as const) {
+      const c = caller(admin, { request_password_link: { data: null, error } });
+      await expect(sendPasswordLink(c.caller, target), code).rejects.toMatchObject({ code });
+      expect(c.calls).toEqual([]);
+    }
+  });
+
+  it("Supabase's resend limit says 'try again shortly'; other send failures say unavailable", async () => {
+    const tooSoon = caller(
+      admin,
+      { request_password_link: ok("ana@example.com") },
+      { sendPasswordLink: { error: "tooSoon" } },
+    );
+    await expect(sendPasswordLink(tooSoon.caller, target)).rejects.toMatchObject({
+      code: "tooSoon",
+    });
+    const failed = caller(
+      admin,
+      { request_password_link: ok("ana@example.com") },
+      { sendPasswordLink: { error: "failed" } },
+    );
+    await expect(sendPasswordLink(failed.caller, target)).rejects.toMatchObject({
+      code: "unavailable",
+    });
+  });
+
+  it("who needs one comes from the database, with the admin's token", async () => {
+    const c = caller(admin, { staff_needing_password: ok([{ id: target }]) });
+    expect(await listNeedingPassword(c.caller)).toEqual(new Set([target]));
+    const d = caller(dispatcher, {});
+    expect(await listNeedingPassword(d.caller)).toEqual(new Set());
+    expect(d.user.calls).toEqual([]);
   });
 });

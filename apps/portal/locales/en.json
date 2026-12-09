@@ -55,7 +55,8 @@
       }
     },
     "invite": {
-      "invalid": "The invitation is not valid or has already been used. Ask your administrator for a new one."
+      "invalid": "The invitation is not valid or has already been used. Ask your administrator for a new one.",
+      "linkInvalid": "The link is not valid or has already been used. Ask an administrator for a new link."
     },
     "setPassword": {
       "title": "Set your password",
@@ -155,6 +156,7 @@
       "changeRole": "Change role",
       "sendInvite": "Send invite",
       "resendInvite": "Send invite again",
+      "sendPasswordLink": "Send link to set a password",
       "technicianInviteLater": "Invites for technicians come with the field app.",
       "remove": "Remove",
       "confirmRole": "Change the role of {name} to “{role}”?",
@@ -173,7 +175,8 @@
         "roleChanged": "The role has been changed.",
         "removed": "The user has been removed and signed out.",
         "removedNotBanned": "The user has been removed and can no longer read any data, but locking the account failed. Tell technical support.",
-        "inviteSent": "The invite has been sent."
+        "inviteSent": "The invite has been sent.",
+        "passwordLinkSent": "The link to set a password has been sent."
       },
       "errors": {
         "notAllowed": "You are not allowed to do this.",
@@ -184,6 +187,8 @@
         "openOrders": "The technician has open work orders ({count}). Assign them to another technician first.",
         "lastAdmin": "This is the last active admin. First add another admin who has already signed in.",
         "notInvitable": "An invite can’t be sent for this user.",
+        "passwordLinkNotNeeded": "This person does not need a link to set a password.",
+        "tooSoon": "The link was just sent. Please try again in a minute.",
         "unavailable": "This action is not possible right now. Please try again in a few minutes."
       }
     }

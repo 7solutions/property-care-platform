@@ -6,7 +6,7 @@ import { requirePortalPage } from "@/lib/auth/session";
 import { loadFailed } from "@/lib/data/load-error";
 import { formatDateTime } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
-import { StaffError, listStaff, type StaffRow } from "@/lib/staff/service";
+import { StaffError, listNeedingPassword, listStaff, type StaffRow } from "@/lib/staff/service";
 import { createClient } from "@/lib/supabase/server";
 import { activeAdminCount } from "@/lib/users/admins";
 import { InviteForm } from "./invite-form";
@@ -40,13 +40,18 @@ export default async function UsersPage(props: PageProps<"/users">) {
 
   const showRemoved = (await props.searchParams).removed === "1";
   let staff: StaffRow[];
+  let needingPassword: Set<string>;
   try {
-    staff = await listStaff({ supabase: await createClient(), session });
+    const caller = { supabase: await createClient(), session };
+    [staff, needingPassword] = await Promise.all([listStaff(caller), listNeedingPassword(caller)]);
   } catch (error) {
     if (error instanceof StaffError) loadFailed("Staff list", { message: error.code });
     throw error;
   }
   const activeAdmins = activeAdminCount(staff);
+  // Only an active admin (password and verified TOTP) may reset someone's two-factor login, so the
+  // admin doing it always remains a working admin; the database checks the same before any reset.
+  const selfActive = staff.some((row) => row.id === session.userId && row.status === "active");
   const shown = staff
     .filter((row) => showRemoved || row.status !== "removed")
     .sort((a, b) => a.fullName.localeCompare(b.fullName, "bs"));
@@ -147,11 +152,15 @@ export default async function UsersPage(props: PageProps<"/users">) {
                                 role: row.role,
                                 status: row.status,
                                 lastSignInAt: row.lastSignInAt,
+                                needsPassword: needingPassword.has(row.id),
                               }}
                               activeAdmins={activeAdmins}
                             />
                           ) : null}
-                          {factor === "set" && !removed && canResetSecondFactor(session, row.id) ? (
+                          {factor === "set" &&
+                          !removed &&
+                          selfActive &&
+                          canResetSecondFactor(session, row.id) ? (
                             <ResetControl profileId={row.id} name={row.fullName} />
                           ) : null}
                         </div>

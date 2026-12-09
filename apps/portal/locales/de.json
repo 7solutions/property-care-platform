@@ -55,7 +55,8 @@
       }
     },
     "invite": {
-      "invalid": "Die Einladung ist ungültig oder wurde bereits verwendet. Bitten Sie den Administrator um eine neue Einladung."
+      "invalid": "Die Einladung ist ungültig oder wurde bereits verwendet. Bitten Sie den Administrator um eine neue Einladung.",
+      "linkInvalid": "Der Link ist ungültig oder wurde bereits verwendet. Bitten Sie die Administration um einen neuen Link."
     },
     "setPassword": {
       "title": "Passwort festlegen",
@@ -155,6 +156,7 @@
       "changeRole": "Rolle ändern",
       "sendInvite": "Einladung senden",
       "resendInvite": "Einladung erneut senden",
+      "sendPasswordLink": "Link zum Festlegen des Passworts senden",
       "technicianInviteLater": "Einladungen für Techniker kommen mit der Außendienst-App.",
       "remove": "Entfernen",
       "confirmRole": "Rolle von {name} auf „{role}“ ändern?",
@@ -173,7 +175,8 @@
         "roleChanged": "Die Rolle wurde geändert.",
         "removed": "Der Benutzer wurde entfernt und abgemeldet.",
         "removedNotBanned": "Der Benutzer wurde entfernt und hat keinen Zugriff mehr auf Daten, aber das Sperren des Kontos ist fehlgeschlagen. Informieren Sie den technischen Support.",
-        "inviteSent": "Die Einladung wurde gesendet."
+        "inviteSent": "Die Einladung wurde gesendet.",
+        "passwordLinkSent": "Der Link zum Festlegen des Passworts wurde gesendet."
       },
       "errors": {
         "notAllowed": "Sie haben keine Berechtigung für diese Aktion.",
@@ -184,6 +187,8 @@
         "openOrders": "Der Techniker hat offene Arbeitsaufträge ({count}). Weisen Sie diese zuerst einem anderen Techniker zu.",
         "lastAdmin": "Dies ist der letzte aktive Administrator. Fügen Sie zuerst einen weiteren Administrator hinzu, der sich bereits angemeldet hat.",
         "notInvitable": "Für diesen Benutzer kann keine Einladung gesendet werden.",
+        "passwordLinkNotNeeded": "Diese Person benötigt keinen Link zum Festlegen des Passworts.",
+        "tooSoon": "Der Link wurde gerade gesendet. Bitte versuchen Sie es in einer Minute erneut.",
         "unavailable": "Die Aktion ist gerade nicht möglich. Bitte versuchen Sie es in einigen Minuten erneut."
       }
     }

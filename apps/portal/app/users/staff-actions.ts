@@ -10,6 +10,7 @@ import {
   inviteStaff,
   removeStaff,
   resendInvite,
+  sendPasswordLink,
   type StaffCaller,
   type StaffErrorCode,
 } from "@/lib/staff/service";
@@ -25,7 +26,8 @@ export type StaffDone =
   | "roleChanged"
   | "removed"
   | "removedNotBanned"
-  | "inviteSent";
+  | "inviteSent"
+  | "passwordLinkSent";
 
 export type StaffActionState =
   | { status: "idle" }
@@ -106,5 +108,15 @@ export async function resendInviteAction(
   return run(async () => {
     await resendInvite(await caller(), String(formData.get("id") ?? ""));
     return "inviteSent";
+  });
+}
+
+export async function sendPasswordLinkAction(
+  _previous: StaffActionState,
+  formData: FormData,
+): Promise<StaffActionState> {
+  return run(async () => {
+    await sendPasswordLink(await caller(), String(formData.get("id") ?? ""));
+    return "passwordLinkSent";
   });
 }

@@ -55,7 +55,8 @@
       }
     },
     "invite": {
-      "invalid": "Pozivnica nije važeća ili je već iskorištena. Zatražite od administratora novu pozivnicu."
+      "invalid": "Pozivnica nije važeća ili je već iskorištena. Zatražite od administratora novu pozivnicu.",
+      "linkInvalid": "Link nije važeći ili je već iskorišten. Zatražite od administratora novi link."
     },
     "setPassword": {
       "title": "Postavite lozinku",
@@ -155,6 +156,7 @@
       "changeRole": "Promijeni ulogu",
       "sendInvite": "Pošalji poziv",
       "resendInvite": "Ponovo pošalji poziv",
+      "sendPasswordLink": "Pošalji link za postavljanje lozinke",
       "technicianInviteLater": "Poziv za tehničare dolazi s terenskom aplikacijom.",
       "remove": "Ukloni",
       "confirmRole": "Promijeniti ulogu za {name} u „{role}”?",
@@ -173,7 +175,8 @@
         "roleChanged": "Uloga je promijenjena.",
         "removed": "Korisnik je uklonjen i odjavljen.",
         "removedNotBanned": "Korisnik je uklonjen i više nema pristup podacima, ali zaključavanje naloga nije uspjelo. Obavijestite tehničku podršku.",
-        "inviteSent": "Pozivnica je poslana."
+        "inviteSent": "Pozivnica je poslana.",
+        "passwordLinkSent": "Link za postavljanje lozinke je poslan."
       },
       "errors": {
         "notAllowed": "Nemate pravo na ovu radnju.",
@@ -184,6 +187,8 @@
         "openOrders": "Tehničar ima otvorene radne naloge ({count}). Prvo ih dodijelite drugom tehničaru.",
         "lastAdmin": "Ovo je posljednji aktivni administrator. Prvo dodajte drugog administratora koji se već prijavio.",
         "notInvitable": "Za ovog korisnika se ne može poslati pozivnica.",
+        "passwordLinkNotNeeded": "Ovom korisniku ne treba link za postavljanje lozinke.",
+        "tooSoon": "Link je upravo poslan. Pokušajte ponovo za minutu.",
         "unavailable": "Radnja trenutno nije moguća. Pokušajte ponovo za nekoliko minuta."
       }
     }

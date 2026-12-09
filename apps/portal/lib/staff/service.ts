@@ -42,6 +42,8 @@ export type StaffErrorCode =
   | "openOrders"
   | "lastAdmin"
   | "notInvitable"
+  | "passwordLinkNotNeeded"
+  | "tooSoon"
   | "unavailable";
 
 export class StaffError extends Error {
@@ -66,6 +68,9 @@ function fromDbError(error: DbError): StaffError {
     return new StaffError("notAllowed");
   }
   if (error.code === "P0002") return new StaffError("notFound");
+  if (error.code === "55000" && error.message.includes("does not need a password link")) {
+    return new StaffError("passwordLinkNotNeeded");
+  }
   if (error.code === "55000" && error.message.includes("open work orders")) {
     const detail = z.object({ openOrders: z.number().int() }).safeParse(safeJson(error.details));
     return new StaffError("openOrders", detail.success ? detail.data.openOrders : undefined);
@@ -208,4 +213,38 @@ export async function resendInvite(caller: StaffCaller, id: string): Promise<voi
     inviteRedirect(caller.portalUrl),
   );
   if ("error" in sent) throw new StaffError("unavailable");
+}
+
+/** Staff of the admin's tenant who opened the invite link but never set a password. */
+export async function listNeedingPassword(caller: StaffCaller): Promise<Set<string>> {
+  if (!canAct(caller.session, "staff.manage")) return new Set();
+  const { data, error } = await caller.supabase.rpc("staff_needing_password");
+  if (error) throw fromDbError(error);
+  return new Set(((data ?? []) as { id: string }[]).map((row) => row.id));
+}
+
+/**
+ * A link to choose a password, for someone who opened the invite link but never set one (Supabase
+ * refuses a new invite then). public.request_password_link checks with the admin's token that the
+ * person is staff of the admin's tenant who needs it, writes audit_log and returns the account's
+ * email; only then is the recovery email sent. Its link lands on /auth/confirm, then
+ * /login/set-password, then two-factor enrollment.
+ */
+export async function sendPasswordLink(caller: StaffCaller, id: string): Promise<void> {
+  requireAdmin(caller);
+  const target = z.uuid().safeParse(id);
+  if (!target.success) throw new StaffError("invalid");
+  if (!caller.portalUrl) {
+    console.error("PORTAL_URL is not set: the password link was not sent");
+    throw new StaffError("unavailable");
+  }
+  const { data, error } = await caller.supabase.rpc("request_password_link", {
+    p_id: target.data,
+  });
+  if (error) throw fromDbError(error);
+  const sent = await (caller.auth ?? staffAuthAdmin()).sendPasswordLink(
+    String(data),
+    inviteRedirect(caller.portalUrl),
+  );
+  if ("error" in sent) throw new StaffError(sent.error === "tooSoon" ? "tooSoon" : "unavailable");
 }

@@ -9,6 +9,7 @@ import {
   changeRoleAction,
   removeStaffAction,
   resendInviteAction,
+  sendPasswordLinkAction,
   type StaffActionState,
 } from "./staff-actions";
 import { staffResultMessage } from "./staff-messages";
@@ -22,6 +23,8 @@ type Member = {
   role: StaffRole;
   status: StaffStatus;
   lastSignInAt: string | null;
+  /** Opened the invite link but never set a password (public.staff_needing_password). */
+  needsPassword: boolean;
 };
 
 function Result({ state }: { state: StaffActionState }) {
@@ -55,6 +58,10 @@ export function StaffRowActions({
   const [roleState, roleAction, rolePending] = useActionState(changeRoleAction, idle);
   const [removeState, removeAction, removePending] = useActionState(removeStaffAction, idle);
   const [inviteState, inviteAction, invitePending] = useActionState(resendInviteAction, idle);
+  const [passwordState, passwordAction, passwordPending] = useActionState(
+    sendPasswordLinkAction,
+    idle,
+  );
   const [role, setRole] = useState<StaffRole>(member.role);
   const [confirming, setConfirming] = useState<"role" | "remove" | null>(null);
 
@@ -99,6 +106,13 @@ export function StaffRowActions({
             <input type="hidden" name="id" value={member.id} />
             <Button type="submit" variant="secondary" disabled={invitePending}>
               {member.status === "invited" ? s.resendInvite : s.sendInvite}
+            </Button>
+          </form>
+        ) : member.status === "invited" && member.needsPassword ? (
+          <form action={passwordAction}>
+            <input type="hidden" name="id" value={member.id} />
+            <Button type="submit" variant="secondary" disabled={passwordPending}>
+              {passwordPending ? s.working : s.sendPasswordLink}
             </Button>
           </form>
         ) : null}
@@ -151,6 +165,7 @@ export function StaffRowActions({
       <Result state={roleState} />
       <Result state={removeState} />
       <Result state={inviteState} />
+      <Result state={passwordState} />
     </div>
   );
 }
