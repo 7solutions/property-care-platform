@@ -41,6 +41,8 @@
         "starting": "Preparing…",
         "scan": "Scan the QR code with your authenticator app.",
         "qrAlt": "QR code for the authenticator app",
+        "onThisPhone": "Opened this page on the phone with your authenticator app? Add the account with one tap:",
+        "openAuthenticator": "Open in authenticator app",
         "manual": "Can't scan the code? Enter this key manually:",
         "confirm": "Then enter the six-digit code the app shows.",
         "submit": "Confirm and continue",
@@ -73,6 +75,16 @@
         "weak": "This password is not safe enough (it may be known from a data breach). Choose another one.",
         "unavailable": "The password can’t be saved right now. Please try again in a few minutes."
       }
+    },
+    "fieldApp": {
+      "title": "Setup complete – sign in in the app",
+      "subtitle": "Your password and two-factor login are set up. The portal is for the office; you see your work orders in the field app.",
+      "steps": [
+        "Open the field app on your phone.",
+        "Sign in with the same email and password.",
+        "Enter the six-digit code from your authenticator app."
+      ],
+      "signOut": "Sign out"
     }
   },
   "dashboard": {
@@ -142,7 +154,7 @@
         "name": "Full name",
         "email": "Email address",
         "role": "Role",
-        "technicianHint": "Technicians get an account without access; the invite follows with the field app.",
+        "technicianHint": "Technicians get an email invite: they set a password and two-factor login on the web, then work in the field app.",
         "submit": "Invite",
         "submitting": "Sending…"
       },
@@ -158,7 +170,6 @@
       "sendInvite": "Send invite",
       "resendInvite": "Send invite again",
       "sendPasswordLink": "Send link to set a password",
-      "technicianInviteLater": "Invites for technicians come with the field app.",
       "remove": "Remove",
       "confirmRole": "Change the role of {name} to “{role}”?",
       "confirmRemove": "Remove {name}? Access ends at once and all sessions are signed out. The history is kept.",

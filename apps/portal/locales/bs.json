@@ -41,6 +41,8 @@
         "starting": "Priprema…",
         "scan": "Skenirajte QR kod aplikacijom za autentifikaciju.",
         "qrAlt": "QR kod za aplikaciju za autentifikaciju",
+        "onThisPhone": "Otvorili ste ovu stranicu na telefonu s aplikacijom za autentifikaciju? Dodajte nalog jednim dodirom:",
+        "openAuthenticator": "Otvori u aplikaciji za autentifikaciju",
         "manual": "Ne možete skenirati kod? Unesite ovaj ključ ručno:",
         "confirm": "Zatim unesite šestocifreni kod koji aplikacija prikaže.",
         "submit": "Potvrdi i nastavi",
@@ -73,6 +75,16 @@
         "weak": "Ova lozinka nije dovoljno sigurna (možda je poznata iz curenja podataka). Izaberite drugu.",
         "unavailable": "Lozinka trenutno ne može biti sačuvana. Pokušajte ponovo za nekoliko minuta."
       }
+    },
+    "fieldApp": {
+      "title": "Postavljanje završeno – prijavite se u aplikaciji",
+      "subtitle": "Vaša lozinka i dvostepena prijava su spremni. Portal je za kancelariju; radne naloge vidite u terenskoj aplikaciji.",
+      "steps": [
+        "Otvorite terensku aplikaciju na telefonu.",
+        "Prijavite se istim e-mailom i lozinkom.",
+        "Unesite šestocifreni kod iz aplikacije za autentifikaciju."
+      ],
+      "signOut": "Odjava"
     }
   },
   "dashboard": {
@@ -142,7 +154,7 @@
         "name": "Ime i prezime",
         "email": "E-mail adresa",
         "role": "Uloga",
-        "technicianHint": "Tehničar dobija nalog bez pristupa; poziv se šalje kad bude spremna terenska aplikacija.",
+        "technicianHint": "Tehničar dobija poziv e-mailom: na webu postavlja lozinku i dvostepenu prijavu, zatim radi u terenskoj aplikaciji.",
         "submit": "Pozovi",
         "submitting": "Slanje…"
       },
@@ -158,7 +170,6 @@
       "sendInvite": "Pošalji poziv",
       "resendInvite": "Ponovo pošalji poziv",
       "sendPasswordLink": "Pošalji link za postavljanje lozinke",
-      "technicianInviteLater": "Poziv za tehničare dolazi s terenskom aplikacijom.",
       "remove": "Ukloni",
       "confirmRole": "Promijeniti ulogu za {name} u „{role}”?",
       "confirmRemove": "Ukloniti {name}? Pristup prestaje odmah, a sve sesije se odjavljuju. Istorija ostaje sačuvana.",
