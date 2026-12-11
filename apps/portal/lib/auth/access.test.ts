@@ -85,11 +85,21 @@ describe("portalAccess", () => {
     );
   });
 
-  it("denies technicians, owners and members at any level (they use the mobile app)", () => {
+  it("denies owners and members at any level (they use the mobile app)", () => {
     for (const aal of ["aal1", "aal2"]) {
-      expect(portalAccess(session("technician", aal))).toBe("denied");
       expect(portalAccess(session(null, aal))).toBe("denied");
     }
+  });
+
+  it("technicians set up two-factor login on the web, then are sent to the field app (decided 2026-12-09)", () => {
+    expect(portalAccess(session("technician", "aal1"))).toBe("secondFactor");
+    expect(portalAccess(session("technician", "aal2"))).toBe("fieldApp");
+    expect(portalAccess(session("technician", "aal2", null))).toBe("denied");
+  });
+
+  it("technicians never get portal actions", () => {
+    expect(canAct(session("technician", "aal2"), "visit.perform")).toBe(false);
+    expect(canAct(session("technician", "aal2"), "workOrder.viewAccess")).toBe(false);
   });
 
   it("denies staff whose token has no tenant", () => {
@@ -181,12 +191,48 @@ describe("routeRequest (proxy)", () => {
 
   describe("users without portal access", () => {
     it("see the no-access page and are never asked to enroll", () => {
-      for (const s of [session("technician", "aal1"), session(null, "aal1")]) {
-        expect(route("/", s)).toBeNull();
-        expect(route("/login", s)).toBe("/");
-        expect(route("/login/verify", s)).toBe("/");
-        expect(route("/login/enroll", s)).toBe("/");
+      const s = session(null, "aal1");
+      expect(route("/", s)).toBeNull();
+      expect(route("/login", s)).toBe("/");
+      expect(route("/login/verify", s)).toBe("/");
+      expect(route("/login/enroll", s)).toBe("/");
+      expect(route("/login/field-app", s)).toBe("/");
+    });
+  });
+
+  describe("technicians", () => {
+    it("at aal1 go through the two-factor pages like office staff", () => {
+      const s = session("technician", "aal1");
+      expect(route("/login/enroll", s)).toBeNull();
+      expect(route("/login/verify", s)).toBeNull();
+      expect(route("/", s)).toBe("/login/verify");
+      expect(route("/work-orders", s)).toBe("/login/verify?next=%2Fwork-orders");
+      expect(route("/login/field-app", s)).toBe("/login/verify");
+    });
+
+    it("at aal2 see only the setup-complete page, from anywhere", () => {
+      const s = session("technician", "aal2");
+      expect(route("/login/field-app", s)).toBeNull();
+      for (const path of [
+        "/",
+        "/work-orders",
+        "/users",
+        "/login",
+        "/login/verify",
+        "/login/enroll",
+      ]) {
+        expect(route(path, s), path).toBe("/login/field-app");
       }
+    });
+
+    it("may still set a password and open the invite link", () => {
+      expect(route("/login/set-password", session("technician", "aal1"))).toBeNull();
+      expect(route("/auth/confirm", session("technician", "aal2"))).toBeNull();
+    });
+
+    it("office staff never see the setup-complete page", () => {
+      expect(route("/login/field-app", session("dispatcher", "aal2"))).toBe("/");
+      expect(route("/login/field-app", session("admin", "aal1"))).toBe("/login/verify");
     });
   });
 });

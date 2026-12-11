@@ -1,6 +1,127 @@
 {
   "app": {
     "title": "Immobilienbetreuung",
-    "tagline": "Die App ist eingerichtet. Die Bildschirme folgen bald."
+    "configError": "Die App ist nicht eingerichtet. Es fehlt: {details}"
+  },
+  "login": {
+    "title": "Anmeldung für Techniker",
+    "subtitle": "Melden Sie sich mit E-Mail und dem Passwort aus der Einladung an.",
+    "email": "E-Mail",
+    "password": "Passwort",
+    "submit": "Weiter",
+    "codeTitle": "Bestätigungscode",
+    "codeSubtitle": "Geben Sie den sechsstelligen Code aus Ihrer Authenticator-App ein.",
+    "code": "Code",
+    "verify": "Anmelden",
+    "back": "Zurück",
+    "errors": {
+      "invalidCredentials": "E-Mail oder Passwort ist falsch.",
+      "noFactor": "Die Zwei-Faktor-Anmeldung ist noch nicht eingerichtet. Öffnen Sie die Einladung im Browser, legen Sie Passwort und Authenticator-App fest und kommen Sie dann hierher zurück.",
+      "wrongCode": "Der Code ist falsch oder abgelaufen. Geben Sie einen neuen Code aus der Authenticator-App ein.",
+      "notTechnician": "Diese App ist für Techniker. Das Büro nutzt das Portal im Browser.",
+      "rateLimited": "Zu viele Versuche. Warten Sie einige Minuten und versuchen Sie es erneut.",
+      "offline": "Keine Internetverbindung. Prüfen Sie das Netz und versuchen Sie es erneut.",
+      "unknown": "Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen."
+    }
+  },
+  "orders": {
+    "title": "Meine Aufträge",
+    "current": "In Arbeit und überfällig",
+    "today": "Heute",
+    "upcoming": "Nächste 7 Tage",
+    "empty": "Sie haben für heute und die nächsten 7 Tage keine zugewiesenen Aufträge.",
+    "noWindow": "Ohne Termin",
+    "overdue": "Überfällig",
+    "offline": "Keine Verbindung. Die angezeigten Daten sind möglicherweise nicht aktuell.",
+    "loadError": "Die Aufträge konnten nicht geladen werden.",
+    "retry": "Erneut versuchen"
+  },
+  "order": {
+    "title": "Auftrag",
+    "instructions": "Anweisungen",
+    "noInstructions": "Keine besonderen Anweisungen.",
+    "navigate": "Navigation",
+    "propertyNotes": "Hinweise zum Objekt",
+    "features": "Merkmale",
+    "rooms": "Räume",
+    "checklist": "Checkliste",
+    "photoRequired": "Foto erforderlich",
+    "perRoom": "Für jeden Raum",
+    "meters": "Zähler",
+    "serial": "Seriennummer {serial}",
+    "none": "Keine.",
+    "notFound": "Der Auftrag wurde nicht gefunden oder ist Ihnen nicht mehr zugewiesen.",
+    "loadError": "Der Auftrag konnte nicht geladen werden.",
+    "access": {
+      "title": "Zugangsdaten",
+      "show": "Zugangsdaten anzeigen",
+      "hint": "Jede Anzeige wird protokolliert. Die Daten werden nicht auf dem Telefon gespeichert.",
+      "none": "Für dieses Objekt gibt es keine Zugangsdaten.",
+      "hide": "Ausblenden",
+      "keyLocation": "Schlüssel",
+      "doorCode": "Türcode",
+      "alarmCode": "Alarmcode",
+      "neighbour": "Nachbar",
+      "call": "{name} anrufen",
+      "notes": "Hinweise",
+      "unavailable": "Zugangsdaten sind nur verfügbar, solange der Auftrag geplant oder in Arbeit ist.",
+      "error": "Die Zugangsdaten konnten nicht geladen werden."
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "signedInAs": "Angemeldet als",
+    "signOut": "Abmelden",
+    "version": "Version {version}"
+  },
+  "workOrder": {
+    "type": {
+      "visit": "Kontrollbesuch",
+      "intervention": "Einsatz",
+      "arrival_preparation": "Ankunftsvorbereitung",
+      "final_cleaning": "Endreinigung",
+      "seasonal": "Saisonarbeit",
+      "sensor_installation": "Sensorinstallation",
+      "initial_inspection": "Erstbegehung"
+    },
+    "status": {
+      "draft": "Entwurf",
+      "awaiting_approval": "Wartet auf Freigabe",
+      "scheduled": "Geplant",
+      "in_progress": "In Arbeit",
+      "completed": "Erledigt",
+      "reviewed": "Geprüft",
+      "invoiced": "Abgerechnet",
+      "cancelled": "Storniert",
+      "rejected": "Abgelehnt"
+    },
+    "priority": {
+      "low": "Niedrig",
+      "normal": "Normal",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    }
+  },
+  "property": {
+    "type": {
+      "house": "Haus",
+      "apartment": "Wohnung",
+      "holiday_home": "Ferienhaus",
+      "other": "Sonstiges"
+    },
+    "feature": {
+      "garden": "Garten",
+      "pool": "Pool",
+      "boiler_room": "Heizraum",
+      "garage": "Garage",
+      "basement": "Keller",
+      "fireplace": "Kamin",
+      "solar_panels": "Solaranlage"
+    },
+    "meter": {
+      "electricity": "Strom",
+      "water": "Wasser",
+      "gas": "Gas"
+    }
   }
 }

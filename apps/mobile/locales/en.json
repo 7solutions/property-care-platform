@@ -1,6 +1,127 @@
 {
   "app": {
-    "title": "Property care",
-    "tagline": "The app is set up. Screens are coming soon."
+    "title": "Property Care",
+    "configError": "The app is not set up. Missing: {details}"
+  },
+  "login": {
+    "title": "Technician sign-in",
+    "subtitle": "Sign in with your email and the password from your invitation.",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Continue",
+    "codeTitle": "Verification code",
+    "codeSubtitle": "Enter the six-digit code from your authenticator app.",
+    "code": "Code",
+    "verify": "Sign in",
+    "back": "Back",
+    "errors": {
+      "invalidCredentials": "The email or password is wrong.",
+      "noFactor": "Two-factor sign-in is not set up yet. Open your invitation in a browser, set your password and authenticator app, then come back here.",
+      "wrongCode": "The code is wrong or has expired. Enter a new code from your authenticator app.",
+      "notTechnician": "This app is for technicians. The office uses the portal in a browser.",
+      "rateLimited": "Too many attempts. Wait a few minutes and try again.",
+      "offline": "No internet connection. Check your network and try again.",
+      "unknown": "Sign-in failed. Please try again."
+    }
+  },
+  "orders": {
+    "title": "My orders",
+    "current": "In progress and overdue",
+    "today": "Today",
+    "upcoming": "Next 7 days",
+    "empty": "You have no assigned orders for today or the next 7 days.",
+    "noWindow": "No time set",
+    "overdue": "Overdue",
+    "offline": "No connection. The data shown may be out of date.",
+    "loadError": "The orders could not be loaded.",
+    "retry": "Try again"
+  },
+  "order": {
+    "title": "Order",
+    "instructions": "Instructions",
+    "noInstructions": "No special instructions.",
+    "navigate": "Navigate",
+    "propertyNotes": "Property notes",
+    "features": "Features",
+    "rooms": "Rooms",
+    "checklist": "Checklist",
+    "photoRequired": "Photo required",
+    "perRoom": "For each room",
+    "meters": "Meters",
+    "serial": "Serial number {serial}",
+    "none": "None.",
+    "notFound": "The order was not found or is no longer assigned to you.",
+    "loadError": "The order could not be loaded.",
+    "access": {
+      "title": "Access details",
+      "show": "Show access details",
+      "hint": "Every view is logged. The details are not stored on the phone.",
+      "none": "There are no access details for this property.",
+      "hide": "Hide",
+      "keyLocation": "Key",
+      "doorCode": "Door code",
+      "alarmCode": "Alarm code",
+      "neighbour": "Neighbour",
+      "call": "Call {name}",
+      "notes": "Notes",
+      "unavailable": "Access details are available only while the order is scheduled or in progress.",
+      "error": "The access details could not be loaded."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "signedInAs": "Signed in as",
+    "signOut": "Sign out",
+    "version": "Version {version}"
+  },
+  "workOrder": {
+    "type": {
+      "visit": "Visit",
+      "intervention": "Intervention",
+      "arrival_preparation": "Arrival preparation",
+      "final_cleaning": "Final cleaning",
+      "seasonal": "Seasonal work",
+      "sensor_installation": "Sensor installation",
+      "initial_inspection": "Initial inspection"
+    },
+    "status": {
+      "draft": "Draft",
+      "awaiting_approval": "Awaiting approval",
+      "scheduled": "Scheduled",
+      "in_progress": "In progress",
+      "completed": "Completed",
+      "reviewed": "Reviewed",
+      "invoiced": "Invoiced",
+      "cancelled": "Cancelled",
+      "rejected": "Rejected"
+    },
+    "priority": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    }
+  },
+  "property": {
+    "type": {
+      "house": "House",
+      "apartment": "Apartment",
+      "holiday_home": "Holiday home",
+      "other": "Other"
+    },
+    "feature": {
+      "garden": "Garden",
+      "pool": "Pool",
+      "boiler_room": "Boiler room",
+      "garage": "Garage",
+      "basement": "Basement",
+      "fireplace": "Fireplace",
+      "solar_panels": "Solar panels"
+    },
+    "meter": {
+      "electricity": "Electricity",
+      "water": "Water",
+      "gas": "Gas"
+    }
   }
 }

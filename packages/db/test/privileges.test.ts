@@ -107,6 +107,13 @@ const staffHelpers = [
   "app.password_set(uuid)",
 ] as const;
 
+// Field app (0027): technicians read access details only through work_order_access (audited).
+const fieldFunctions = ["work_order_access(uuid)", "work_order_has_access_details(uuid)"] as const;
+const fieldHelpers = [
+  "app.open_assigned_order(uuid)",
+  "app.order_access_row(public.work_order)",
+] as const;
+
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
   "with %s Supabase defaults",
   (defaults) => {
@@ -316,6 +323,8 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             ...staffHelpers,
             ...quoteFunctions,
             ...quoteHelpers,
+            ...fieldFunctions,
+            ...fieldHelpers,
           ]) {
             const can: string[] = [];
             for (const role of ["anon", "authenticated", "service_role", "public"]) {
@@ -329,10 +338,17 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
           }
           return result;
         });
-        for (const fn of [...reportFunctions, ...staffFunctions, ...quoteFunctions]) {
+        for (const fn of [
+          ...reportFunctions,
+          ...staffFunctions,
+          ...quoteFunctions,
+          ...fieldFunctions,
+        ]) {
           expect(callers[fn], fn).toEqual(["authenticated"]);
         }
-        for (const fn of [...staffHelpers, ...quoteHelpers]) expect(callers[fn], fn).toEqual([]);
+        for (const fn of [...staffHelpers, ...quoteHelpers, ...fieldHelpers]) {
+          expect(callers[fn], fn).toEqual([]);
+        }
       });
 
       it("anonymous visitors read nothing", async () => {

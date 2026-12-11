@@ -45,8 +45,8 @@ describe("can an invite be (re)sent", () => {
   const never = { lastSignInAt: null };
   const signedIn = { lastSignInAt: "2026-12-08T10:00:00Z" };
 
-  it("to an admin or dispatcher who is invited or not yet invited and has never signed in", () => {
-    for (const role of ["admin", "dispatcher"] as const) {
+  it("to staff who are invited or not yet invited and have never signed in, technicians too", () => {
+    for (const role of ["admin", "dispatcher", "technician"] as const) {
       expect(canSendInvite({ role, status: "invited", ...never })).toBe(true);
       expect(canSendInvite({ role, status: "no_access", ...never })).toBe(true);
     }
@@ -56,10 +56,9 @@ describe("can an invite be (re)sent", () => {
     expect(canSendInvite({ role: "admin", status: "invited", ...signedIn })).toBe(false);
   });
 
-  it("not to active or removed staff, and never to technicians (no technician access yet)", () => {
+  it("not to active or removed staff", () => {
     expect(canSendInvite({ role: "dispatcher", status: "active", ...signedIn })).toBe(false);
     expect(canSendInvite({ role: "dispatcher", status: "removed", ...never })).toBe(false);
-    expect(canSendInvite({ role: "technician", status: "no_access", ...never })).toBe(false);
-    expect(canSendInvite({ role: "technician", status: "invited", ...never })).toBe(false);
+    expect(canSendInvite({ role: "technician", status: "active", ...signedIn })).toBe(false);
   });
 });

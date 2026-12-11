@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { getMessages } from "@/lib/i18n";
 import { CodeForm } from "../code-form";
 import { confirmEnrollment, startEnrollment, type EnrollmentState } from "../second-factor-actions";
@@ -45,6 +45,14 @@ export function EnrollFlow({ next }: { next: string | undefined }) {
           alt={t.enroll.qrAlt}
           className="aspect-square w-full max-w-nav-width self-center rounded-md"
         />
+        {state.uri ? (
+          <div className="flex flex-col gap-2">
+            <p className="text-body-sm text-ink-muted">{t.enroll.onThisPhone}</p>
+            <a href={state.uri} className={buttonVariants({ variant: "secondary" })}>
+              {t.enroll.openAuthenticator}
+            </a>
+          </div>
+        ) : null}
         <p className="text-body-sm text-ink-muted">{t.enroll.manual}</p>
         <code className="rounded-md bg-surface-sunken px-3 py-2 text-body-sm break-all text-ink select-all">
           {state.secret}

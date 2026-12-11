@@ -37,8 +37,8 @@ import { workOrder } from "./work-orders";
 // §8). Office staff (aal2) read and write; owners and members read their own properties
 // (app.is_property_member, migration 0008) and the initial inspection once it is completed.
 // Access details are for office staff only (§12). Technicians read the property, rooms and
-// equipment of their assigned work orders, and access details while such an order is open,
-// once technician access is switched on (migration 0013, decided 2026-12-07).
+// equipment of their assigned work orders (technician access on since migration 0027), and
+// access details only through public.work_order_access: while the order is open, audited.
 
 const inTenant = sql`tenant_id = ${currentTenant}`;
 const memberOfProperty = sql`(deleted_at is null and app.is_property_member(property_id))`;
@@ -178,10 +178,12 @@ export const propertyAccess = pgTable(
     uniqueIndex("property_access_property_unique")
       .on(t.propertyId)
       .where(sql`${t.deletedAt} is null`),
+    // Office staff only. Technicians read access details through public.work_order_access,
+    // which checks the open assignment and audits every read (migration 0027).
     pgPolicy("property_access_select", {
       for: "select",
       to: authenticatedRole,
-      using: sql`${inTenant} and (${isOffice} or (deleted_at is null and app.is_open_assignment_property(property_id)))`,
+      using: sql`${inTenant} and ${isOffice}`,
     }),
     ...officeWrites("property_access"),
   ],

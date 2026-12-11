@@ -51,7 +51,7 @@ Approvals are append-only, even for the table owner, so an end-to-end run can't 
 
 ## Staff invites: Supabase settings (once per project)
 
-Admins invite admins and dispatchers on the "Korisnici" page. The invite email comes from Supabase Auth, and its link has to reach the portal's `/auth/confirm` route. That route checks the token and starts the session; the new staff member then chooses a password and sets up two-factor login. Technicians get no invite until the field app exists.
+Admins invite admins, dispatchers and technicians on the "Korisnici" page. The invite email comes from Supabase Auth, and its link has to reach the portal's `/auth/confirm` route. That route checks the token and starts the session; the new staff member then chooses a password and sets up two-factor login. Technicians do the same on the web, then sign in to the field app (see "Technician onboarding" below).
 
 In each Supabase project (development, staging, production):
 
@@ -76,7 +76,7 @@ In each Supabase project (development, staging, production):
 
 **Removing staff** soft-deletes the profile and bans the account. Data access ends at once, because the database helpers read the profile. A session can't be refreshed after the ban, and the access token runs out within 15 minutes. If the ban fails, the portal says so: ban the account by hand in the dashboard (Authentication > Users > the user > Ban user). Never edit the `auth` schema.
 
-**Development staff for manual testing:** fill in `SEED_DISPATCHER_*` and `SEED_TECHNICIAN_*` in `.env.local`, then run `pnpm db:seed:staff`. It creates a dispatcher (logs in with that password, then sets up two-factor login) and a technician without a password, in the development tenant. It runs only with `APP_ENV=development`.
+**Development staff for manual testing:** fill in `SEED_DISPATCHER_*` and `SEED_TECHNICIAN_*` in `.env.local`, then run `pnpm db:seed:staff`. It creates a dispatcher (logs in with that password, then sets up two-factor login) and a technician, in the development tenant. With `SEED_TECHNICIAN_PASSWORD` set, the technician can log in to the portal too and set up two-factor login there (for the field app); without it, the technician has no password and waits for an invite. The seed never changes an existing account: to give an existing seeded technician a password, use "Pošalji link za postavljanje lozinke" on Korisnici. It runs only with `APP_ENV=development`.
 
 ## Storage buckets (once per project, and after a module adds a bucket)
 
@@ -85,3 +85,26 @@ Photos and approval evidence live in private Storage buckets: `property-photos` 
 **Check:** in the dashboard, open Storage. Both buckets are there and marked private. On a work order, record a written approval and attach a screenshot: the upload succeeds, and the file opens from the quote history.
 
 **Approval evidence** can't be deleted once it is linked to a decision: it is the owner's record. Evidence uploaded but not yet used for a decision can be removed on the work order.
+
+## Technician onboarding (field app)
+
+1. An admin creates the technician on Korisnici and sends the invite (the same settings as "Staff invites" above).
+2. The technician opens the invite link, ideally on the phone they will work with, sets a password, and sets up two-factor login on `/login/enroll`. On a phone, "Otvori u aplikaciji za autentifikaciju" adds the account to the authenticator app without scanning; on a computer, they scan the QR code with the phone. Any TOTP app works (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, …).
+3. The portal then shows "Postavljanje završeno – prijavite se u aplikaciji". Technicians can't use the portal beyond that page.
+4. In the field app they sign in with the email, the password and the six-digit code. Korisnici shows them as "Aktivan".
+
+A lost phone: an admin resets the technician's two-factor login on Korisnici, and the technician sets it up again on the web (step 2, through the login page). Removing a technician ends their access at once, as for office staff.
+
+## Field app against the development project (Expo Go, Android)
+
+The app runs in Expo Go: every native module it uses is part of Expo Go, so no development build is needed yet.
+
+1. **Phone:** install Expo Go from the Play Store. The phone and the computer must be on the same Wi-Fi (or use the tunnel, step 5).
+2. **Portal on the network:** the app calls the portal's API, so start the portal on the computer with `pnpm --filter @pcp/portal dev`. Next.js listens on every network interface and prints a "Network" address, such as `http://192.168.1.20:3000`. On Windows, allow Node.js through the firewall for private networks when asked (or allow inbound TCP port 3000). Check from the phone's browser that `http://<that address>/login` opens.
+3. **App settings:** copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and fill in:
+   - `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`: the same values as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the root `.env.local` (public values; they end up in the app bundle).
+   - `EXPO_PUBLIC_API_URL`: the portal's Network address from step 2, without a trailing slash.
+   Restart Expo after changing these values; they are read when the bundle is built.
+4. **A technician on dev:** either invite one (above), or set `SEED_TECHNICIAN_EMAIL` and `SEED_TECHNICIAN_PASSWORD` in the root `.env.local` and run `pnpm db:seed:staff`. Then log in to the portal once as the technician (`http://localhost:3000/login`) and set up two-factor login. Give the technician work orders on the schedule (today or the next 7 days) to see something in "Moji nalozi".
+5. **Start the app:** `pnpm --filter @pcp/mobile dev`, then scan the QR code with Expo Go (or the camera). If the phone can't reach the computer, stop it and run `pnpm --filter @pcp/mobile exec expo start --tunnel` (Expo installs `@expo/ngrok` on first use and asks first). The tunnel serves only the app's JavaScript: the API in step 2 must still be reachable at `EXPO_PUBLIC_API_URL`.
+6. **What to check:** the login (wrong password, wrong code, a dispatcher refused), "Moji nalozi" (sections, pull to refresh, the warning with Wi-Fi off), the order detail (navigation opens Google Maps, "Prikaži podatke za pristup" shows the details and calling the neighbour opens the dialer), the profile (sign out). Every access-details view appears in `audit_log` (action `read`).

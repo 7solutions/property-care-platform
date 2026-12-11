@@ -1,7 +1,9 @@
 /**
  * Development seed for manual testing of staff and scheduling: one dispatcher (can log in, sets
- * up two-factor login on first login) and one technician (no password and no access, like a
- * technician the portal creates before the field app exists), in the development tenant.
+ * up two-factor login on first login) and one technician, in the development tenant. With
+ * SEED_TECHNICIAN_PASSWORD set the technician can log in too (sets up two-factor login on the
+ * web, then signs in to the field app); without it the technician waits for an invite, like a
+ * technician the office has just created.
  *
  *   pnpm db:seed:staff
  *
@@ -29,7 +31,7 @@ type SeedStaff = {
   email: string;
   fullName: string;
   role: "dispatcher" | "technician";
-  /** Only the dispatcher logs in; the technician has no password (no access). */
+  /** Null: no password yet, the user waits for an invite. */
   password: string | null;
 };
 
@@ -97,7 +99,7 @@ async function main() {
       email: required("SEED_TECHNICIAN_EMAIL"),
       fullName: process.env.SEED_TECHNICIAN_NAME || "Tehničar (test)",
       role: "technician",
-      password: null,
+      password: process.env.SEED_TECHNICIAN_PASSWORD || null,
     },
   ];
   if (staff[0]!.email.toLowerCase() === staff[1]!.email.toLowerCase()) {

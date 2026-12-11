@@ -8,6 +8,15 @@ import { migrate } from "drizzle-orm/pglite/migrator";
 const here = import.meta.dirname;
 
 /**
+ * The migrations the tests apply: packages/db/migrations, or a copy outside it named by
+ * PCP_TEST_MIGRATIONS_DIR. Only the mutation runner (scripts/mutate.ts) sets it, so a mutated
+ * migration only ever exists in a temporary copy, never in the real file.
+ */
+export function migrationsFolder(): string {
+  return process.env.PCP_TEST_MIGRATIONS_DIR ?? resolve(here, "../migrations");
+}
+
+/**
  * Default privileges Supabase gives anon, authenticated and service_role on new public tables.
  * Older projects grant everything ("permissive"); newer ones grant only TRUNCATE, REFERENCES
  * and TRIGGER on tables and nothing on functions ("restrictive"). Migrations must be correct
@@ -29,7 +38,7 @@ export async function createTestDb(defaults: SupabaseDefaults = "permissive"): P
   const pg = new PGlite();
   await pg.exec(readFileSync(resolve(here, "supabase-stub.sql"), "utf8"));
   await pg.exec(supabaseDefaults[defaults]);
-  await migrate(drizzle(pg), { migrationsFolder: resolve(here, "../migrations") });
+  await migrate(drizzle(pg), { migrationsFolder: migrationsFolder() });
   return pg;
 }
 
@@ -41,7 +50,7 @@ export async function createTestDbUntil(
   tag: string,
   defaults: SupabaseDefaults = "permissive",
 ): Promise<{ pg: PGlite; migrateRest: () => Promise<void> }> {
-  const source = resolve(here, "../migrations");
+  const source = migrationsFolder();
   const journal = JSON.parse(readFileSync(resolve(source, "meta/_journal.json"), "utf8")) as {
     entries: { tag: string }[];
   };
