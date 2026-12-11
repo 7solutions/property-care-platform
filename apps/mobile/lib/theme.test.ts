@@ -9,7 +9,13 @@ describe("mobile theme", () => {
   });
 
   it("builds text styles from type tokens", () => {
-    expect(themes.light.text.body).toEqual({ fontSize: 15, lineHeight: 22, fontWeight: 400 });
+    expect(themes.light.text.body).toEqual({
+      fontFamily: "Inter_400Regular",
+      fontSize: 15,
+      lineHeight: 22,
+    });
+    expect(themes.light.text.label.fontFamily).toBe("Inter_600SemiBold");
+    expect(themes.light.text.display.fontFamily).toBe("Inter_800ExtraBold");
     // -0.02em at 52 px
     expect(themes.light.text.display.letterSpacing).toBeCloseTo(-1.04);
   });

@@ -1,6 +1,127 @@
 {
   "app": {
     "title": "Briga o nekretnini",
-    "tagline": "Aplikacija je postavljena. Ekrani dolaze uskoro."
+    "configError": "Aplikacija nije podešena. Nedostaje: {details}"
+  },
+  "login": {
+    "title": "Prijava za tehničare",
+    "subtitle": "Prijavite se e-mailom i lozinkom iz pozivnice.",
+    "email": "E-mail",
+    "password": "Lozinka",
+    "submit": "Nastavi",
+    "codeTitle": "Potvrdni kod",
+    "codeSubtitle": "Unesite šestocifreni kod iz aplikacije za autentifikaciju.",
+    "code": "Kod",
+    "verify": "Prijavi se",
+    "back": "Nazad",
+    "errors": {
+      "invalidCredentials": "E-mail ili lozinka nisu tačni.",
+      "noFactor": "Prijava u dva koraka još nije postavljena. Otvorite pozivnicu u pregledniku, postavite lozinku i aplikaciju za autentifikaciju, pa se vratite ovdje.",
+      "wrongCode": "Kod nije tačan ili je istekao. Unesite novi kod iz aplikacije za autentifikaciju.",
+      "notTechnician": "Ova aplikacija je za tehničare. Kancelarija koristi portal u pregledniku.",
+      "rateLimited": "Previše pokušaja. Sačekajte nekoliko minuta pa pokušajte ponovo.",
+      "offline": "Nema veze s internetom. Provjerite mrežu i pokušajte ponovo.",
+      "unknown": "Prijava nije uspjela. Pokušajte ponovo."
+    }
+  },
+  "orders": {
+    "title": "Moji nalozi",
+    "current": "U toku i zakašnjeli",
+    "today": "Danas",
+    "upcoming": "Narednih 7 dana",
+    "empty": "Nemate dodijeljenih naloga za danas ni narednih 7 dana.",
+    "noWindow": "Bez termina",
+    "overdue": "Kasni",
+    "offline": "Nema veze. Prikazani podaci možda nisu ažurni.",
+    "loadError": "Nalozi se nisu mogli učitati.",
+    "retry": "Pokušaj ponovo"
+  },
+  "order": {
+    "title": "Nalog",
+    "instructions": "Uputstva",
+    "noInstructions": "Nema posebnih uputstava.",
+    "navigate": "Navigacija",
+    "propertyNotes": "Napomene o objektu",
+    "features": "Karakteristike",
+    "rooms": "Prostorije",
+    "checklist": "Kontrolna lista",
+    "photoRequired": "Fotografija obavezna",
+    "perRoom": "Za svaku prostoriju",
+    "meters": "Brojila",
+    "serial": "Serijski broj {serial}",
+    "none": "Nema.",
+    "notFound": "Nalog nije pronađen ili više nije dodijeljen vama.",
+    "loadError": "Nalog se nije mogao učitati.",
+    "access": {
+      "title": "Podaci za pristup",
+      "show": "Prikaži podatke za pristup",
+      "hint": "Svaki prikaz se bilježi. Podaci se ne čuvaju na telefonu.",
+      "none": "Za ovaj objekat nema podataka za pristup.",
+      "hide": "Sakrij",
+      "keyLocation": "Ključ",
+      "doorCode": "Kod vrata",
+      "alarmCode": "Kod alarma",
+      "neighbour": "Komšija",
+      "call": "Pozovi {name}",
+      "notes": "Napomene",
+      "unavailable": "Podaci za pristup dostupni su samo dok je nalog zakazan ili u toku.",
+      "error": "Podaci za pristup se nisu mogli učitati."
+    }
+  },
+  "profile": {
+    "title": "Profil",
+    "signedInAs": "Prijavljeni ste kao",
+    "signOut": "Odjava",
+    "version": "Verzija {version}"
+  },
+  "workOrder": {
+    "type": {
+      "visit": "Obilazak",
+      "intervention": "Intervencija",
+      "arrival_preparation": "Priprema za dolazak",
+      "final_cleaning": "Završno čišćenje",
+      "seasonal": "Sezonski posao",
+      "sensor_installation": "Ugradnja senzora",
+      "initial_inspection": "Prvi pregled"
+    },
+    "status": {
+      "draft": "Nacrt",
+      "awaiting_approval": "Čeka odobrenje",
+      "scheduled": "Zakazan",
+      "in_progress": "U toku",
+      "completed": "Završen",
+      "reviewed": "Pregledan",
+      "invoiced": "Fakturisan",
+      "cancelled": "Otkazan",
+      "rejected": "Odbijen"
+    },
+    "priority": {
+      "low": "Nizak",
+      "normal": "Normalan",
+      "high": "Visok",
+      "urgent": "Hitno"
+    }
+  },
+  "property": {
+    "type": {
+      "house": "Kuća",
+      "apartment": "Stan",
+      "holiday_home": "Vikendica",
+      "other": "Ostalo"
+    },
+    "feature": {
+      "garden": "Bašta",
+      "pool": "Bazen",
+      "boiler_room": "Kotlovnica",
+      "garage": "Garaža",
+      "basement": "Podrum",
+      "fireplace": "Kamin",
+      "solar_panels": "Solarni paneli"
+    },
+    "meter": {
+      "electricity": "Struja",
+      "water": "Voda",
+      "gas": "Plin"
+    }
   }
 }
