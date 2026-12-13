@@ -75,7 +75,9 @@
     "title": "Profil",
     "signedInAs": "Prijavljeni ste kao",
     "signOut": "Odjava",
-    "version": "Verzija {version}"
+    "version": "Verzija {version}",
+    "unsent": "Imate neposlane podatke ({count}). Pošaljite ih prije odjave. Bez veze sačekajte da se veza vrati.",
+    "sendNow": "Pošalji ponovo"
   },
   "workOrder": {
     "type": {
@@ -125,6 +127,81 @@
       "electricity": "Struja",
       "water": "Voda",
       "gas": "Plin"
+    }
+  },
+  "visit": {
+    "start": "Započni posjetu",
+    "continue": "Nastavi posjetu",
+    "locating": "Tražim lokaciju…",
+    "farTitle": "Daleko od objekta",
+    "farMessage": "Udaljeni ste oko {distance} m od objekta. Želite li ipak započeti posjetu?",
+    "noPositionTitle": "Lokacija nije dostupna",
+    "noPositionMessage": "Posjeta će biti započeta bez lokacije.",
+    "startAnyway": "Ipak započni",
+    "cancel": "Odustani",
+    "title": "Posjeta",
+    "general": "Općenito",
+    "result": {
+      "ok": "U redu",
+      "issue": "Problem",
+      "not_possible": "Nije moguće provjeriti"
+    },
+    "note": "Napomena",
+    "notePlaceholder": "Opišite problem",
+    "noteRequired": "Za problem je potrebna napomena. Upišite je i spremite.",
+    "saveNote": "Spremi",
+    "urgency": "Hitnost",
+    "urgencyLevel": {
+      "normal": "Normalno",
+      "high": "Visoko",
+      "urgent": "Hitno"
+    },
+    "resolvedOnSite": "Riješeno na licu mjesta",
+    "addPhoto": "Dodaj fotografiju",
+    "photoRequired": "Potrebna fotografija",
+    "photoOnServer": "Na serveru",
+    "cameraDenied": "Aplikacija nema pristup kameri. Dozvolite ga u postavkama telefona.",
+    "photoFailed": "Fotografija nije spremljena. Pokušajte ponovo.",
+    "meters": "Brojila",
+    "metersProgress": "Brojila ({done}/{total})",
+    "lastReading": "Zadnje očitanje: {value} {unit} ({date})",
+    "noHistory": "Nema ranijih očitanja.",
+    "reading": "Stanje brojila",
+    "saveReading": "Spremi očitanje",
+    "readingSaved": "Spremljeno: {value} {unit}",
+    "invalidNumber": "Unesite broj, npr. 1234,5.",
+    "meterPhoto": "Fotografiši brojilo",
+    "warning": {
+      "decreased": "Stanje je manje od prethodnog očitanja. Provjerite unos.",
+      "unusual": "Potrošnja je neuobičajeno visoka u odnosu na prethodni period."
+    },
+    "finish": "Završi posjetu",
+    "finishTitle": "Završetak",
+    "missingTitle": "Prije slanja nedostaje",
+    "missingAnswer": "Odgovor: {item}",
+    "missingPhoto": "Fotografija: {item}",
+    "complete": "Sve stavke su odgovorene.",
+    "timeSpent": "Utrošeno vrijeme (minute)",
+    "timeInvalid": "Unesite broj minuta od 0 do 1440.",
+    "submit": "Pošalji izvještaj",
+    "submitting": "Izvještaj se šalje…",
+    "submitted": "Izvještaj je poslan.",
+    "backToList": "Nazad na naloge",
+    "notStarted": "Posjeta nije započeta na ovom telefonu.",
+    "sync": {
+      "pending": "Čeka na slanje: {count}",
+      "waiting": "Nema veze. Podaci su sačuvani na telefonu i bit će poslani kad veza bude dostupna.",
+      "failed": "Nije poslano: {count}",
+      "retry": "Pošalji ponovo",
+      "allSent": "Sve je poslano."
+    },
+    "unassigned": "Nalog više nije dodijeljen vama – pozovite kancelariju.",
+    "command": {
+      "start": "Početak posjete",
+      "answer": "Odgovor",
+      "reading": "Očitanje",
+      "photo": "Fotografija",
+      "submit": "Slanje izvještaja"
     }
   }
 }

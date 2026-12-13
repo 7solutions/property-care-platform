@@ -1,8 +1,8 @@
-import type { FieldAccess, FieldOrderDetail } from "@pcp/shared";
-import { Stack, useLocalSearchParams } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
-import { Linking, RefreshControl, ScrollView, View } from "react-native";
-import { ApiError } from "../../../../lib/api/client";
+import { distanceMeters, startTooFar, type FieldAccess, type FieldOrderDetail } from "@pcp/shared";
+import { Stack, useLocalSearchParams, useRouter } from "expo-router";
+import { useEffect, useState } from "react";
+import { Alert, Linking, RefreshControl, ScrollView, View } from "react-native";
+import { ApiError } from "../../../../../lib/api/client";
 import {
   formatShortDate,
   formatWindow,
@@ -10,8 +10,8 @@ import {
   isOverdue,
   navigationUrl,
   telUrl,
-} from "../../../../lib/format";
-import { useTheme } from "../../../../lib/use-theme";
+} from "../../../../../lib/format";
+import { useTheme } from "../../../../../lib/use-theme";
 import {
   Badge,
   Banner,
@@ -21,18 +21,22 @@ import {
   Loading,
   Section,
   Text,
-} from "../../../components/ui";
-import { loadErrorText } from "../../../error-text";
-import { locale, t, useServices } from "../../../services";
-import { useLoad } from "../../../use-load";
+} from "../../../../components/ui";
+import { SyncBanner } from "../../../../components/visit-ui";
+import { currentPosition, type Position } from "../../../../device";
+import { loadErrorText } from "../../../../error-text";
+import { locale, t, useServices } from "../../../../services";
+import { useOrderDetail } from "../../../../use-visit-order";
+import { useVisit, useVisitService } from "../../../../visit";
 
-/** Order detail, read-only (FA-02..FA-04). Starting the visit comes with field app PR 2. */
+/**
+ * Order detail (FA-02..FA-04) and the start of the visit (FA-11). While a visit is under way
+ * the order is also kept on the phone, so this screen opens without a connection.
+ */
 export default function OrderScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { repository } = useServices();
-  const load = useCallback(() => repository.getOrder(id), [repository, id]);
-  const { data: order, error, loading, refreshing, refresh } = useLoad(load);
+  const { data: order, error, loading, refreshing, refresh } = useOrderDetail(id);
 
   if (loading) return <Loading />;
   if (!order) {
@@ -62,6 +66,7 @@ export default function OrderScreen() {
         </Banner>
       ) : null}
       <Header order={order} />
+      <VisitPanel order={order} />
       <Section title={t.order.instructions}>
         <Card>
           <Text>{order.description?.trim() || t.order.noInstructions}</Text>
@@ -109,6 +114,99 @@ export default function OrderScreen() {
         </Card>
       </Section>
     </ScrollView>
+  );
+}
+
+/**
+ * Start or continue the visit. Starting asks for the position first and warns beyond 200 m
+ * (FA-11) or without a position; the technician may start anyway. A visit started on another
+ * phone (or before a reinstall) is taken over from the server's report.
+ */
+function VisitPanel({ order }: { order: FieldOrderDetail }) {
+  const theme = useTheme();
+  const router = useRouter();
+  const { repository } = useServices();
+  const { service } = useVisitService();
+  const { draft, loading } = useVisit(order.id);
+  const [busy, setBusy] = useState<"locating" | "loading" | null>(null);
+  const [failure, setFailure] = useState<string | null>(null);
+  const visitPath = `/orders/${order.id}/visit` as const;
+
+  if (loading) return null;
+
+  async function begin(position: Position | null) {
+    await service.start(order.id, position);
+    await service.saveOrderSnapshot(order.id, order);
+    router.push(visitPath);
+  }
+
+  function confirm(title: string, message: string, position: Position | null) {
+    Alert.alert(title, message, [
+      { text: t.visit.cancel, style: "cancel" },
+      { text: t.visit.startAnyway, onPress: () => void begin(position) },
+    ]);
+  }
+
+  async function start() {
+    setBusy("locating");
+    try {
+      const position = await currentPosition();
+      if (!position) {
+        confirm(t.visit.noPositionTitle, t.visit.noPositionMessage, null);
+      } else if (startTooFar(order.property, position)) {
+        const distance = Math.round(
+          distanceMeters(
+            { latitude: order.property.latitude!, longitude: order.property.longitude! },
+            position,
+          ),
+        );
+        confirm(t.visit.farTitle, interpolate(t.visit.farMessage, { distance }), position);
+      } else {
+        await begin(position);
+      }
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /** In progress on the server but not on this phone: the server's answers become the draft. */
+  async function takeOver() {
+    setBusy("loading");
+    setFailure(null);
+    try {
+      await service.adopt(order.id, await repository.getReport(order.id));
+      await service.saveOrderSnapshot(order.id, order);
+      router.push(visitPath);
+    } catch (error) {
+      setFailure(
+        error instanceof ApiError ? loadErrorText(error, t.order.loadError) : t.order.loadError,
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const open = draft !== null && draft.submittedAt === null;
+  const canStart = !draft && order.status === "scheduled";
+  const canTakeOver = !draft && order.status === "in_progress";
+  if (!draft && !canStart && !canTakeOver) return null;
+
+  return (
+    <View style={{ gap: theme.space[2] }}>
+      {draft ? <SyncBanner orderId={order.id} /> : null}
+      {failure ? <Banner tone="danger">{failure}</Banner> : null}
+      {open ? <Button label={t.visit.continue} onPress={() => router.push(visitPath)} /> : null}
+      {canStart ? (
+        <Button
+          label={busy === "locating" ? t.visit.locating : t.visit.start}
+          busy={busy !== null}
+          onPress={() => void start()}
+        />
+      ) : null}
+      {canTakeOver ? (
+        <Button label={t.visit.continue} busy={busy !== null} onPress={() => void takeOver()} />
+      ) : null}
+    </View>
   );
 }
 

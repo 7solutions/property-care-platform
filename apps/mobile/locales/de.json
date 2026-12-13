@@ -75,7 +75,9 @@
     "title": "Profil",
     "signedInAs": "Angemeldet als",
     "signOut": "Abmelden",
-    "version": "Version {version}"
+    "version": "Version {version}",
+    "unsent": "Sie haben nicht gesendete Daten ({count}). Bitte vor dem Abmelden senden. Ohne Verbindung warten, bis sie wieder besteht.",
+    "sendNow": "Erneut senden"
   },
   "workOrder": {
     "type": {
@@ -125,6 +127,81 @@
       "electricity": "Strom",
       "water": "Wasser",
       "gas": "Gas"
+    }
+  },
+  "visit": {
+    "start": "Besuch starten",
+    "continue": "Besuch fortsetzen",
+    "locating": "Standort wird ermittelt…",
+    "farTitle": "Weit vom Objekt entfernt",
+    "farMessage": "Sie sind etwa {distance} m vom Objekt entfernt. Besuch trotzdem starten?",
+    "noPositionTitle": "Standort nicht verfügbar",
+    "noPositionMessage": "Der Besuch wird ohne Standort gestartet.",
+    "startAnyway": "Trotzdem starten",
+    "cancel": "Abbrechen",
+    "title": "Besuch",
+    "general": "Allgemein",
+    "result": {
+      "ok": "In Ordnung",
+      "issue": "Problem",
+      "not_possible": "Nicht prüfbar"
+    },
+    "note": "Notiz",
+    "notePlaceholder": "Problem beschreiben",
+    "noteRequired": "Für ein Problem ist eine Notiz nötig. Bitte eingeben und speichern.",
+    "saveNote": "Speichern",
+    "urgency": "Dringlichkeit",
+    "urgencyLevel": {
+      "normal": "Normal",
+      "high": "Hoch",
+      "urgent": "Dringend"
+    },
+    "resolvedOnSite": "Vor Ort behoben",
+    "addPhoto": "Foto hinzufügen",
+    "photoRequired": "Foto erforderlich",
+    "photoOnServer": "Auf dem Server",
+    "cameraDenied": "Die App hat keinen Zugriff auf die Kamera. Bitte in den Einstellungen erlauben.",
+    "photoFailed": "Das Foto wurde nicht gespeichert. Bitte erneut versuchen.",
+    "meters": "Zähler",
+    "metersProgress": "Zähler ({done}/{total})",
+    "lastReading": "Letzter Stand: {value} {unit} ({date})",
+    "noHistory": "Keine früheren Zählerstände.",
+    "reading": "Zählerstand",
+    "saveReading": "Zählerstand speichern",
+    "readingSaved": "Gespeichert: {value} {unit}",
+    "invalidNumber": "Bitte eine Zahl eingeben, z. B. 1234,5.",
+    "meterPhoto": "Zähler fotografieren",
+    "warning": {
+      "decreased": "Der Stand ist niedriger als beim letzten Mal. Bitte Eingabe prüfen.",
+      "unusual": "Der Verbrauch ist im Vergleich zum vorigen Zeitraum ungewöhnlich hoch."
+    },
+    "finish": "Besuch abschließen",
+    "finishTitle": "Abschluss",
+    "missingTitle": "Vor dem Senden fehlt",
+    "missingAnswer": "Antwort: {item}",
+    "missingPhoto": "Foto: {item}",
+    "complete": "Alle Punkte sind beantwortet.",
+    "timeSpent": "Aufgewendete Zeit (Minuten)",
+    "timeInvalid": "Bitte 0 bis 1440 Minuten eingeben.",
+    "submit": "Bericht senden",
+    "submitting": "Bericht wird gesendet…",
+    "submitted": "Der Bericht wurde gesendet.",
+    "backToList": "Zurück zu den Aufträgen",
+    "notStarted": "Der Besuch wurde auf diesem Telefon nicht gestartet.",
+    "sync": {
+      "pending": "Wartet auf Senden: {count}",
+      "waiting": "Keine Verbindung. Die Daten sind auf dem Telefon gespeichert und werden gesendet, sobald eine Verbindung besteht.",
+      "failed": "Nicht gesendet: {count}",
+      "retry": "Erneut senden",
+      "allSent": "Alles gesendet."
+    },
+    "unassigned": "Der Auftrag ist Ihnen nicht mehr zugewiesen – bitte das Büro anrufen.",
+    "command": {
+      "start": "Besuchsbeginn",
+      "answer": "Antwort",
+      "reading": "Zählerstand",
+      "photo": "Foto",
+      "submit": "Bericht senden"
     }
   }
 }

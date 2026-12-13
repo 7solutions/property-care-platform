@@ -180,4 +180,48 @@ describe("api client", () => {
   ] as const)("shows a %s failure as a %s problem", (kind, problem) => {
     expect(problemOf(new ApiError(kind, null, "x"))).toBe(problem);
   });
+
+  describe("writes (visit commands)", () => {
+    it("sends JSON with the token and the Idempotency-Key, and validates the answer", async () => {
+      const fetch = vi.fn<FetchLike>(async () => json(200, { ok: true }));
+      await expect(
+        client(fetch).send("PUT", "/api/v1/work-orders/x/answers", schema, {
+          body: { answers: [] },
+          idempotencyKey: "cmd-1",
+        }),
+      ).resolves.toEqual({ ok: true });
+      const [url, init] = fetch.mock.calls[0]!;
+      expect(url).toBe("http://api.test/api/v1/work-orders/x/answers");
+      expect(init?.method).toBe("PUT");
+      const headers = new Headers(init?.headers);
+      expect(headers.get("authorization")).toBe("Bearer tok");
+      expect(headers.get("idempotency-key")).toBe("cmd-1");
+      expect(headers.get("content-type")).toBe("application/json");
+      expect(init?.body).toBe(JSON.stringify({ answers: [] }));
+    });
+
+    it("keeps the server's error code and details (an incomplete report lists what is missing)", async () => {
+      const details = { missingAnswers: [{ itemId: "i", roomId: null }], missingPhotos: [] };
+      const fetch: FetchLike = async () =>
+        json(422, { code: "incomplete", message: "The report is incomplete", details });
+      const error = await failure(client(fetch).send("POST", "/submit", schema, { body: {} }));
+      expect(error).toMatchObject({
+        kind: "badRequest",
+        status: 422,
+        code: "incomplete",
+        details,
+        message: "The report is incomplete",
+        retryable: false,
+      });
+    });
+
+    it("reports a failed write with its method", async () => {
+      const onError = vi.fn<(failure: ApiFailure) => void>();
+      const fetch: FetchLike = async () => json(503, { message: "down" });
+      await failure(client(fetch, "tok", onError).send("POST", "/x", schema, { body: {} }));
+      expect(onError).toHaveBeenCalledWith(
+        expect.objectContaining({ method: "POST", status: 503 }),
+      );
+    });
+  });
 });
