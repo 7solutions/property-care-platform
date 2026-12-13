@@ -453,6 +453,18 @@ export async function confirmPhoto(
     return getReport(caller, id);
   }
   const { order, path } = await orderForPhotos(caller, id);
+  // The field app names the answer by item and room; the database checks both against the
+  // order and returns the answer (migration 0028), before Storage is touched.
+  let answerId = body.answerId;
+  if (body.itemId !== null) {
+    const { data, error } = await caller.supabase.rpc("work_order_photo_answer", {
+      p_id: order.id,
+      p_item_id: body.itemId,
+      p_room_id: body.roomId,
+    });
+    if (error) throw fromDbError("Photo answer lookup failed", error);
+    answerId = data as string;
+  }
   const storage = caller.storage ?? reportStorage();
   const objectPath = path(body.photoId);
   const object = await storage.info(objectPath);
@@ -470,12 +482,14 @@ export async function confirmPhoto(
     tenant_id: caller.session.tenantId,
     property_id: order.property_id,
     work_order_id: order.id,
-    answer_id: body.answerId,
+    answer_id: answerId,
     room_id: body.roomId,
     storage_path: objectPath,
     content_type: object.contentType,
     size_bytes: object.size,
     taken_at: body.takenAt,
+    latitude: body.latitude,
+    longitude: body.longitude,
   });
   if (error) {
     // 23505: confirmed meanwhile by a parallel retry; the object stays.

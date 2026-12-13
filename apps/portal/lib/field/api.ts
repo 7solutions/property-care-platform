@@ -180,7 +180,7 @@ export async function getFieldOrder(
   if (error) throw fieldDbError("Field order failed", error);
   if (!data) throw new ReportError("not_found", "Work order not found");
   const propertyId = data.property.id;
-  const [rooms, meters, access] = await Promise.all([
+  const [rooms, meters, access, history] = await Promise.all([
     supabase
       .from("room")
       .select("id, name")
@@ -196,11 +196,19 @@ export async function getFieldOrder(
       .is("deleted_at", null)
       .order("label"),
     supabase.rpc("work_order_has_access_details", { p_id: id }),
+    // Earlier visits' readings are not visible to the technician through RLS; this checked
+    // function gives the open order's technician the last two per meter (migration 0028).
+    supabase.rpc("work_order_meter_history", { p_id: id }),
   ]);
-  for (const result of [rooms, meters, access]) {
+  for (const result of [rooms, meters, access, history]) {
     if (result.error) throw fieldDbError("Field order details failed", result.error);
   }
   const { property } = data;
+  const historyRows = (history.data ?? []) as {
+    meter_id: string;
+    value: number | string;
+    read_at: string;
+  }[];
   return fieldOrderDetailSchema.parse({
     ...summary(data),
     description: data.description,
@@ -232,6 +240,10 @@ export async function getFieldOrder(
       label: m.label,
       unit: m.unit,
       serialNumber: m.serial_number,
+      history: historyRows
+        .filter((r) => r.meter_id === m.id)
+        .slice(0, 2)
+        .map((r) => ({ value: Number(r.value), readAt: r.read_at })),
     })),
     hasAccessDetails: access.data === true,
   });
