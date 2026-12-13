@@ -152,6 +152,10 @@ describe("response schemas (the app validates every response)", () => {
         label: "Struja VT",
         unit: "kWh",
         serialNumber: null,
+        history: [
+          { value: 1234.5, readAt: "2026-11-09T08:00:00Z" },
+          { value: 1100, readAt: "2026-10-09T08:00:00Z" },
+        ],
       },
     ],
     hasAccessDetails: true,
@@ -162,6 +166,17 @@ describe("response schemas (the app validates every response)", () => {
       fieldOrderListSchema.parse({ orders: [order("2026-12-09T08:00:00Z")] }).orders,
     ).toHaveLength(1);
     expect(fieldOrderDetailSchema.parse(detail).hasAccessDetails).toBe(true);
+    // FA-26: at most the last two readings per meter.
+    const [meter] = detail.meters;
+    const three = {
+      ...meter,
+      history: [...meter!.history, { value: 1, readAt: "2026-09-09T08:00:00Z" }],
+    };
+    expect(fieldOrderDetailSchema.safeParse({ ...detail, meters: [three] }).success).toBe(false);
+    expect(
+      fieldOrderDetailSchema.safeParse({ ...detail, meters: [{ ...meter, history: undefined }] })
+        .success,
+    ).toBe(false);
     expect(
       fieldAccessSchema.parse({
         keyLocation: "Kod komšije",

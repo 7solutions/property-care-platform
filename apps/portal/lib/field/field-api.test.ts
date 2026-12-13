@@ -293,9 +293,12 @@ describe("GET /work-orders/{id}", () => {
       ],
       hasAccessDetails: true,
     });
-    expect(step(calls.find((c) => c.table === "rpc:work_order_meter_history"), "args")).toEqual([
-      [{ p_id: order }],
-    ]);
+    expect(
+      step(
+        calls.find((c) => c.table === "rpc:work_order_meter_history"),
+        "args",
+      ),
+    ).toEqual([[{ p_id: order }]]);
     expect(JSON.stringify(detail)).not.toContain("4711");
     expect(calls.map((c) => c.table)).toEqual([
       "work_order",

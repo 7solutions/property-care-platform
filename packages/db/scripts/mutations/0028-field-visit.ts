@@ -32,23 +32,26 @@ const set: MutationSet = {
       name: "photo answer: any item",
       search:
         "  IF item IS NULL THEN\n    RAISE EXCEPTION 'The item is not on this work order''s checklist' USING ERRCODE = '23514';\n  END IF;\n  IF coalesce((item ->> 'perRoom')::boolean, false) THEN\n    IF p_room_id IS NULL",
-      replace:
-        "  IF coalesce((item ->> 'perRoom')::boolean, true) THEN\n    IF p_room_id IS NULL",
+      replace: "  IF coalesce((item ->> 'perRoom')::boolean, true) THEN\n    IF p_room_id IS NULL",
     },
     {
       name: "photo answer: room of any property",
-      search: "     WHERE r.id = p_room_id AND r.property_id = o.property_id AND r.deleted_at IS NULL\n",
+      search:
+        "     WHERE r.id = p_room_id AND r.property_id = o.property_id AND r.deleted_at IS NULL\n",
       replace: "     WHERE r.id = p_room_id AND r.deleted_at IS NULL\n",
     },
     {
       name: "photo answer: removed rooms count",
-      search: "     WHERE r.id = p_room_id AND r.property_id = o.property_id AND r.deleted_at IS NULL\n",
+      search:
+        "     WHERE r.id = p_room_id AND r.property_id = o.property_id AND r.deleted_at IS NULL\n",
       replace: "     WHERE r.id = p_room_id AND r.property_id = o.property_id\n",
     },
     {
       name: "photo answer: room ignored for per-room items",
-      search: "    IF p_room_id IS NULL THEN\n      RAISE EXCEPTION 'This checklist item is answered per room'",
-      replace: "    IF false THEN\n      RAISE EXCEPTION 'This checklist item is answered per room'",
+      search:
+        "    IF p_room_id IS NULL THEN\n      RAISE EXCEPTION 'This checklist item is answered per room'",
+      replace:
+        "    IF false THEN\n      RAISE EXCEPTION 'This checklist item is answered per room'",
     },
     {
       name: "photo answer: unsaved answer passes",
@@ -64,8 +67,7 @@ const set: MutationSet = {
     {
       name: "history: any order of the tenant",
       search: "FROM app.open_assigned_order(p_id) w WHERE w.id IS NOT NULL",
-      replace:
-        "FROM public.work_order w WHERE w.id = p_id AND w.tenant_id = app.tenant_id()",
+      replace: "FROM public.work_order w WHERE w.id = p_id AND w.tenant_id = app.tenant_id()",
     },
     {
       name: "history: three readings",
@@ -84,7 +86,8 @@ const set: MutationSet = {
     },
     {
       name: "history: other tenant's readings",
-      search: "ON r.meter_id = m.id AND r.tenant_id = o.tenant_id AND r.property_id = o.property_id",
+      search:
+        "ON r.meter_id = m.id AND r.tenant_id = o.tenant_id AND r.property_id = o.property_id",
       replace: "ON r.meter_id = m.id",
     },
     {

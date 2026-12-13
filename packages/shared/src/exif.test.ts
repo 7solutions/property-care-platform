@@ -166,7 +166,10 @@ describe("photoCaptureTime (the field app: EXIF tags from the camera, else the t
 
   it("uses the EXIF time with its offset", () => {
     expect(
-      photoCaptureTime({ DateTimeOriginal: "2030:01:10 09:04:30", OffsetTimeOriginal: "+01:00" }, takenAt),
+      photoCaptureTime(
+        { DateTimeOriginal: "2030:01:10 09:04:30", OffsetTimeOriginal: "+01:00" },
+        takenAt,
+      ),
     ).toBe("2030-01-10T08:04:30.000Z");
   });
 

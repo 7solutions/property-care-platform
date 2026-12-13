@@ -40,7 +40,8 @@ export function photoCaptureTime(
   takenAt: Date,
   timeZone: string = PROPERTY_TIME_ZONE,
 ): string {
-  const text = (key: string) => (typeof tags?.[key] === "string" ? (tags[key] as string) : undefined);
+  const text = (key: string) =>
+    typeof tags?.[key] === "string" ? (tags[key] as string) : undefined;
   const candidates: [string | undefined, string | undefined][] = [
     [text("DateTimeOriginal"), text("OffsetTimeOriginal") ?? text("OffsetTime")],
     [text("DateTimeDigitized"), text("OffsetTimeDigitized") ?? text("OffsetTime")],

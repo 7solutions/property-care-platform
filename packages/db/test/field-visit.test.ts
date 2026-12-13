@@ -166,9 +166,7 @@ describe("a photo's answer, found by item and room", () => {
       );
       return { perRoom, once, expected };
     });
-    expect(found.perRoom).toBe(
-      found.expected.find((a) => a.item_id === reportItems.perRoom)!.id,
-    );
+    expect(found.perRoom).toBe(found.expected.find((a) => a.item_id === reportItems.perRoom)!.id);
     expect(found.once).toBe(found.expected.find((a) => a.item_id === reportItems.photo)!.id);
   });
 
@@ -353,10 +351,9 @@ describe("each meter's last two readings (FA-26)", () => {
       (tx: Transaction) =>
         tx.query("update work_order set status = 'completed' where id = $1", [wo3]),
       (tx: Transaction) =>
-        tx.query(
-          "update work_order set status = 'cancelled', cancel_reason = 'x' where id = $1",
-          [wo3],
-        ),
+        tx.query("update work_order set status = 'cancelled', cancel_reason = 'x' where id = $1", [
+          wo3,
+        ]),
       (tx: Transaction) =>
         tx.query("update work_order set deleted_at = now() where id = $1", [wo3]),
     ]) {
@@ -377,20 +374,134 @@ describe("the app's meter warning matches app.meter_warning", () => {
     ["no history", 5, t(30), []],
     ["one earlier reading, lower now", 4, t(30), [[5, t(0)]]],
     ["one earlier reading, higher now", 9, t(30), [[5, t(0)]]],
-    ["same value as before", 5, t(60), [[5, t(30)], [4, t(0)]]],
-    ["normal use", 30, t(60), [[20, t(30)], [10, t(0)]]],
-    ["twice the use", 40, t(60), [[20, t(30)], [10, t(0)]]],
-    ["exactly three times the use", 50, t(60), [[20, t(30)], [10, t(0)]]],
-    ["just over three times", 50.001, t(60), [[20, t(30)], [10, t(0)]]],
-    ["four times the use", 60, t(60), [[20, t(30)], [10, t(0)]]],
-    ["exactly three times with thirds", 21, t(45), [[11, t(15)], [10, t(0)]]],
-    ["use after a period without use", 20.001, t(60), [[20, t(30)], [20, t(0)]]],
-    ["still no use", 20, t(60), [[20, t(30)], [20, t(0)]]],
-    ["decimals", 1234.567, t(31), [[1200.125, t(17)], [1190.001, t(3)]]],
-    ["uneven gaps", 130, t(10), [[110, t(5)], [100, t(-40)]]],
-    ["a later reading is ignored", 30, t(60), [[20, t(30)], [10, t(0)], [500, t(90)]]],
-    ["only the latest two earlier readings count", 31, t(90), [[30, t(60)], [20, t(30)], [0, t(0)]]],
-    ["large values", 99_999_999.999, t(400), [[99_999_000, t(200)], [99_998_999.5, t(0)]]],
+    [
+      "same value as before",
+      5,
+      t(60),
+      [
+        [5, t(30)],
+        [4, t(0)],
+      ],
+    ],
+    [
+      "normal use",
+      30,
+      t(60),
+      [
+        [20, t(30)],
+        [10, t(0)],
+      ],
+    ],
+    [
+      "twice the use",
+      40,
+      t(60),
+      [
+        [20, t(30)],
+        [10, t(0)],
+      ],
+    ],
+    [
+      "exactly three times the use",
+      50,
+      t(60),
+      [
+        [20, t(30)],
+        [10, t(0)],
+      ],
+    ],
+    [
+      "just over three times",
+      50.001,
+      t(60),
+      [
+        [20, t(30)],
+        [10, t(0)],
+      ],
+    ],
+    [
+      "four times the use",
+      60,
+      t(60),
+      [
+        [20, t(30)],
+        [10, t(0)],
+      ],
+    ],
+    [
+      "exactly three times with thirds",
+      21,
+      t(45),
+      [
+        [11, t(15)],
+        [10, t(0)],
+      ],
+    ],
+    [
+      "use after a period without use",
+      20.001,
+      t(60),
+      [
+        [20, t(30)],
+        [20, t(0)],
+      ],
+    ],
+    [
+      "still no use",
+      20,
+      t(60),
+      [
+        [20, t(30)],
+        [20, t(0)],
+      ],
+    ],
+    [
+      "decimals",
+      1234.567,
+      t(31),
+      [
+        [1200.125, t(17)],
+        [1190.001, t(3)],
+      ],
+    ],
+    [
+      "uneven gaps",
+      130,
+      t(10),
+      [
+        [110, t(5)],
+        [100, t(-40)],
+      ],
+    ],
+    [
+      "a later reading is ignored",
+      30,
+      t(60),
+      [
+        [20, t(30)],
+        [10, t(0)],
+        [500, t(90)],
+      ],
+    ],
+    [
+      "only the latest two earlier readings count",
+      31,
+      t(90),
+      [
+        [30, t(60)],
+        [20, t(30)],
+        [0, t(0)],
+      ],
+    ],
+    [
+      "large values",
+      99_999_999.999,
+      t(400),
+      [
+        [99_999_000, t(200)],
+        [99_998_999.5, t(0)],
+      ],
+    ],
   ];
 
   it.each(cases)("%s", async (_name, value, at, earlier) => {

@@ -63,15 +63,15 @@ describe("what is missing before submitting (same rules as submit_work_order)", 
 
   it("an unanswered item, and a per-room item for each room without an answer", () => {
     const answers = allAnswered.filter((a) => a.roomId !== boiler && a.itemId !== "roof");
-    expect(missingForSubmit(checklist, rooms, answers, [{ itemId: "facade", roomId: null }])).toEqual(
-      {
-        missingAnswers: [
-          { itemId: "humidity", roomId: boiler },
-          { itemId: "roof", roomId: null },
-        ],
-        missingPhotos: [],
-      },
-    );
+    expect(
+      missingForSubmit(checklist, rooms, answers, [{ itemId: "facade", roomId: null }]),
+    ).toEqual({
+      missingAnswers: [
+        { itemId: "humidity", roomId: boiler },
+        { itemId: "roof", roomId: null },
+      ],
+      missingPhotos: [],
+    });
   });
 
   it("a photo only for items marked photo-required, and not when the item could not be checked (FA-21)", () => {
