@@ -21,6 +21,8 @@
       "notTechnician": "Ova aplikacija je za tehničare. Kancelarija koristi portal u pregledniku.",
       "rateLimited": "Previše pokušaja. Sačekajte nekoliko minuta pa pokušajte ponovo.",
       "offline": "Nema veze s internetom. Provjerite mrežu i pokušajte ponovo.",
+      "timeout": "Server nije odgovorio na vrijeme. Pokušajte ponovo.",
+      "server": "Server trenutno ne radi ispravno. Pokušajte ponovo za nekoliko minuta.",
       "unknown": "Prijava nije uspjela. Pokušajte ponovo."
     }
   },
@@ -33,6 +35,7 @@
     "noWindow": "Bez termina",
     "overdue": "Kasni",
     "offline": "Nema veze. Prikazani podaci možda nisu ažurni.",
+    "serverError": "Server trenutno ne radi ispravno. Prikazani podaci možda nisu ažurni.",
     "loadError": "Nalozi se nisu mogli učitati.",
     "retry": "Pokušaj ponovo"
   },

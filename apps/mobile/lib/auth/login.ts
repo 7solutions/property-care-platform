@@ -1,5 +1,5 @@
 import type { Me } from "@pcp/shared";
-import { ApiError } from "../api/client";
+import { ApiError, problemOf } from "../api/client";
 
 /** What the login screen can say went wrong; each has a translated message. */
 export type LoginError =
@@ -9,6 +9,8 @@ export type LoginError =
   | "notTechnician"
   | "rateLimited"
   | "offline"
+  | "timeout"
+  | "server"
   | "unknown";
 
 type AuthErrorLike = { name?: string; code?: string; status?: number; message?: string };
@@ -35,6 +37,8 @@ export type LoginAuth = {
 export type LoginStep<T> = { ok: true; value: T } | { ok: false; error: LoginError };
 
 function classify(error: AuthErrorLike): LoginError {
+  // supabase-js uses AuthRetryableFetchError for a failed fetch (status 0) and for 502-504.
+  if (error.name === "AuthRetryableFetchError" && (error.status ?? 0) >= 500) return "server";
   if (error.name === "AuthRetryableFetchError" || error.status === 0) return "offline";
   if (error.status === 429 || error.code === "over_request_rate_limit") return "rateLimited";
   if (error.code === "invalid_credentials") return "invalidCredentials";
@@ -92,9 +96,15 @@ export async function verifyCode(
   try {
     me = await loadMe();
   } catch (error) {
-    const offline = error instanceof ApiError && error.retryable;
-    if (!offline) await auth.signOut({ scope: "local" });
-    return fail(offline ? "offline" : "unknown");
+    // Only a request that never reached the server is "no internet". A timeout or server
+    // trouble is said as such, and like offline keeps the session for another try; anything
+    // else (a refusal, a malformed response, a bug) drops it.
+    if (error instanceof ApiError && error.retryable) {
+      if (error.kind === "timeout") return fail("timeout");
+      return fail(problemOf(error) === "server" ? "server" : "offline");
+    }
+    await auth.signOut({ scope: "local" });
+    return fail("unknown");
   }
   if (me.role !== "technician" || !me.tenantId) {
     await auth.signOut({ scope: "local" });

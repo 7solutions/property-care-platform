@@ -1,8 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import Constants from "expo-constants";
 import { getLocales } from "expo-localization";
 import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
 import { createApiClient } from "../lib/api/client";
+import { apiHostWarning, describeApiFailure } from "../lib/api/diagnostics";
 import { createChunkedStorage } from "../lib/auth/secure-storage";
 import { readConfig } from "../lib/config";
 import { createOnlineRepository, type FieldRepository } from "../lib/data/work-orders";
@@ -38,10 +40,18 @@ function createServices(): Services {
     else void supabase.auth.stopAutoRefresh();
   });
 
+  // Development only: every failed request goes to the Metro terminal with its URL and the
+  // real error, and a wrong API address (an old LAN IP, localhost) is flagged at start.
+  if (__DEV__) {
+    const warning = apiHostWarning(config.apiUrl, Constants.expoConfig?.hostUri);
+    if (warning) console.warn(warning);
+    else console.info(`[api] ${config.apiUrl}`);
+  }
   const api = createApiClient({
     baseUrl: config.apiUrl,
     getAccessToken: async () =>
       (await supabase.auth.getSession()).data.session?.access_token ?? null,
+    onError: __DEV__ ? (failure) => console.warn(describeApiFailure(failure)) : undefined,
   });
 
   return { supabase, repository: createOnlineRepository(api) };

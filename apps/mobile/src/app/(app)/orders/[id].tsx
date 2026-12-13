@@ -22,6 +22,7 @@ import {
   Section,
   Text,
 } from "../../../components/ui";
+import { loadErrorText } from "../../../error-text";
 import { locale, t, useServices } from "../../../services";
 import { useLoad } from "../../../use-load";
 
@@ -38,11 +39,7 @@ export default function OrderScreen() {
     return (
       <Centered>
         <Banner tone={error?.retryable ? "warning" : "danger"}>
-          {error?.kind === "notFound"
-            ? t.order.notFound
-            : error?.retryable
-              ? t.orders.offline
-              : t.order.loadError}
+          {error?.kind === "notFound" ? t.order.notFound : loadErrorText(error, t.order.loadError)}
         </Banner>
         {error?.kind === "notFound" ? null : (
           <Button label={t.orders.retry} variant="secondary" onPress={refresh} busy={refreshing} />
@@ -61,7 +58,7 @@ export default function OrderScreen() {
       <Stack.Screen options={{ title: order.property.name }} />
       {error ? (
         <Banner tone={error.retryable ? "warning" : "danger"}>
-          {error.retryable ? t.orders.offline : t.order.loadError}
+          {loadErrorText(error, t.order.loadError)}
         </Banner>
       ) : null}
       <Header order={order} />
@@ -217,8 +214,8 @@ function AccessDetails({ orderId }: { orderId: string }) {
       const message =
         error instanceof ApiError && error.kind === "notFound"
           ? t.order.access.unavailable
-          : error instanceof ApiError && error.retryable
-            ? t.orders.offline
+          : error instanceof ApiError
+            ? loadErrorText(error, t.order.access.error)
             : t.order.access.error;
       setState({ status: "failed", message });
     }

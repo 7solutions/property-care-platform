@@ -21,6 +21,8 @@
       "notTechnician": "This app is for technicians. The office uses the portal in a browser.",
       "rateLimited": "Too many attempts. Wait a few minutes and try again.",
       "offline": "No internet connection. Check your network and try again.",
+      "timeout": "The server did not answer in time. Please try again.",
+      "server": "The server is not working properly right now. Please try again in a few minutes.",
       "unknown": "Sign-in failed. Please try again."
     }
   },
@@ -33,6 +35,7 @@
     "noWindow": "No time set",
     "overdue": "Overdue",
     "offline": "No connection. The data shown may be out of date.",
+    "serverError": "The server is not working properly right now. The data shown may be out of date.",
     "loadError": "The orders could not be loaded.",
     "retry": "Try again"
   },

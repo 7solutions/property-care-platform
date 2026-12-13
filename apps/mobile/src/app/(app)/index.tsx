@@ -5,6 +5,7 @@ import { Pressable, RefreshControl, SectionList, View } from "react-native";
 import { formatDay, formatShortDate, formatWindow, isOverdue } from "../../../lib/format";
 import { useTheme } from "../../../lib/use-theme";
 import { Badge, Banner, Button, Card, Centered, Loading, Text } from "../../components/ui";
+import { loadErrorText } from "../../error-text";
 import { locale, t, useServices } from "../../services";
 import { useLoad } from "../../use-load";
 
@@ -35,9 +36,7 @@ export default function OrdersScreen() {
   if (!data) {
     return (
       <Centered>
-        <Banner tone={error?.retryable ? "warning" : "danger"}>
-          {error?.retryable ? t.orders.offline : t.orders.loadError}
-        </Banner>
+        <Banner tone={error?.retryable ? "warning" : "danger"}>{loadErrorText(error)}</Banner>
         <Button label={t.orders.retry} variant="secondary" onPress={refresh} busy={refreshing} />
       </Centered>
     );
@@ -54,9 +53,7 @@ export default function OrdersScreen() {
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
         error ? (
-          <Banner tone={error.retryable ? "warning" : "danger"}>
-            {error.retryable ? t.orders.offline : t.orders.loadError}
-          </Banner>
+          <Banner tone={error.retryable ? "warning" : "danger"}>{loadErrorText(error)}</Banner>
         ) : undefined
       }
       ListEmptyComponent={

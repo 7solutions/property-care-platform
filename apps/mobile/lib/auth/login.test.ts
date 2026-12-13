@@ -119,6 +119,47 @@ describe("code step", () => {
     expect(result).toEqual({ ok: false, error: "offline" });
   });
 
+  it.each([
+    ["timeout", null, "timeout"],
+    ["server", 500, "server"],
+    ["server", 503, "server"],
+  ] as const)(
+    "says %s (HTTP %s) rather than no internet, and keeps the session",
+    async (kind, status, expected) => {
+      const auth = fakeAuth({});
+      const result = await verifyCode(auth, "f1", "123456", async () => {
+        throw new ApiError(kind, status, "x");
+      });
+      expect(result).toEqual({ ok: false, error: expected });
+      expect(auth.signOut).not.toHaveBeenCalled();
+    },
+  );
+
+  it("does not call a malformed profile response a network problem", async () => {
+    const auth = fakeAuth({});
+    const result = await verifyCode(auth, "f1", "123456", async () => {
+      throw new ApiError("invalidResponse", 200, "Unexpected response shape");
+    });
+    expect(result).toEqual({ ok: false, error: "unknown" });
+    expect(auth.signOut).toHaveBeenCalledWith({ scope: "local" });
+  });
+
+  it("does not call an unexpected exception a network problem", async () => {
+    const auth = fakeAuth({});
+    const result = await verifyCode(auth, "f1", "123456", async () => {
+      throw new TypeError("Cannot read properties of undefined");
+    });
+    expect(result).toEqual({ ok: false, error: "unknown" });
+  });
+
+  it("says server trouble when Supabase answers 5xx", async () => {
+    const auth = fakeAuth({ verify: { error: { name: "AuthRetryableFetchError", status: 503 } } });
+    expect(await verifyCode(auth, "f1", "123456", async () => technician)).toEqual({
+      ok: false,
+      error: "server",
+    });
+  });
+
   it("signs out when the profile is refused", async () => {
     const auth = fakeAuth({});
     const result = await verifyCode(auth, "f1", "123456", async () => {

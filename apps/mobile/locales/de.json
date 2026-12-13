@@ -21,6 +21,8 @@
       "notTechnician": "Diese App ist für Techniker. Das Büro nutzt das Portal im Browser.",
       "rateLimited": "Zu viele Versuche. Warten Sie einige Minuten und versuchen Sie es erneut.",
       "offline": "Keine Internetverbindung. Prüfen Sie das Netz und versuchen Sie es erneut.",
+      "timeout": "Der Server hat nicht rechtzeitig geantwortet. Bitte versuchen Sie es erneut.",
+      "server": "Der Server funktioniert gerade nicht richtig. Bitte versuchen Sie es in einigen Minuten erneut.",
       "unknown": "Die Anmeldung ist fehlgeschlagen. Bitte erneut versuchen."
     }
   },
@@ -33,6 +35,7 @@
     "noWindow": "Ohne Termin",
     "overdue": "Überfällig",
     "offline": "Keine Verbindung. Die angezeigten Daten sind möglicherweise nicht aktuell.",
+    "serverError": "Der Server funktioniert gerade nicht richtig. Die angezeigten Daten sind möglicherweise nicht aktuell.",
     "loadError": "Die Aufträge konnten nicht geladen werden.",
     "retry": "Erneut versuchen"
   },
