@@ -161,15 +161,18 @@ describe("inviting staff", () => {
     ]);
   });
 
-  it("technician: account and profile only, no invite (no access until the field app)", async () => {
+  it("technician: invited like office staff (password and two-factor on the web, then the field app)", async () => {
     const user = userClient({ staff_email_in_use: ok(false), create_staff_profile: ok(target) });
     const { auth, calls } = fakeAuth();
     const result = await inviteStaff(
-      { supabase: user.client, session: admin, auth, portalUrl: null },
+      { supabase: user.client, session: admin, auth, portalUrl },
       { ...input, role: "technician" },
     );
-    expect(result).toEqual({ id: target, status: "no_access" });
-    expect(calls).toEqual(["create ana@example.com"]);
+    expect(result).toEqual({ id: target, status: "invited" });
+    expect(calls).toEqual([
+      "create ana@example.com",
+      `invite ana@example.com ${portalUrl}/auth/confirm`,
+    ]);
   });
 
   it("the tenant never comes from the client", async () => {
@@ -314,9 +317,13 @@ describe("role changes, removal and resending", () => {
       },
     ]);
 
-  it("resend: only to an invited or not-yet-invited admin or dispatcher of the admin's tenant", async () => {
-    for (const status of ["invited", "no_access"]) {
-      const user = userClient({ staff_list: listed(status) });
+  it("resend: only to invited or not-yet-invited staff of the admin's tenant, technicians too", async () => {
+    for (const [status, role] of [
+      ["invited", "dispatcher"],
+      ["no_access", "dispatcher"],
+      ["no_access", "technician"],
+    ]) {
+      const user = userClient({ staff_list: listed(status!, role) });
       const { auth, calls } = fakeAuth();
       await resendInvite({ supabase: user.client, session: admin, auth, portalUrl }, target);
       expect(calls).toEqual([`invite ana@example.com ${portalUrl}/auth/confirm`]);
@@ -324,7 +331,7 @@ describe("role changes, removal and resending", () => {
     for (const [status, role] of [
       ["active", "dispatcher"],
       ["removed", "dispatcher"],
-      ["no_access", "technician"],
+      ["active", "technician"],
     ]) {
       const user = userClient({ staff_list: listed(status!, role) });
       const { auth, calls } = fakeAuth();

@@ -24,7 +24,7 @@ Lint and format run from the repo root (`pnpm lint`, `pnpm format`). Run lint an
 
 ## Navigation & Routing
 
-Navigation is not set up yet. When the first screens are built, prefer **Expo Router** (routes in `src/app/`, `_layout.tsx` files define navigators, non-route code outside `src/app/`) and record the choice in `docs/decisions.md`. Docs: https://docs.expo.dev/router/introduction.md
+Expo Router (decided 2026-12-09): routes in `src/app/`, `_layout.tsx` files define navigators; signed-in and signed-out screens are separated with `Stack.Protected`. Plain logic lives in `lib/` (no React Native imports, tested with Vitest in Node); React Native code outside routes lives in `src/` (`components/`, `services.ts`, `session.tsx`). Screens read data only through the repository in `lib/data`, never the API client directly. Docs: https://docs.expo.dev/router/introduction.md
 
 ## Building with EAS
 

@@ -1,0 +1,200 @@
+import { describe, expect, it } from "vitest";
+import {
+  fieldAccessSchema,
+  fieldListQuerySchema,
+  fieldOrderDetailSchema,
+  fieldOrderListSchema,
+  groupFieldOrders,
+  localDate,
+  meSchema,
+  type FieldOrderSummary,
+} from "./field";
+
+const property = {
+  id: "00000000-0000-4000-8000-000000000001",
+  name: "Kuća Babić",
+  street: "Vidovdanska 1",
+  city: "Gradiška",
+};
+
+let n = 0;
+const order = (
+  windowFrom: string | null,
+  status: FieldOrderSummary["status"] = "scheduled",
+): FieldOrderSummary => {
+  n += 1;
+  return {
+    id: `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`,
+    type: "visit",
+    status,
+    priority: "normal",
+    windowFrom,
+    windowTo: windowFrom
+      ? new Date(new Date(windowFrom).getTime() + 3_600_000).toISOString()
+      : null,
+    property,
+    updatedAt: "2026-12-01T10:00:00.000Z",
+  };
+};
+
+describe("localDate: the local day in Sarajevo", () => {
+  it("follows the local midnight, not UTC (winter: UTC+1)", () => {
+    expect(localDate(new Date("2026-12-09T22:59:00Z"))).toBe("2026-12-09");
+    expect(localDate(new Date("2026-12-09T23:00:00Z"))).toBe("2026-12-10");
+  });
+
+  it("in summer the local midnight is 22:00 UTC", () => {
+    expect(localDate(new Date("2027-07-01T21:59:00Z"))).toBe("2027-07-01");
+    expect(localDate(new Date("2027-07-01T22:00:00Z"))).toBe("2027-07-02");
+  });
+});
+
+describe("groupFieldOrders: Moji nalozi", () => {
+  const today = "2026-12-09";
+
+  it("puts orders in progress (any day) and overdue scheduled orders first", () => {
+    const running = order("2026-12-06T08:00:00Z", "in_progress");
+    const overdue = order("2026-12-08T08:00:00Z");
+    const todays = order("2026-12-09T08:00:00Z");
+    const groups = groupFieldOrders([todays, overdue, running], today);
+    expect(groups.current.map((o) => o.id)).toEqual([running.id, overdue.id]);
+    expect(groups.today.map((o) => o.id)).toEqual([todays.id]);
+  });
+
+  it("today: scheduled and completed orders of the local day, by start time", () => {
+    const late = order("2026-12-09T15:00:00Z");
+    const early = order("2026-12-09T06:00:00Z");
+    const done = order("2026-12-09T10:00:00Z", "completed");
+    const groups = groupFieldOrders([late, done, early], today);
+    expect(groups.today.map((o) => o.id)).toEqual([early.id, done.id, late.id]);
+  });
+
+  it("the next 7 days grouped by local day; later days and older completed orders are left out", () => {
+    const tomorrowLate = order("2026-12-10T14:00:00Z");
+    const tomorrowEarly = order("2026-12-10T07:00:00Z");
+    const inSeven = order("2026-12-16T09:00:00Z");
+    const inEight = order("2026-12-17T09:00:00Z");
+    const oldDone = order("2026-12-08T09:00:00Z", "completed");
+    const groups = groupFieldOrders(
+      [inEight, inSeven, tomorrowLate, oldDone, tomorrowEarly],
+      today,
+    );
+    expect(groups.upcoming).toEqual([
+      { date: "2026-12-10", orders: [tomorrowEarly, tomorrowLate] },
+      { date: "2026-12-16", orders: [inSeven] },
+    ]);
+    expect(groups.current).toEqual([]);
+    expect(groups.today).toEqual([]);
+  });
+
+  it("an order at 00:30 local belongs to that local day, also on the night clocks change", () => {
+    // 23:30 UTC on 9 December is 00:30 on the 10th in Sarajevo (UTC+1).
+    const afterMidnight = order("2026-12-09T23:30:00Z");
+    expect(groupFieldOrders([afterMidnight], today).upcoming[0]?.date).toBe("2026-12-10");
+    // Summer time starts on 28 March 2027 at 02:00 local; 00:30 local is still UTC+1.
+    const dstNight = order("2027-03-27T23:30:00Z");
+    expect(groupFieldOrders([dstNight], "2027-03-27").upcoming[0]?.date).toBe("2027-03-28");
+  });
+
+  it("a scheduled order without a window goes first, so it is not lost", () => {
+    const noWindow = order(null);
+    expect(groupFieldOrders([noWindow], today).current).toEqual([noWindow]);
+  });
+});
+
+describe("fieldListQuerySchema", () => {
+  it("defaults to today and the next 7 days", () => {
+    expect(fieldListQuerySchema("2026-12-09").parse({})).toEqual({
+      from: "2026-12-09",
+      to: "2026-12-16",
+    });
+  });
+
+  it("accepts a range of up to 31 days, refuses invalid or reversed dates", () => {
+    const schema = fieldListQuerySchema("2026-12-09");
+    expect(schema.parse({ from: "2026-12-01", to: "2026-12-31" })).toEqual({
+      from: "2026-12-01",
+      to: "2026-12-31",
+    });
+    expect(schema.safeParse({ from: "2026-12-01", to: "2027-01-02" }).success).toBe(false);
+    expect(schema.safeParse({ from: "2026-12-10", to: "2026-12-09" }).success).toBe(false);
+    expect(schema.safeParse({ from: "2026-02-30", to: "2026-03-01" }).success).toBe(false);
+    expect(schema.safeParse({ from: "9.12.2026" }).success).toBe(false);
+  });
+});
+
+describe("response schemas (the app validates every response)", () => {
+  const detail = {
+    ...order("2026-12-09T08:00:00Z"),
+    description: "Provjetriti sve prostorije.",
+    property: {
+      ...property,
+      postalCode: "78400",
+      latitude: 45.1449,
+      longitude: 17.2551,
+      type: "house",
+      features: ["boiler_room", "garden"],
+      notes: null,
+    },
+    rooms: [{ id: "00000000-0000-4000-8000-0000000000a1", name: "Kuhinja" }],
+    checklist: [
+      {
+        id: "00000000-0000-4000-8000-0000000000b1",
+        text: "Provjeriti vlagu",
+        photoRequired: false,
+        perRoom: true,
+      },
+    ],
+    meters: [
+      {
+        id: "00000000-0000-4000-8000-0000000000c1",
+        meterType: "electricity",
+        label: "Struja VT",
+        unit: "kWh",
+        serialNumber: null,
+      },
+    ],
+    hasAccessDetails: true,
+  };
+
+  it("accept what the API sends", () => {
+    expect(
+      fieldOrderListSchema.parse({ orders: [order("2026-12-09T08:00:00Z")] }).orders,
+    ).toHaveLength(1);
+    expect(fieldOrderDetailSchema.parse(detail).hasAccessDetails).toBe(true);
+    expect(
+      fieldAccessSchema.parse({
+        keyLocation: "Kod komšije",
+        doorCode: "4711",
+        alarmCode: null,
+        neighbourName: "Marko",
+        neighbourPhone: "+387 65 000 000",
+        notes: null,
+      }).doorCode,
+    ).toBe("4711");
+    expect(
+      meSchema.parse({
+        id: property.id,
+        fullName: "Tehničar",
+        email: "t@example.com",
+        role: "technician",
+        tenantId: property.id,
+      }).role,
+    ).toBe("technician");
+  });
+
+  it("the order detail carries no access details, only whether they exist", () => {
+    const withCodes = { ...detail, access: { doorCode: "4711" } };
+    expect("access" in fieldOrderDetailSchema.parse(withCodes)).toBe(false);
+    expect(
+      fieldOrderDetailSchema.safeParse({ ...detail, hasAccessDetails: undefined }).success,
+    ).toBe(false);
+  });
+
+  it("refuse a response that drifted from the contract", () => {
+    expect(
+      fieldOrderListSchema.safeParse({ orders: [{ ...order(null), status: "lost" }] }).success,
+    ).toBe(false);
+    expect(fieldOrderDetailSchema.safeParse({ ...detail, rooms: "Kuhinja" }).success).toBe(false);
+  });
+});

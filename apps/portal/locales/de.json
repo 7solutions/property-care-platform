@@ -41,6 +41,8 @@
         "starting": "Wird vorbereitet…",
         "scan": "Scannen Sie den QR-Code mit Ihrer Authenticator-App.",
         "qrAlt": "QR-Code für die Authenticator-App",
+        "onThisPhone": "Sie haben diese Seite auf dem Telefon mit der Authenticator-App geöffnet? Fügen Sie das Konto mit einem Tippen hinzu:",
+        "openAuthenticator": "In der Authenticator-App öffnen",
         "manual": "Sie können den Code nicht scannen? Geben Sie diesen Schlüssel manuell ein:",
         "confirm": "Geben Sie dann den sechsstelligen Code ein, den die App anzeigt.",
         "submit": "Bestätigen und weiter",
@@ -73,6 +75,16 @@
         "weak": "Dieses Passwort ist nicht sicher genug (es ist möglicherweise aus einem Datenleck bekannt). Wählen Sie ein anderes.",
         "unavailable": "Das Passwort kann gerade nicht gespeichert werden. Bitte versuchen Sie es in einigen Minuten erneut."
       }
+    },
+    "fieldApp": {
+      "title": "Einrichtung abgeschlossen – melden Sie sich in der App an",
+      "subtitle": "Ihr Passwort und die Zwei-Faktor-Anmeldung sind eingerichtet. Das Portal ist für das Büro; Ihre Aufträge sehen Sie in der Außendienst-App.",
+      "steps": [
+        "Öffnen Sie die Außendienst-App auf dem Telefon.",
+        "Melden Sie sich mit derselben E-Mail und demselben Passwort an.",
+        "Geben Sie den sechsstelligen Code aus der Authenticator-App ein."
+      ],
+      "signOut": "Abmelden"
     }
   },
   "dashboard": {
@@ -142,7 +154,7 @@
         "name": "Vor- und Nachname",
         "email": "E-Mail-Adresse",
         "role": "Rolle",
-        "technicianHint": "Techniker erhalten ein Konto ohne Zugang; die Einladung folgt mit der Außendienst-App.",
+        "technicianHint": "Techniker erhalten eine Einladung per E-Mail: Sie richten im Web Passwort und Zwei-Faktor-Anmeldung ein und arbeiten dann in der Außendienst-App.",
         "submit": "Einladen",
         "submitting": "Senden…"
       },
@@ -158,7 +170,6 @@
       "sendInvite": "Einladung senden",
       "resendInvite": "Einladung erneut senden",
       "sendPasswordLink": "Link zum Festlegen des Passworts senden",
-      "technicianInviteLater": "Einladungen für Techniker kommen mit der Außendienst-App.",
       "remove": "Entfernen",
       "confirmRole": "Rolle von {name} auf „{role}“ ändern?",
       "confirmRemove": "{name} entfernen? Der Zugang endet sofort und alle Sitzungen werden abgemeldet. Der Verlauf bleibt erhalten.",

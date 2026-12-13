@@ -46,6 +46,13 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
     actions: ["visit.perform"],
     allowed: ["technician"],
   },
+  // Decided 2026-12-09: on site, the technician of an open order requests the access details
+  // (audited). The office reads them on the property page (property.viewAccess).
+  {
+    row: "Request access details for an assigned open order (field app)",
+    actions: ["workOrder.viewAccess"],
+    allowed: ["technician"],
+  },
   { row: "Publish report to owner", actions: ["report.publish"], allowed: ["admin", "dispatcher"] },
   {
     row: "Enter a visit report in the portal (pilot, before the field app)",

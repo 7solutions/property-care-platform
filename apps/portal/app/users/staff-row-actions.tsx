@@ -97,11 +97,7 @@ export function StaffRowActions({
         >
           {s.changeRole}
         </Button>
-        {member.role === "technician" && member.status === "no_access" ? (
-          <Button type="button" variant="secondary" disabled title={s.technicianInviteLater}>
-            {s.sendInvite}
-          </Button>
-        ) : canInvite ? (
+        {canInvite ? (
           <form action={inviteAction}>
             <input type="hidden" name="id" value={member.id} />
             <Button type="submit" variant="secondary" disabled={invitePending}>

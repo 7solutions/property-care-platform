@@ -633,8 +633,13 @@ describe("last admin: only admins with a password and a verified TOTP factor, no
 });
 
 describe("status on the Korisnici page: 'active' only with a password and a verified TOTP factor", () => {
-  const statusOf = (role: string, access: Access) =>
+  const statusOf = (role: string, access: Access, switchedOff = false) =>
     asOwner(pg, async (tx) => {
+      if (switchedOff) {
+        await tx.exec(
+          "create or replace function app.technician_access_enabled() returns boolean language sql stable as 'select false'",
+        );
+      }
       const id = await staffWith(tx, role, access);
       await become(tx, claimsFor("adminA"));
       return (
@@ -681,10 +686,15 @@ describe("status on the Korisnici page: 'active' only with a password and a veri
     expect(await statusOf("dispatcher", { invitedAt: null })).toBe("no_access");
   });
 
-  it("technicians stay without access while technician access is switched off", async () => {
+  it("technicians follow the same rules now that technician access is on (migration 0027)", async () => {
     expect(await statusOf("technician", { invitedAt: null })).toBe("no_access");
-    expect(await statusOf("technician", {})).toBe("no_access");
-    expect(await statusOf("technician", ready)).toBe("no_access");
+    expect(await statusOf("technician", {})).toBe("invited");
+    expect(await statusOf("technician", { lastSignInAt: now(), password: true })).toBe("invited");
+    expect(await statusOf("technician", ready)).toBe("active");
+  });
+
+  it("with the switch off, technicians would show no access again", async () => {
+    expect(await statusOf("technician", ready, true)).toBe("no_access");
   });
 });
 
@@ -724,8 +734,8 @@ describe("password link: staff who signed in without a password", () => {
         return list;
       };
       return {
-        expected: [needs, needsAdmin],
-        excluded: [withPassword, neverSignedIn, technician, removed, banned],
+        expected: [needs, needsAdmin, technician],
+        excluded: [withPassword, neverSignedIn, removed, banned],
         admin: await ids("adminA"),
         adminAal1: await ids("adminA", "aal1"),
         dispatcher: await ids("dispatcherA"),
@@ -768,6 +778,21 @@ describe("password link: staff who signed in without a password", () => {
     ]);
   });
 
+  it("technicians get one too, now that technician access is on", async () => {
+    const email = await asOwner(pg, async (tx) => {
+      const id = await staffWith(tx, "technician", linkOpened);
+      await become(tx, claimsFor("adminA"));
+      return (
+        await one<{ email: string | null }>(
+          tx,
+          "select public.request_password_link($1) as email",
+          [id],
+        )
+      ).email;
+    });
+    expect(email).toMatch(/@/);
+  });
+
   it("refused for anyone who does not need it, for dispatchers, for oneself and across tenants", async () => {
     const attempt = (access: Access | null, role = "dispatcher", person: Person = "adminA") =>
       asOwner(pg, async (tx) => {
@@ -778,7 +803,6 @@ describe("password link: staff who signed in without a password", () => {
     const notNeeded = /does not need a password link/;
     await expect(attempt({ lastSignInAt: now(), password: true })).rejects.toThrow(notNeeded);
     await expect(attempt({})).rejects.toThrow(notNeeded);
-    await expect(attempt(linkOpened, "technician")).rejects.toThrow(notNeeded);
     await expect(attempt(ready)).rejects.toThrow(notNeeded);
     await expect(attempt(linkOpened, "dispatcher", "dispatcherA")).rejects.toThrow(
       /Only an admin can manage staff/,

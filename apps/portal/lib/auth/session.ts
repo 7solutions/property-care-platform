@@ -23,6 +23,7 @@ export async function requirePortalPage(): Promise<
   const access = portalAccess(session);
   if (access === "login" || !session) redirect(paths.login);
   if (access === "secondFactor") redirect(paths.verify);
+  if (access === "fieldApp") redirect(paths.fieldApp);
   if (access === "allowed" && !(await profileIsActive(session.userId))) {
     // Removed (or moved) since the token was issued: the database already refuses every read;
     // show the no-access screen instead of an empty portal (decided 2026-12-08).
@@ -43,7 +44,17 @@ async function profileIsActive(userId: string): Promise<boolean> {
   return data !== null;
 }
 
-/** For the two-factor pages: only signed-in office staff who still need aal2. */
+/** For the setup-complete page: technicians with two-factor login (decided 2026-12-09). */
+export async function requireFieldAppPage(): Promise<Session> {
+  const session = await getSession();
+  const access = portalAccess(session);
+  if (access === "login" || !session) redirect(paths.login);
+  if (access === "secondFactor") redirect(paths.verify);
+  if (access !== "fieldApp") redirect(paths.home);
+  return session;
+}
+
+/** For the two-factor pages: only signed-in staff (office and technicians) who still need aal2. */
 export async function requireSecondFactorPage(): Promise<Session> {
   const session = await getSession();
   const access = portalAccess(session);

@@ -6,7 +6,7 @@ import { paths, portalAccess } from "@/lib/auth/access";
 import { secondFactorErrorKey, type SecondFactorErrorKey } from "@/lib/auth/errors";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { getSession } from "@/lib/auth/session";
-import { parseTotpCode } from "@/lib/auth/totp";
+import { authenticatorUri, parseTotpCode } from "@/lib/auth/totp";
 import { getMessages } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 
@@ -15,7 +15,7 @@ export type CodeState = { error: CodeErrorKey | null };
 
 export type EnrollmentState =
   | { status: "idle" }
-  | { status: "ready"; factorId: string; qrCode: string; secret: string }
+  | { status: "ready"; factorId: string; qrCode: string; secret: string; uri: string | null }
   | { status: "error"; error: SecondFactorErrorKey };
 
 /** Server actions run outside the pages, so they check the session again. */
@@ -73,6 +73,7 @@ export async function startEnrollment(): Promise<EnrollmentState> {
     factorId: enrolled.data.id,
     qrCode: enrolled.data.totp.qr_code,
     secret: enrolled.data.totp.secret,
+    uri: authenticatorUri(enrolled.data.totp.uri),
   };
 }
 

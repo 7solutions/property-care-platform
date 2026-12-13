@@ -1,7 +1,6 @@
 import type { PGlite, Transaction } from "@electric-sql/pglite";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import {
-  accessRows,
   assets,
   claimsFor,
   contracts,
@@ -26,8 +25,8 @@ import { asOwner, asUser, become, becomeService, createTestDb, rows } from "./ha
 // Work orders, checklist templates and monthly visits (docs/fsd.md §4, §4.1, §5 E AP-40 to
 // AP-43, §8; decisions of 2026-12-07). The office plans and assigns; the status follows the
 // plan (Draft until date and technician are set); field, review, quote and billing statuses
-// are not set from the portal. Technician access is written but switched off until the field
-// app has two-factor login.
+// are not set from the portal. Technician access is on since migration 0027 (the field
+// app has two-factor login).
 
 let pg: PGlite;
 
@@ -95,10 +94,11 @@ describe("work orders: who sees and writes them", () => {
     expect(await visible("adminB")).toEqual([]);
   });
 
-  it("owners, members and (while switched off) technicians see none", async () => {
-    for (const person of ["owner1", "member1", "technicianA"] as const) {
+  it("owners and members see none; a technician only their assigned order", async () => {
+    for (const person of ["owner1", "member1"] as const) {
       expect(await visible(person), person).toEqual([]);
     }
+    expect(await visible("technicianA")).toEqual([workOrders.wo1.id]);
   });
 
   it("a dispatcher creates and plans; owners and technicians cannot write", async () => {
@@ -571,11 +571,11 @@ describe("monthly visits from active contracts (AP-40)", () => {
   });
 });
 
-describe("technician access (written now, switched off until the field app has 2FA)", () => {
-  /** Turns the switch on inside the test's transaction (rolled back afterwards). */
-  const switchOn = (tx: Transaction) =>
+describe("technician access (on since migration 0027; access details: see field-app.test.ts)", () => {
+  /** Turns the switch off inside the test's transaction (rolled back afterwards). */
+  const switchOff = (tx: Transaction) =>
     tx.exec(
-      "create or replace function app.technician_access_enabled() returns boolean language sql stable as 'select true'",
+      "create or replace function app.technician_access_enabled() returns boolean language sql stable as 'select false'",
     );
 
   const seenAs = (
@@ -584,7 +584,7 @@ describe("technician access (written now, switched off until the field app has 2
     on = true,
   ) =>
     asOwner(pg, async (tx) => {
-      if (on) await switchOn(tx);
+      if (!on) await switchOff(tx);
       await prepare(tx);
       await become(tx, claims);
       const ids = async (table: string) =>
@@ -605,20 +605,20 @@ describe("technician access (written now, switched off until the field app has 2
     expect(Object.values(seen).flat()).toEqual([]);
   });
 
-  it("switched on: the assigned order, its property, rooms, equipment and access while open", async () => {
+  it("the assigned order, its property, rooms and equipment; access details never through the table", async () => {
     const seen = await seenAs(claimsFor("technicianA"));
     expect(seen).toEqual({
       workOrders: [workOrders.wo1.id],
       properties: [properties.p1.id],
       rooms: [rooms.r1Kitchen.id, rooms.r1Boiler.id],
       assets: [assets.a1Boiler.id],
-      access: [accessRows.p1Access.id],
+      access: [],
       contracts: [],
       customers: [],
     });
   });
 
-  it("access details only while the order is open; nothing for drafts or cancelled orders", async () => {
+  it("a completed order stays visible; drafts and cancelled orders show nothing", async () => {
     const completed = await seenAs(claimsFor("technicianA"), async (tx) => {
       await tx.query("update work_order set status = 'completed' where id = $1", [
         workOrders.wo1.id,
@@ -666,7 +666,6 @@ describe("technician access (written now, switched off until the field app has 2
   it("technicians still cannot write work orders", async () => {
     await expect(
       asOwner(pg, async (tx) => {
-        await switchOn(tx);
         await become(tx, claimsFor("technicianA"));
         const result = await tx.query("update work_order set description = 'x' where id = $1", [
           workOrders.wo1.id,

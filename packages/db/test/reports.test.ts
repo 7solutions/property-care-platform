@@ -183,11 +183,11 @@ describe("starting the report (scheduled → in progress)", () => {
     ).rejects.toThrow(/Only a scheduled work order can be started/);
   });
 
-  it("owners, other tenants, technicians (switched off) and aal1 sessions find no order", async () => {
+  it("owners, other tenants and aal1 sessions find no order (technicians: see below)", async () => {
     for (const [person, aal] of [
       ["owner1", undefined],
       ["adminB", undefined],
-      ["technicianA", undefined],
+      ["technicianA", "aal1"],
       ["dispatcherA", "aal1"],
     ] as [Person, "aal1" | undefined][]) {
       await expect(
@@ -1159,15 +1159,9 @@ describe("owners read published reports only through the owner_report views", ()
   });
 });
 
-describe("technicians (written now, switched off until the field app has 2FA)", () => {
-  const switchOn = (tx: Transaction) =>
-    tx.exec(
-      "create or replace function app.technician_access_enabled() returns boolean language sql stable as 'select true'",
-    );
-
-  it("switched on: the assigned technician enters and submits; the app channel is recorded", async () => {
+describe("technicians (technician access on since migration 0027)", () => {
+  it("the assigned technician enters and submits; the app channel is recorded", async () => {
     const result = await asOwner(pg, async (tx) => {
-      await switchOn(tx);
       await become(tx, claimsFor("technicianA"));
       await start(tx, wo3, null);
       await saveAnswers(tx, okAnswers());
@@ -1200,9 +1194,8 @@ describe("technicians (written now, switched off until the field app has 2FA)", 
     });
   });
 
-  it("switched on: another technician sees none of the report's answers, readings or photos", async () => {
+  it("another technician sees none of the report's answers, readings or photos", async () => {
     const seen = await asOwner(pg, async (tx) => {
-      await switchOn(tx);
       await readyReport(tx);
       await tx.query("select public.save_meter_readings($1, $2)", [
         wo3,
@@ -1228,7 +1221,7 @@ describe("technicians (written now, switched off until the field app has 2FA)", 
     expect(seen).toEqual({ assigned: [3, 1, 1], other: [0, 0, 0] });
   });
 
-  it("switched on: another technician or tenant finds no order", async () => {
+  it("another technician or tenant finds no order", async () => {
     for (const claims of [
       {
         sub: technicians.technician2.id,
@@ -1245,7 +1238,6 @@ describe("technicians (written now, switched off until the field app has 2FA)", 
     ]) {
       await expect(
         asOwner(pg, async (tx) => {
-          await switchOn(tx);
           await become(tx, claims);
           await start(tx, wo3, null);
         }),

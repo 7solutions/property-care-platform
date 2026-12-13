@@ -37,7 +37,7 @@ export const customerMemberRoleEnum = pgEnum("customer_member_role", customerRol
 export const languageEnum = pgEnum("language", languages);
 export const customerStatusEnum = pgEnum("customer_status", customerStatuses);
 export const customerSourceEnum = pgEnum("customer_source", customerSources);
-export const auditActionEnum = pgEnum("audit_action", ["insert", "update", "delete"]);
+export const auditActionEnum = pgEnum("audit_action", ["insert", "update", "delete", "read"]);
 
 export const propertyTypeEnum = pgEnum("property_type", propertyTypes);
 export const propertyStatusEnum = pgEnum("property_status", propertyStatuses);

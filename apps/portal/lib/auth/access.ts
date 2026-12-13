@@ -34,18 +34,23 @@ export function parseClaims(claims: unknown): Session | null {
   };
 }
 
-export type PortalAccess = "login" | "denied" | "secondFactor" | "allowed";
+export type PortalAccess = "login" | "denied" | "secondFactor" | "fieldApp" | "allowed";
 
 /**
  * The portal is for the office: admin and dispatcher of a tenant (docs/fsd.md, section 3),
  * always with two-factor login (section 9). The database enforces the same: staff policies
  * require aal2 (packages/db, migration 0004).
+ *
+ * Technicians (decided 2026-12-09) use the portal only to set up their login: after the invite
+ * link they choose a password and set up two-factor login here, then see a page that sends them
+ * to the field app ("fieldApp"). They never get portal pages or actions.
  */
 export function portalAccess(session: Session | null): PortalAccess {
   if (!session) return "login";
-  if (!session.tenantId || !canUsePortal(session.staffRole)) return "denied";
+  const technician = session.staffRole === "technician";
+  if (!session.tenantId || (!canUsePortal(session.staffRole) && !technician)) return "denied";
   if (session.aal !== "aal2") return "secondFactor";
-  return "allowed";
+  return technician ? "fieldApp" : "allowed";
 }
 
 /** Which two-factor page a user at aal1 needs: set up an authenticator, or enter a code. */
@@ -61,6 +66,8 @@ export const paths = {
   setPassword: "/login/set-password",
   /** The invite link from Supabase's email lands here (token_hash, type=invite). */
   confirm: "/auth/confirm",
+  /** Technicians with two-factor login set up: "sign in in the field app". */
+  fieldApp: "/login/field-app",
   home: "/",
 } as const;
 
@@ -89,14 +96,17 @@ export function routeRequest(
     return portalAccess(session) === "login" ? paths.login : null;
   }
 
+  const isFieldApp = pathname === paths.fieldApp;
   switch (portalAccess(session)) {
     case "login":
       return isLogin ? null : withNext(paths.login, pathname, search);
     case "secondFactor":
       return isSecondFactor ? null : withNext(paths.verify, pathname, search);
+    case "fieldApp":
+      return isFieldApp ? null : paths.fieldApp;
     case "denied":
     case "allowed":
-      return isLogin || isSecondFactor ? paths.home : null;
+      return isLogin || isSecondFactor || isFieldApp ? paths.home : null;
   }
 }
 

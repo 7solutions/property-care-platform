@@ -68,13 +68,16 @@ Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable` picks th
 | Migration from schema change | `pnpm db:generate` (writes SQL to `packages/db/migrations`; commit it) |
 | Apply migrations | `pnpm db:migrate` (uses `DATABASE_URL` from `.env.local`; refuses when `APP_ENV=production`) |
 | Inspect database | `pnpm db:studio` |
+| Mutation checks for a migration | `pnpm --filter @pcp/db mutate <set> [--only 3,6-14]` with a set in `packages/db/scripts/mutations/` (e.g. `0027-field-app`): each mutation breaks one rule and the listed tests must fail. Runs on a temporary copy of the migrations (`PCP_TEST_MIGRATIONS_DIR`); never edits files in `packages/db/migrations`, and checks their hashes before and after. Not in CI (about a minute per mutation); run it for every migration with security rules and add the set to the PR |
 | Storage buckets | `pnpm storage:setup` (creates or updates the private `property-photos` and `approval-evidence` buckets through the Storage admin API; idempotent; refuses `APP_ENV=production`) |
 | Seed | `pnpm db:seed` (development tenant, admin user and optional second admin from `SEED_*` in `.env.local`; idempotent; refuses `APP_ENV=production`) |
-| Staff for manual testing | `pnpm db:seed:staff` (one dispatcher who can log in and one technician without access, from `SEED_DISPATCHER_*` and `SEED_TECHNICIAN_*` in `.env.local`, in the seeded tenant; idempotent; runs only with `APP_ENV=development`) |
+| Staff for manual testing | `pnpm db:seed:staff` (one dispatcher who can log in and one technician, who can log in only with `SEED_TECHNICIAN_PASSWORD` set, from `SEED_DISPATCHER_*` and `SEED_TECHNICIAN_*` in `.env.local`, in the seeded tenant; idempotent; runs only with `APP_ENV=development`) |
 | Supabase project setup (once per environment) | apply migrations, run `pnpm storage:setup`, then in the dashboard: Authentication > Hooks > Custom Access Token → `public.custom_access_token_hook`; Authentication > Multi-Factor: TOTP enabled (default); JWT expiry 900 s; refresh token reuse detection on; public sign-up off; staff invites: `PORTAL_URL`, redirect allow list and the "Invite user" and "Reset password" email templates (`docs/runbook.md`, "Staff invites"). See `docs/decisions.md` (2026-12-06 auth, 2026-12-07 two-factor, 2026-12-08 staff management) |
 | Add a dependency | `pnpm --filter <package> add <dep>`; in `apps/mobile` use `pnpm exec expo install <dep>`; shared versions go in the `catalog` in `pnpm-workspace.yaml` |
 | Add a shadcn/ui component | in `apps/portal`: `pnpm dlx shadcn@latest add <component>` |
 | Design tokens after editing `docs/design-system/tokens.json` | `pnpm tokens:generate` (rewrites `packages/shared/design-tokens`; commit the result, a test fails if it is stale) |
 | Mobile diagnostics | `pnpm --filter @pcp/mobile doctor` |
+| Field app on a phone (Expo Go) | fill in `apps/mobile/.env.local` (see `apps/mobile/.env.example`), run the portal (`pnpm --filter @pcp/portal dev`) and `pnpm --filter @pcp/mobile dev`, scan the QR code; steps in `docs/runbook.md`, "Field app against the development project" |
+| Field app bundling check | in `apps/mobile`: `pnpm exec expo export --platform android --output-dir <temp dir>` (the Android JavaScript bundle builds; no emulator needed) |
 
 Workspace packages are `@pcp/portal`, `@pcp/mobile`, `@pcp/alarms`, `@pcp/db` and `@pcp/shared`; they import each other as TypeScript source (no build step). Never run `drizzle-kit push`: every change goes through a generated migration.

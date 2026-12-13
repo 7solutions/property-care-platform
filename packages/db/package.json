@@ -15,7 +15,8 @@
     "db:studio": "drizzle-kit studio",
     "db:seed": "tsx src/seed.ts",
     "storage:setup": "tsx src/storage-setup.ts",
-    "db:seed:staff": "tsx src/seed-staff.ts"
+    "db:seed:staff": "tsx src/seed-staff.ts",
+    "mutate": "tsx scripts/mutate.ts"
   },
   "dependencies": {
     "@pcp/shared": "workspace:*",

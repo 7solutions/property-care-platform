@@ -131,7 +131,8 @@ export async function listStaff(caller: StaffCaller): Promise<StaffRow[]> {
  * Invite a staff member. The account is created without a password, then the profile is attached
  * with the admin's token (create_staff_profile accepts only that fresh account, in the admin's
  * tenant), and only then is the invite email sent, so no email goes out for a profile that failed.
- * Technicians get no invite until technician access is switched on with the field app.
+ * Technicians are invited the same way: they set a password and two-factor login on the web, then
+ * sign in in the field app (decided 2026-12-09).
  */
 export async function inviteStaff(
   caller: StaffCaller,
@@ -163,7 +164,6 @@ export async function inviteStaff(
     throw fromDbError(profile.error);
   }
 
-  if (role === "technician") return { id: account.id, status: "no_access" };
   if (!caller.portalUrl) {
     console.error("PORTAL_URL is not set: the invite was not sent");
     return { id: account.id, status: "no_access", inviteFailed: true };

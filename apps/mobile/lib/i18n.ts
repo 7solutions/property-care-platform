@@ -14,3 +14,13 @@ const messages: Record<Locale, Messages> = { bs, de, en };
 export function getMessages(locale: Locale = defaultLocale): Messages {
   return messages[locale];
 }
+
+/**
+ * The UI language from the device's language (expo-localization languageCode). Serbian and
+ * Croatian speakers read Bosnian (Latin) without trouble; anything else unknown gets Bosnian.
+ */
+export function localeFromLanguage(languageCode: string | null | undefined): Locale {
+  const code = languageCode?.toLowerCase();
+  if (code === "de" || code === "en") return code;
+  return defaultLocale;
+}

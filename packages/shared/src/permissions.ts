@@ -26,6 +26,7 @@ export const actions = [
   "visit.plan",
   "workOrder.view",
   "workOrder.manage",
+  "workOrder.viewAccess",
   "checklist.manage",
   "visit.perform",
   "report.publish",
@@ -70,7 +71,7 @@ const rules: Record<Action, Rule> = {
   // AP-20 to AP-22; deletion (soft) is the administrator's (§3).
   "property.update": office,
   "property.delete": ["admin"],
-  // §12: access codes visible only to roles that need them; technicians come with work orders.
+  // §12: access codes visible only to roles that need them; technicians: workOrder.viewAccess.
   "property.viewAccess": office,
   // AP-21: the office records the initial inspection until the field app exists.
   "inspection.edit": office,
@@ -93,6 +94,9 @@ const rules: Record<Action, Rule> = {
   // Decided 2026-12-07: checklist templates are settings; admins edit, dispatchers read them.
   "checklist.manage": ["admin"],
   "visit.perform": ["technician"],
+  // Decided 2026-12-09: the technician of an open order requests the access details on site,
+  // each read audited (GET /api/v1/work-orders/{id}/access).
+  "workOrder.viewAccess": ["technician"],
   "report.publish": office,
   // Decided 2026-12-07: for the pilot the office enters visit reports in the portal, through
   // the same API the field app will use.
