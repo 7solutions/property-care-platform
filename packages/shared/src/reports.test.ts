@@ -194,10 +194,48 @@ describe("report steps", () => {
       photoId: other,
       roomId: null,
       answerId: null,
+      itemId: null,
       takenAt: null,
+      latitude: null,
+      longitude: null,
     });
     expect(photoConfirmBodySchema.safeParse({ photoId: other, takenAt: "yesterday" }).success).toBe(
       false,
     );
+  });
+
+  it("the field app names a photo's answer by item and room, with where it was taken (FA-22)", () => {
+    expect(
+      photoConfirmBodySchema.parse({
+        photoId: other,
+        itemId: item,
+        roomId: room,
+        takenAt: "2030-01-10T08:00:00+01:00",
+        latitude: 45.1449,
+        longitude: "17.2546",
+      }),
+    ).toEqual({
+      photoId: other,
+      itemId: item,
+      roomId: room,
+      answerId: null,
+      takenAt: "2030-01-10T08:00:00+01:00",
+      latitude: 45.1449,
+      longitude: 17.2546,
+    });
+    // Either the answer id (portal) or the item (app), not both.
+    expect(
+      issues(photoConfirmBodySchema.safeParse({ photoId: other, itemId: item, answerId: room })),
+    ).toEqual({ itemId: "invalid" });
+    // Both coordinates or neither, in range.
+    expect(issues(photoConfirmBodySchema.safeParse({ photoId: other, latitude: 45 }))).toEqual({
+      latitude: "invalid",
+    });
+    expect(
+      issues(photoConfirmBodySchema.safeParse({ photoId: other, latitude: 91, longitude: 17 })),
+    ).toEqual({ latitude: "outOfRange" });
+    expect(
+      issues(photoConfirmBodySchema.safeParse({ photoId: other, latitude: 45, longitude: -181 })),
+    ).toEqual({ longitude: "outOfRange" });
   });
 });

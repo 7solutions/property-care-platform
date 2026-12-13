@@ -108,7 +108,13 @@ const staffHelpers = [
 ] as const;
 
 // Field app (0027): technicians read access details only through work_order_access (audited).
-const fieldFunctions = ["work_order_access(uuid)", "work_order_has_access_details(uuid)"] as const;
+// Field app PR 2 (0028): the photo's answer by item and room, and each meter's last readings.
+const fieldFunctions = [
+  "work_order_access(uuid)",
+  "work_order_has_access_details(uuid)",
+  "work_order_photo_answer(uuid, uuid, uuid)",
+  "work_order_meter_history(uuid)",
+] as const;
 const fieldHelpers = [
   "app.open_assigned_order(uuid)",
   "app.order_access_row(public.work_order)",

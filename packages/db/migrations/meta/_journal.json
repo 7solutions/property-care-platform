@@ -197,6 +197,13 @@
       "when": 1796822781154,
       "tag": "0027_field_app_technician_access",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797179384957,
+      "tag": "0028_field_app_visit",
+      "breakpoints": true
     }
   ]
 }

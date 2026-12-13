@@ -84,6 +84,8 @@ export const fieldOrderDetailSchema = fieldOrderSummarySchema.extend({
       label: z.string(),
       unit: z.string(),
       serialNumber: nullableText,
+      /** FA-26: the last two readings of earlier visits, newest first (for the warning). */
+      history: z.array(z.object({ value: z.number(), readAt: z.string() })).max(2),
     }),
   ),
   hasAccessDetails: z.boolean(),
