@@ -30,6 +30,29 @@ export function readExifCaptureTime(
   }
 }
 
+/**
+ * The capture time of a photo the field app took (FA-22): the EXIF tags the camera returned
+ * (DateTimeOriginal with its offset, then DateTimeDigitized, then DateTime; without an offset
+ * the time is read in the properties' zone), else the moment the app took it.
+ */
+export function photoCaptureTime(
+  tags: Record<string, unknown> | null | undefined,
+  takenAt: Date,
+  timeZone: string = PROPERTY_TIME_ZONE,
+): string {
+  const text = (key: string) => (typeof tags?.[key] === "string" ? (tags[key] as string) : undefined);
+  const candidates: [string | undefined, string | undefined][] = [
+    [text("DateTimeOriginal"), text("OffsetTimeOriginal") ?? text("OffsetTime")],
+    [text("DateTimeDigitized"), text("OffsetTimeDigitized") ?? text("OffsetTime")],
+    [text("DateTime"), text("OffsetTime")],
+  ];
+  for (const [value, offset] of candidates) {
+    const time = value ? toUtc(value, offset, timeZone) : null;
+    if (time) return time.toISOString();
+  }
+  return takenAt.toISOString();
+}
+
 type ExifTags = {
   dateTime?: string;
   dateTimeOriginal?: string;

@@ -91,6 +91,7 @@ export const radius = {
 export const size = {
   touchTarget: 44,
   buttonHeight: 52,
+  photoThumb: 72,
   controlHeight: 42,
   navWidth: 240,
   scheduleLabelWidth: 150,
@@ -175,6 +176,7 @@ export const tailwindNames = {
     "20",
     "touch-target",
     "button-height",
+    "photo-thumb",
     "control-height",
     "nav-width",
     "schedule-label-width",
