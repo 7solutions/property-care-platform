@@ -58,7 +58,7 @@ describe("what is missing before submitting (same rules as submit_work_order)", 
   it("nothing when every item is answered in every room and required photos are there", () => {
     expect(
       missingForSubmit(checklist, rooms, allAnswered, [{ itemId: "facade", roomId: null }]),
-    ).toEqual({ missingAnswers: [], missingPhotos: [] });
+    ).toEqual({ missingAnswers: [], missingPhotos: [], missingMeterPhotos: [] });
   });
 
   it("an unanswered item, and a per-room item for each room without an answer", () => {
@@ -71,6 +71,7 @@ describe("what is missing before submitting (same rules as submit_work_order)", 
         { itemId: "roof", roomId: null },
       ],
       missingPhotos: [],
+      missingMeterPhotos: [],
     });
   });
 
@@ -78,6 +79,7 @@ describe("what is missing before submitting (same rules as submit_work_order)", 
     expect(missingForSubmit(checklist, rooms, allAnswered, [])).toEqual({
       missingAnswers: [],
       missingPhotos: [{ itemId: "facade", roomId: null }],
+      missingMeterPhotos: [],
     });
     const notPossible = allAnswered.map((a) =>
       a.itemId === "facade" ? { ...a, result: "not_possible" as const } : a,
@@ -85,6 +87,7 @@ describe("what is missing before submitting (same rules as submit_work_order)", 
     expect(missingForSubmit(checklist, rooms, notPossible, [])).toEqual({
       missingAnswers: [],
       missingPhotos: [],
+      missingMeterPhotos: [],
     });
   });
 
@@ -99,13 +102,33 @@ describe("what is missing before submitting (same rules as submit_work_order)", 
         { itemId: "facade", roomId: kitchen },
         { itemId: "humidity", roomId: boiler },
       ]),
-    ).toEqual({ missingAnswers: [], missingPhotos: [{ itemId: "facade", roomId: boiler }] });
+    ).toEqual({
+      missingAnswers: [],
+      missingPhotos: [{ itemId: "facade", roomId: boiler }],
+      missingMeterPhotos: [],
+    });
+  });
+
+  it("every meter reading needs its photo (FA-26); a meter without a reading needs none", () => {
+    const photo = [{ itemId: "facade", roomId: null }];
+    const readings = [
+      { meterId: "water", photoId: "p-water" },
+      { meterId: "power", photoId: null },
+    ];
+    expect(missingForSubmit(checklist, rooms, allAnswered, photo, readings)).toEqual({
+      missingAnswers: [],
+      missingPhotos: [],
+      missingMeterPhotos: [{ meterId: "power" }],
+    });
+    expect(
+      missingForSubmit(checklist, rooms, allAnswered, photo, [readings[0]!]).missingMeterPhotos,
+    ).toEqual([]);
   });
 
   it("a per-room item on a property without rooms asks for nothing (as the database)", () => {
     expect(
       missingForSubmit([{ id: "humidity", perRoom: true, photoRequired: true }], [], [], []),
-    ).toEqual({ missingAnswers: [], missingPhotos: [] });
+    ).toEqual({ missingAnswers: [], missingPhotos: [], missingMeterPhotos: [] });
   });
 });
 

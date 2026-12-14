@@ -204,6 +204,20 @@
       "when": 1797179384957,
       "tag": "0028_field_app_visit",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797274080883,
+      "tag": "0029_meter_photo_required",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797274709005,
+      "tag": "0030_submit_retry_after_publish",
+      "breakpoints": true
     }
   ]
 }

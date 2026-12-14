@@ -34,16 +34,22 @@ type AnswerState = AnswerKey & { result: "ok" | "issue" | "not_possible" };
 const keyOf = (a: AnswerKey) => `${a.itemId}/${a.roomId ?? ""}`;
 
 /**
- * What the server's submit_work_order would refuse (migration 0016): an answer for every item,
- * in every room for items checked per room, and a photo on every answer of a photo-required
- * item unless it could not be checked (FA-21). Same order as the checklist, then the rooms.
+ * What the server's submit_work_order would refuse (migrations 0016, 0029): an answer for every
+ * item, in every room for items checked per room, a photo on every answer of a photo-required
+ * item unless it could not be checked (FA-21), and a meter photo on every reading (FA-26). Same
+ * order as the checklist, then the rooms; readings in the order given.
  */
 export function missingForSubmit(
   checklist: readonly ChecklistItemRule[],
   rooms: readonly { id: string }[],
   answers: readonly AnswerState[],
   photos: readonly AnswerKey[],
-): { missingAnswers: AnswerKey[]; missingPhotos: AnswerKey[] } {
+  readings: readonly { meterId: string; photoId: string | null }[] = [],
+): {
+  missingAnswers: AnswerKey[];
+  missingPhotos: AnswerKey[];
+  missingMeterPhotos: { meterId: string }[];
+} {
   const answered = new Map(answers.map((a) => [keyOf(a), a]));
   const photographed = new Set(photos.map(keyOf));
   const missingAnswers: AnswerKey[] = [];
@@ -65,7 +71,10 @@ export function missingForSubmit(
       }
     }
   }
-  return { missingAnswers, missingPhotos };
+  const missingMeterPhotos = readings
+    .filter((reading) => reading.photoId === null)
+    .map((reading) => ({ meterId: reading.meterId }));
+  return { missingAnswers, missingPhotos, missingMeterPhotos };
 }
 
 /** The server accepts 0 to 1440 minutes. */
