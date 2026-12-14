@@ -141,8 +141,13 @@ function MissingList({ lines, tone }: { lines: MissingLine[]; tone: "warning" | 
     <Banner tone={tone}>
       {lines
         .map((line) => {
+          if (line.kind === "meterPhoto") {
+            const meter = line.text || (line.meterType ? t.property.meter[line.meterType] : "");
+            return `• ${interpolate(t.visit.missingMeterPhoto, { meter })}`;
+          }
           const item = line.roomName ? `${line.text} (${line.roomName})` : line.text;
-          return `• ${interpolate(line.kind === "answer" ? t.visit.missingAnswer : t.visit.missingPhoto, { item })}`;
+          const template = line.kind === "answer" ? t.visit.missingAnswer : t.visit.missingPhoto;
+          return `• ${interpolate(template, { item })}`;
         })
         .join("\n")}
     </Banner>

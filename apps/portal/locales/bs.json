@@ -1168,6 +1168,9 @@
       "saving": "Čuvanje…",
       "saved": "Stanja su sačuvana.",
       "nothing": "Unesite bar jedno stanje.",
+      "photo": "Fotografija brojila",
+      "photoAdd": "Dodaj fotografiju brojila",
+      "photoRequired": "Uz stanje je obavezna fotografija brojila.",
       "warning": {
         "decreased": "Manje od prethodnog očitanja",
         "unusual": "Neuobičajeno velika potrošnja"
@@ -1178,7 +1181,7 @@
       "time": "Utrošeno vrijeme (minute)",
       "submit": "Završi i pošalji na pregled",
       "submitting": "Slanje…",
-      "incomplete": "Izvještaj nije potpun: {answers} bez odgovora, {photos} bez obavezne fotografije."
+      "incomplete": "Izvještaj nije potpun: {answers} bez odgovora, {photos} bez obavezne fotografije, {meterPhotos} stanja bez fotografije brojila."
     },
     "review": {
       "findings": "Predložene intervencije",

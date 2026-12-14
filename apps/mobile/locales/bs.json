@@ -171,6 +171,7 @@
     "readingSaved": "Spremljeno: {value} {unit}",
     "invalidNumber": "Unesite broj, npr. 1234,5.",
     "meterPhoto": "Fotografiši brojilo",
+    "meterPhotoRequired": "Fotografija brojila je obavezna.",
     "warning": {
       "decreased": "Stanje je manje od prethodnog očitanja. Provjerite unos.",
       "unusual": "Potrošnja je neuobičajeno visoka u odnosu na prethodni period."
@@ -180,6 +181,7 @@
     "missingTitle": "Prije slanja nedostaje",
     "missingAnswer": "Odgovor: {item}",
     "missingPhoto": "Fotografija: {item}",
+    "missingMeterPhoto": "Fotografija brojila: {meter}",
     "complete": "Sve stavke su odgovorene.",
     "timeSpent": "Utrošeno vrijeme (minute)",
     "timeInvalid": "Unesite broj minuta od 0 do 1440.",

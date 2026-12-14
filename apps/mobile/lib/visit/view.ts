@@ -51,7 +51,15 @@ export function parseReading(text: string): number | null {
   return parsed.success ? parsed.data : null;
 }
 
-export type MissingLine = { kind: "answer" | "photo"; text: string; roomName: string | null };
+export type MissingLine =
+  | { kind: "answer" | "photo"; text: string; roomName: string | null }
+  /** A reading without its meter photo (FA-26): the meter's label, or its type when unlabelled. */
+  | {
+      kind: "meterPhoto";
+      text: string;
+      roomName: null;
+      meterType: FieldOrderDetail["meters"][number]["meterType"] | null;
+    };
 
 /** What still keeps the report from being sent, as lines to show (same rule as the server). */
 export function missingLines(order: FieldOrderDetail, draft: VisitDraft | null): MissingLine[] {
@@ -59,22 +67,27 @@ export function missingLines(order: FieldOrderDetail, draft: VisitDraft | null):
     itemId: string;
     roomId: string | null;
   }[];
-  const { missingAnswers, missingPhotos } = missingForSubmit(
+  const { missingAnswers, missingPhotos, missingMeterPhotos } = missingForSubmit(
     order.checklist,
     order.rooms,
     draft?.answers ?? [],
     photographed,
+    draft?.readings ?? [],
   );
-  return describeMissing(order, [
-    ...missingAnswers.map((key) => ({ ...key, kind: "answer" as const })),
-    ...missingPhotos.map((key) => ({ ...key, kind: "photo" as const })),
-  ]);
+  return [
+    ...describeMissing(order, [
+      ...missingAnswers.map((key) => ({ ...key, kind: "answer" as const })),
+      ...missingPhotos.map((key) => ({ ...key, kind: "photo" as const })),
+    ]),
+    ...describeMeters(order, missingMeterPhotos),
+  ];
 }
 
 const keySchema = z.object({ itemId: z.string(), roomId: z.string().nullable().optional() });
 const incompleteSchema = z.object({
   missingAnswers: z.array(keySchema).default([]),
   missingPhotos: z.array(keySchema).default([]),
+  missingMeterPhotos: z.array(z.object({ meterId: z.string() })).default([]),
 });
 
 /** The server's list from a refused submit (422 "incomplete"); null for any other refusal. */
@@ -85,10 +98,26 @@ export function serverMissingLines(
   if (!error || error.status !== 422 || error.code !== "incomplete") return null;
   const parsed = incompleteSchema.safeParse(error.details);
   if (!parsed.success) return null;
-  return describeMissing(order, [
-    ...parsed.data.missingAnswers.map((k) => ({ ...k, kind: "answer" as const })),
-    ...parsed.data.missingPhotos.map((k) => ({ ...k, kind: "photo" as const })),
-  ]);
+  return [
+    ...describeMissing(order, [
+      ...parsed.data.missingAnswers.map((k) => ({ ...k, kind: "answer" as const })),
+      ...parsed.data.missingPhotos.map((k) => ({ ...k, kind: "photo" as const })),
+    ]),
+    ...describeMeters(order, parsed.data.missingMeterPhotos),
+  ];
+}
+
+function describeMeters(order: FieldOrderDetail, missing: { meterId: string }[]): MissingLine[] {
+  const meters = new Map(order.meters.map((meter) => [meter.id, meter]));
+  return missing.map(({ meterId }) => {
+    const meter = meters.get(meterId);
+    return {
+      kind: "meterPhoto" as const,
+      text: meter?.label ?? meterId,
+      roomName: null,
+      meterType: meter?.meterType ?? null,
+    };
+  });
 }
 
 function describeMissing(

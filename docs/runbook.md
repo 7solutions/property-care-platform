@@ -40,6 +40,12 @@ The development Supabase project (never production) keeps a second tenant, **"E2
 - **Leftovers after a failed run** (users `reports-e2e-*@example.com` and `visit-e2e-*@example.com`, properties named "E2E Kuća Izvještaj …", checklists named "E2E Izvještaj …", customers named "E2E Izvještaji …") are removed with the service role in this order. First photos (and their Storage objects), meter readings, checklist answers and work orders. Then the checklist template, meters, rooms and the property, then customer members and the customer. Finally, delete the users through the admin API (`auth.admin.deleteUser`), never in the `auth` schema. Only with `APP_ENV=development`.
 - **In production** there is no test tenant and no test user. End-to-end runs never point at production.
 
+## End-to-end run of the field app visit (development project)
+
+`pnpm e2e:field-visit` (script: `apps/mobile/e2e/visit.e2e.mts`) runs a whole visit through the app's own code (local store, queue, API client) against the development project and a running portal. Requirements: `APP_ENV=development` in the root `.env.local` (the script refuses anything else), migrations applied, the portal running with the current code (`pnpm --filter @pcp/portal dev`, http://localhost:3000; another address with `E2E_PORTAL=http://…`). Restart the portal after switching branches.
+
+It creates its own dispatcher and two technicians (`visit-e2e-*@example.com`), a customer, two properties, rooms, a meter, temporary checklist templates of type "intervention" and work orders in the development tenant. It prints one PASS or FAIL line per check, then removes everything it made, Storage objects included (audit rows stay). The last line is `ALL PASSED` or the number of failures, and the exit code is 0 or 1. If a run is interrupted, remove the leftovers as described under "Leftovers after a failed run" above.
+
 ## Development project: the quotes test tenant
 
 Approvals are append-only, even for the table owner, so an end-to-end run can't delete the quotes and approvals it creates, or the people and work orders they point to. The quotes end-to-end run therefore works in its own tenant on the development project, **"E2E ponude (test, ne brisati)"** (created 2026-12-09):
@@ -115,7 +121,7 @@ The app runs in Expo Go: every native module it uses is part of Expo Go (locatio
 9. **The visit (field app PR 2):** the order needs a checklist (from a checklist template), a few rooms and a meter. The meter warning needs readings from earlier completed visits.
    - **Start** next to the property, and then again 200 m or more away (the warning, "Ipak započni"), with location off (the "no position" warning).
    - **Checklist:** "U redu", "Problem" (the note is required, then urgency and "Riješeno na licu mjesta"), and "Nije moguće provjeriti". Add photos to an answered item. A photo-required item without a photo is listed under "Završi posjetu".
-   - **Meters:** a value lower than the last one ("Stanje je manje…"), a much higher one ("Potrošnja je neuobičajeno visoka…"), the meter photo.
+   - **Meters:** a value lower than the last one ("Stanje je manje…"), a much higher one ("Potrošnja je neuobičajeno visoka…"). The meter photo is required: a reading without one shows "Fotografija brojila je obavezna." and is listed under "Završi posjetu" ("Fotografija brojila: …").
    - **Offline (airplane mode):** answers and photos are saved and the banner says "Čeka na slanje". Close the app (swipe it away), open it again: everything is still there. Turn the network back on: the banner disappears.
    - **Sign-out with unsent data** is blocked ("Imate neposlane podatke…", "Pošalji ponovo").
    - **Send:** the report appears in the portal (`/work-orders/<id>/report`), photos with position, and an issue becomes a draft intervention.

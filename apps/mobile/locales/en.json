@@ -171,6 +171,7 @@
     "readingSaved": "Saved: {value} {unit}",
     "invalidNumber": "Enter a number, e.g. 1234.5.",
     "meterPhoto": "Photograph meter",
+    "meterPhotoRequired": "A photo of the meter is required.",
     "warning": {
       "decreased": "The reading is lower than the previous one. Check the entry.",
       "unusual": "Consumption is unusually high compared with the previous period."
@@ -180,6 +181,7 @@
     "missingTitle": "Missing before sending",
     "missingAnswer": "Answer: {item}",
     "missingPhoto": "Photo: {item}",
+    "missingMeterPhoto": "Meter photo: {meter}",
     "complete": "Every item is answered.",
     "timeSpent": "Time spent (minutes)",
     "timeInvalid": "Enter 0 to 1440 minutes.",

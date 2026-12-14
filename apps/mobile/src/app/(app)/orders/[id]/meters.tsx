@@ -131,6 +131,11 @@ function MeterCard({
       ) : null}
       {reading?.warning ? <Banner tone="warning">{t.visit.warning[reading.warning]}</Banner> : null}
       <PhotoStrip photos={photos} />
+      {reading && !reading.photoId ? (
+        <Text variant="caption" color="dangerInk">
+          {t.visit.meterPhotoRequired}
+        </Text>
+      ) : null}
       {locked ? null : (
         <View style={{ gap: theme.space[2] }}>
           <Button

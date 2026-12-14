@@ -171,6 +171,7 @@
     "readingSaved": "Gespeichert: {value} {unit}",
     "invalidNumber": "Bitte eine Zahl eingeben, z. B. 1234,5.",
     "meterPhoto": "Zähler fotografieren",
+    "meterPhotoRequired": "Ein Foto des Zählers ist erforderlich.",
     "warning": {
       "decreased": "Der Stand ist niedriger als beim letzten Mal. Bitte Eingabe prüfen.",
       "unusual": "Der Verbrauch ist im Vergleich zum vorigen Zeitraum ungewöhnlich hoch."
@@ -180,6 +181,7 @@
     "missingTitle": "Vor dem Senden fehlt",
     "missingAnswer": "Antwort: {item}",
     "missingPhoto": "Foto: {item}",
+    "missingMeterPhoto": "Zählerfoto: {meter}",
     "complete": "Alle Punkte sind beantwortet.",
     "timeSpent": "Aufgewendete Zeit (Minuten)",
     "timeInvalid": "Bitte 0 bis 1440 Minuten eingeben.",

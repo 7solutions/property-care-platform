@@ -55,7 +55,7 @@ export type ReportActionState =
       status: "error";
       error: ReportErrorKey;
       fields?: Record<string, FieldErrorKey>;
-      missing?: { answers: number; photos: number };
+      missing?: { answers: number; photos: number; meterPhotos: number };
     };
 
 const errorKeys: Record<ReportErrorCode, ReportErrorKey> = {
@@ -88,10 +88,12 @@ function failed(error: unknown): ReportActionState {
     const details = (error.details ?? {}) as {
       missingAnswers?: unknown[];
       missingPhotos?: unknown[];
+      missingMeterPhotos?: unknown[];
     };
     state.missing = {
       answers: details.missingAnswers?.length ?? 0,
       photos: details.missingPhotos?.length ?? 0,
+      meterPhotos: details.missingMeterPhotos?.length ?? 0,
     };
   }
   return state;

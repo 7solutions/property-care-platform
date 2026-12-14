@@ -54,11 +54,16 @@ export function PhotoAdder({
   roomId,
   answerId,
   label,
+  multiple = true,
+  onUploaded,
 }: {
   workOrderId: string;
   roomId: string | null;
   answerId: string | null;
   label?: string;
+  multiple?: boolean;
+  /** Called with each confirmed photo's id (a meter reading takes its photo this way). */
+  onUploaded?: (photoId: string) => void;
 }) {
   const router = useRouter();
   const inputId = useId();
@@ -94,6 +99,7 @@ export function PhotoAdder({
     }
     const confirmed = await confirmReportPhoto(workOrderId, { photoId, roomId, answerId, takenAt });
     if (confirmed.status === "error") return `${failed} ${t.errors[confirmed.error]}`;
+    onUploaded?.(photoId);
     return null;
   }
 
@@ -135,7 +141,7 @@ export function PhotoAdder({
           id={inputId}
           type="file"
           accept="image/*"
-          multiple
+          multiple={multiple}
           disabled={progress !== null}
           className="sr-only"
           onChange={(event) => void onFiles(event.target.files)}

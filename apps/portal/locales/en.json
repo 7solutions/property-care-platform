@@ -1168,6 +1168,9 @@
       "saving": "Saving…",
       "saved": "Readings saved.",
       "nothing": "Enter at least one reading.",
+      "photo": "Meter photo",
+      "photoAdd": "Add meter photo",
+      "photoRequired": "Every reading needs a photo of the meter.",
       "warning": {
         "decreased": "Lower than the previous reading",
         "unusual": "Unusually high use"
@@ -1178,7 +1181,7 @@
       "time": "Time spent (minutes)",
       "submit": "Finish and send for review",
       "submitting": "Sending…",
-      "incomplete": "The report is incomplete: {answers} without an answer, {photos} without a required photo."
+      "incomplete": "The report is incomplete: {answers} without an answer, {photos} without a required photo, {meterPhotos} readings without a meter photo."
     },
     "review": {
       "findings": "Proposed interventions",

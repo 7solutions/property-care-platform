@@ -23,8 +23,8 @@ const order = {
     { id: "r2", name: "Kupatilo" },
   ],
   meters: [
-    { id: "m1", history: [] },
-    { id: "m2", history: [] },
+    { id: "m1", label: "Voda", meterType: "water", history: [] },
+    { id: "m2", label: "", meterType: "electricity", history: [] },
   ],
 } as unknown as FieldOrderDetail;
 
@@ -149,6 +149,28 @@ describe("what keeps the report from being sent (FA-21)", () => {
     ]);
   });
 
+  it("every meter reading needs its photo (FA-26)", () => {
+    const reading = (meterId: string, photoId: string | null) => ({
+      id: `r-${meterId}`,
+      meterId,
+      value: 1,
+      photoId,
+      readAt: "2030-01-10T08:00:00Z",
+      warning: null,
+    });
+    const d = draft({
+      answers: [
+        answer("doors", null, "ok"),
+        answer("damp", "r1", "not_possible"),
+        answer("damp", "r2", "not_possible"),
+      ],
+      readings: [reading("m1", "p1"), reading("m2", null)],
+    });
+    expect(missingLines(order, d)).toEqual([
+      { kind: "meterPhoto", text: "", roomName: null, meterType: "electricity" },
+    ]);
+  });
+
   it("reads the server's list from a refused submit", () => {
     const error = {
       kind: "badRequest" as const,
@@ -158,12 +180,17 @@ describe("what keeps the report from being sent (FA-21)", () => {
       details: {
         missingAnswers: [{ itemId: "doors", roomId: null }],
         missingPhotos: [{ answerId: "a1", itemId: "damp", roomId: "r2" }],
+        missingMeterPhotos: [{ readingId: "x1", meterId: "m1" }],
       },
     };
     expect(serverMissingLines(order, error)).toEqual([
       { kind: "answer", text: "Vrata zaključana", roomName: null },
       { kind: "photo", text: "Vlaga", roomName: "Kupatilo" },
+      { kind: "meterPhoto", text: "Voda", roomName: null, meterType: "water" },
     ]);
+    // An older server without the meter list still reads.
+    const { missingMeterPhotos: _ignored, ...older } = error.details;
+    expect(serverMissingLines(order, { ...error, details: older })).toHaveLength(2);
     expect(serverMissingLines(order, { ...error, status: 409, code: "conflict" })).toBeNull();
     expect(serverMissingLines(order, { ...error, details: "garbage" })).toBeNull();
     expect(serverMissingLines(order, null)).toBeNull();
