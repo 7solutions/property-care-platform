@@ -23,6 +23,10 @@ export class ApiError extends Error {
     readonly kind: ApiErrorKind,
     readonly status: number | null,
     message: string,
+    /** The API's error code ("incomplete", "conflict", …), when the server sent one. */
+    readonly code: string | null = null,
+    /** The API's error details (an incomplete report lists what is missing). */
+    readonly details: unknown = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -44,12 +48,14 @@ export function problemOf(error: ApiError): "connection" | "server" | "other" {
   return "other";
 }
 
+export type HttpMethod = "GET" | "POST" | "PUT";
+
 /**
  * One failed request, for the development log: what was called and what really went wrong.
  * Never contains the access token or the response body beyond the server's error message.
  */
 export type ApiFailure = {
-  method: "GET";
+  method: HttpMethod;
   url: string;
   kind: ApiErrorKind;
   status: number | null;
@@ -67,20 +73,37 @@ function kindOf(status: number): ApiErrorKind {
   return "badRequest";
 }
 
-async function errorMessage(response: Response): Promise<string> {
+/** The API's error body { code, message, details }, as far as it is there. */
+async function errorBody(
+  response: Response,
+): Promise<{ message: string; code: string | null; details: unknown }> {
+  const fallback = { message: `HTTP ${response.status}`, code: null, details: null };
   try {
     const body: unknown = await response.json();
-    if (body && typeof body === "object" && "message" in body && typeof body.message === "string") {
-      return body.message;
-    }
+    if (!body || typeof body !== "object") return fallback;
+    const record = body as Record<string, unknown>;
+    return {
+      message: typeof record.message === "string" ? record.message : fallback.message,
+      code: typeof record.code === "string" ? record.code : null,
+      details: record.details ?? null,
+    };
   } catch {
     // not JSON: the status says enough
+    return fallback;
   }
-  return `HTTP ${response.status}`;
 }
+
+export type SendOptions = { body?: unknown; idempotencyKey?: string };
 
 export type ApiClient = {
   get<T extends z.ZodType>(path: string, schema: T): Promise<z.output<T>>;
+  /** A write (field app commands): JSON body, and the command's id as Idempotency-Key. */
+  send<T extends z.ZodType>(
+    method: "POST" | "PUT",
+    path: string,
+    schema: T,
+    options?: SendOptions,
+  ): Promise<z.output<T>>;
 };
 
 /**
@@ -98,70 +121,88 @@ export function createApiClient(options: {
   const doFetch = options.fetch ?? ((url, init) => fetch(url, init));
   const timeoutMs = options.timeoutMs ?? 15_000;
 
+  async function request<T extends z.ZodType>(
+    method: HttpMethod,
+    path: string,
+    schema: T,
+    send: SendOptions = {},
+  ): Promise<z.output<T>> {
+    const url = `${options.baseUrl}${path}`;
+    const fail = (
+      kind: ApiErrorKind,
+      status: number | null,
+      message: string,
+      cause?: unknown,
+      body: { code: string | null; details: unknown } = { code: null, details: null },
+    ): ApiError => {
+      const failure: ApiFailure = { method, url, kind, status, message };
+      if (cause !== undefined) {
+        failure.cause =
+          cause instanceof Error
+            ? { name: cause.name, message: cause.message }
+            : { name: typeof cause, message: String(cause) };
+      }
+      try {
+        options.onError?.(failure);
+      } catch {
+        // a broken logger must not change what the caller sees
+      }
+      return new ApiError(kind, status, message, body.code, body.details);
+    };
+
+    const token = await options.getAccessToken();
+    if (!token) throw fail("unauthorized", null, "Not signed in");
+
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      Authorization: `Bearer ${token}`,
+    };
+    if (method !== "GET") headers["Content-Type"] = "application/json";
+    if (send.idempotencyKey) headers["Idempotency-Key"] = send.idempotencyKey;
+
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), timeoutMs);
+    let response: Response;
+    try {
+      response = await doFetch(url, {
+        method,
+        headers,
+        body: method === "GET" ? undefined : JSON.stringify(send.body ?? {}),
+        signal: controller.signal,
+      });
+    } catch (error) {
+      if (controller.signal.aborted) {
+        throw fail("timeout", null, `Request timed out after ${timeoutMs} ms`, error);
+      }
+      throw fail("offline", null, error instanceof Error ? error.message : "Offline", error);
+    } finally {
+      clearTimeout(timer);
+    }
+
+    if (!response.ok) {
+      const body = await errorBody(response);
+      throw fail(kindOf(response.status), response.status, body.message, undefined, body);
+    }
+    let body: unknown;
+    try {
+      body = await response.json();
+    } catch (error) {
+      throw fail("invalidResponse", response.status, "The response is not JSON", error);
+    }
+    const parsed = schema.safeParse(body);
+    if (!parsed.success) {
+      // Field paths only, never values: the log must not echo personal data.
+      const fields = parsed.error.issues
+        .slice(0, 5)
+        .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.code}`)
+        .join(", ");
+      throw fail("invalidResponse", response.status, `Unexpected response shape: ${fields}`);
+    }
+    return parsed.data;
+  }
+
   return {
-    async get(path, schema) {
-      const url = `${options.baseUrl}${path}`;
-      const fail = (
-        kind: ApiErrorKind,
-        status: number | null,
-        message: string,
-        cause?: unknown,
-      ): ApiError => {
-        const failure: ApiFailure = { method: "GET", url, kind, status, message };
-        if (cause !== undefined) {
-          failure.cause =
-            cause instanceof Error
-              ? { name: cause.name, message: cause.message }
-              : { name: typeof cause, message: String(cause) };
-        }
-        try {
-          options.onError?.(failure);
-        } catch {
-          // a broken logger must not change what the caller sees
-        }
-        return new ApiError(kind, status, message);
-      };
-
-      const token = await options.getAccessToken();
-      if (!token) throw fail("unauthorized", null, "Not signed in");
-
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), timeoutMs);
-      let response: Response;
-      try {
-        response = await doFetch(url, {
-          method: "GET",
-          headers: { Accept: "application/json", Authorization: `Bearer ${token}` },
-          signal: controller.signal,
-        });
-      } catch (error) {
-        if (controller.signal.aborted) {
-          throw fail("timeout", null, `Request timed out after ${timeoutMs} ms`, error);
-        }
-        throw fail("offline", null, error instanceof Error ? error.message : "Offline", error);
-      } finally {
-        clearTimeout(timer);
-      }
-
-      if (!response.ok) {
-        throw fail(kindOf(response.status), response.status, await errorMessage(response));
-      }
-      let body: unknown;
-      try {
-        body = await response.json();
-      } catch (error) {
-        throw fail("invalidResponse", response.status, "The response is not JSON", error);
-      }
-      const parsed = schema.safeParse(body);
-      if (!parsed.success) {
-        // Field paths only, never values: the log must not echo personal data.
-        const fields = parsed.error.issues
-          .slice(0, 5)
-          .map((issue) => `${issue.path.join(".") || "(root)"}: ${issue.code}`)
-          .join(", ");
-        throw fail("invalidResponse", response.status, `Unexpected response shape: ${fields}`);
-      }
-      return parsed.data;
-    },
+    get: (path, schema) => request("GET", path, schema),
+    send: (method, path, schema, sendOptions) => request(method, path, schema, sendOptions),
   };
 }

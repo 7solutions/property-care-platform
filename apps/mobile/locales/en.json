@@ -75,7 +75,9 @@
     "title": "Profile",
     "signedInAs": "Signed in as",
     "signOut": "Sign out",
-    "version": "Version {version}"
+    "version": "Version {version}",
+    "unsent": "You have unsent data ({count}). Send it before signing out. Without a connection, wait until it is back.",
+    "sendNow": "Send again"
   },
   "workOrder": {
     "type": {
@@ -125,6 +127,83 @@
       "electricity": "Electricity",
       "water": "Water",
       "gas": "Gas"
+    }
+  },
+  "visit": {
+    "start": "Start visit",
+    "continue": "Continue visit",
+    "locating": "Finding your location…",
+    "farTitle": "Far from the property",
+    "farMessage": "You are about {distance} m from the property. Start the visit anyway?",
+    "noPositionTitle": "Location not available",
+    "noPositionMessage": "The visit will start without a location.",
+    "startAnyway": "Start anyway",
+    "cancel": "Cancel",
+    "title": "Visit",
+    "general": "General",
+    "result": {
+      "ok": "OK",
+      "issue": "Issue",
+      "not_possible": "Couldn't check"
+    },
+    "note": "Note",
+    "notePlaceholder": "Describe the issue",
+    "noteRequired": "An issue needs a note. Type it and save.",
+    "saveNote": "Save",
+    "urgency": "Urgency",
+    "urgencyLevel": {
+      "normal": "Normal",
+      "high": "High",
+      "urgent": "Urgent"
+    },
+    "resolvedOnSite": "Resolved on site",
+    "addPhoto": "Add photo",
+    "photoRequired": "Photo required",
+    "photoOnServer": "On the server",
+    "cameraDenied": "The app has no access to the camera. Allow it in the phone's settings.",
+    "photoFailed": "The photo was not saved. Please try again.",
+    "meters": "Meters",
+    "metersProgress": "Meters ({done}/{total})",
+    "lastReading": "Last reading: {value} {unit} ({date})",
+    "noHistory": "No earlier readings.",
+    "reading": "Meter reading",
+    "saveReading": "Save reading",
+    "readingSaved": "Saved: {value} {unit}",
+    "invalidNumber": "Enter a number, e.g. 1234.5.",
+    "meterPhoto": "Photograph meter",
+    "meterPhotoRequired": "A photo of the meter is required.",
+    "warning": {
+      "decreased": "The reading is lower than the previous one. Check the entry.",
+      "unusual": "Consumption is unusually high compared with the previous period."
+    },
+    "finish": "Finish visit",
+    "finishTitle": "Finish",
+    "missingTitle": "Missing before sending",
+    "missingAnswer": "Answer: {item}",
+    "missingPhoto": "Photo: {item}",
+    "missingMeterPhoto": "Meter photo: {meter}",
+    "complete": "Every item is answered.",
+    "timeSpent": "Time spent (minutes)",
+    "timeInvalid": "Enter 0 to 1440 minutes.",
+    "submit": "Send report",
+    "submitting": "Sending the report…",
+    "submitted": "The report was sent.",
+    "backToList": "Back to orders",
+    "notStarted": "The visit was not started on this phone.",
+    "sync": {
+      "pending": "Waiting to send: {count}",
+      "waiting": "No connection. The data is saved on the phone and will be sent when there is a connection.",
+      "failed": "Not sent: {count}",
+      "retry": "Send again",
+      "allSent": "Everything is sent."
+    },
+    "unassigned": "This order is no longer assigned to you – please call the office.",
+    "command": {
+      "start": "Visit start",
+      "answer": "Answer",
+      "reading": "Reading",
+      "photo": "Photo",
+      "submit": "Sending the report"
     }
   }
 }

@@ -9,6 +9,7 @@ import {
   type Me,
 } from "@pcp/shared";
 import type { ApiClient } from "../api/client";
+import { fieldReportSchema, type FieldReport } from "../visit/report";
 
 /**
  * What the screens read, behind one boundary. PR 1 reads straight from the API; PR 3 puts a
@@ -25,6 +26,8 @@ export type FieldRepository = {
    * audited request, and the screen keeps the result in memory only.
    */
   getAccess(id: string): Promise<FieldAccess>;
+  /** What is saved on the server for a visit in progress (to resume it on this phone). */
+  getReport(id: string): Promise<FieldReport>;
 };
 
 export function createOnlineRepository(api: ApiClient): FieldRepository {
@@ -41,5 +44,7 @@ export function createOnlineRepository(api: ApiClient): FieldRepository {
       api.get(`/api/v1/work-orders/${encodeURIComponent(id)}`, fieldOrderDetailSchema),
     getAccess: (id) =>
       api.get(`/api/v1/work-orders/${encodeURIComponent(id)}/access`, fieldAccessSchema),
+    getReport: (id) =>
+      api.get(`/api/v1/work-orders/${encodeURIComponent(id)}/report`, fieldReportSchema),
   };
 }

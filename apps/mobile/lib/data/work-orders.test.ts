@@ -9,6 +9,9 @@ function recordingApi(response: unknown) {
       paths.push(path);
       return schema.parse(response);
     },
+    send: async () => {
+      throw new Error("the repository only reads");
+    },
   };
   return { api, paths };
 }
@@ -53,6 +56,24 @@ describe("online repository", () => {
     const { api, paths } = recordingApi(access);
     expect(await createOnlineRepository(api).getAccess(order.id)).toEqual(access);
     expect(paths).toEqual([`/api/v1/work-orders/${order.id}/access`]);
+  });
+
+  it("reads a visit in progress from the report endpoint (to resume it on this phone)", async () => {
+    const report = {
+      workOrder: { status: "in_progress", startedAt: "2026-12-09T08:05:00Z", extra: 1 },
+      answers: [],
+      readings: [],
+      photos: [],
+      findings: [],
+    };
+    const { api, paths } = recordingApi(report);
+    expect(await createOnlineRepository(api).getReport(order.id)).toEqual({
+      workOrder: { status: "in_progress", startedAt: "2026-12-09T08:05:00Z" },
+      answers: [],
+      readings: [],
+      photos: [],
+    });
+    expect(paths).toEqual([`/api/v1/work-orders/${order.id}/report`]);
   });
 
   it("escapes the id in the path", async () => {

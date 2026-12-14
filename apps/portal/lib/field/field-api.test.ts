@@ -245,6 +245,27 @@ describe("GET /work-orders/{id}", () => {
         error: null,
       },
       "rpc:work_order_has_access_details": { data: true, error: null },
+      "rpc:work_order_meter_history": {
+        data: [
+          {
+            meter_id: "00000000-0000-4000-8000-0000000000c1",
+            value: "110.000",
+            read_at: "2029-12-10T08:00:00+00:00",
+          },
+          {
+            meter_id: "00000000-0000-4000-8000-0000000000c1",
+            value: "100.5",
+            read_at: "2029-11-10T08:00:00+00:00",
+          },
+          // A meter that is no longer active on the order is not shown.
+          {
+            meter_id: "00000000-0000-4000-8000-0000000000c9",
+            value: "1",
+            read_at: "2029-11-10T08:00:00+00:00",
+          },
+        ],
+        error: null,
+      },
     });
     const detail = await getFieldOrder(client, order);
     expect(detail).toMatchObject({
@@ -258,18 +279,44 @@ describe("GET /work-orders/{id}", () => {
       },
       rooms: [{ name: "Kuhinja" }],
       checklist: [{ id: "i1", perRoom: true }],
-      meters: [{ meterType: "electricity", label: "Struja VT", serialNumber: null }],
+      meters: [
+        {
+          meterType: "electricity",
+          label: "Struja VT",
+          serialNumber: null,
+          // FA-26: the last two readings, newest first, for the warning on the phone.
+          history: [
+            { value: 110, readAt: "2029-12-10T08:00:00+00:00" },
+            { value: 100.5, readAt: "2029-11-10T08:00:00+00:00" },
+          ],
+        },
+      ],
       hasAccessDetails: true,
     });
+    expect(
+      step(
+        calls.find((c) => c.table === "rpc:work_order_meter_history"),
+        "args",
+      ),
+    ).toEqual([[{ p_id: order }]]);
     expect(JSON.stringify(detail)).not.toContain("4711");
     expect(calls.map((c) => c.table)).toEqual([
       "work_order",
       "room",
       "meter",
       "rpc:work_order_has_access_details",
+      "rpc:work_order_meter_history",
     ]);
     // The work order query never asks for access details.
     expect(JSON.stringify(step(calls[0], "select"))).not.toMatch(/access|door|alarm|neighbour/);
+  });
+
+  it("a failed history read is a service error, not a missing warning", async () => {
+    const { client } = userClient({
+      work_order: { data: [detailRow], error: null },
+      "rpc:work_order_meter_history": { data: null, error: { code: "XX000", message: "boom" } },
+    });
+    await expect(getFieldOrder(client, order)).rejects.toMatchObject({ code: "unavailable" });
   });
 
   it("an order the caller cannot see is not found", async () => {

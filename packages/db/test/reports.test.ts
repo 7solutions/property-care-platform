@@ -74,6 +74,15 @@ const saveAnswers = async (tx: Transaction, answers: Answer[], id = wo3) =>
 const submit = async (tx: Transaction, minutes = 45, id = wo3) =>
   (await one<{ s: string }>(tx, "select public.submit_work_order($1, $2) as s", [id, minutes])).s;
 
+type Reading = { id: string; meterId: string; value: number; photoId?: string | null };
+const readingIds = { water: "00000000-0000-4000-8000-000000000905" };
+/** Readings as the API saves them (the reading time defaults to now). */
+const saveMeterReadings = async (tx: Transaction, readings: Reading[], id = wo3) =>
+  tx.query("select public.save_meter_readings($1, $2)", [
+    id,
+    JSON.stringify(readings.map((r) => ({ photoId: null, ...r }))),
+  ]);
+
 const publish = async (tx: Transaction, note: string | null = null, id = wo3) =>
   (await one<{ s: string }>(tx, "select public.publish_work_order_report($1, $2) as s", [id, note]))
     .s;
@@ -496,7 +505,8 @@ describe("meters and readings (FA-26)", () => {
     const result = await asOwner(pg, async (tx) => {
       await autoPublish(tx, true);
       await readyReport(tx);
-      await saveReadings(tx, [reading(120)]);
+      // FA-26: a reading is sent with its meter photo.
+      await saveReadings(tx, [{ ...reading(120), photoId: (await addPhoto(tx)).id }]);
       await tx.exec("reset role");
       await tx.query(
         "insert into meter_reading (tenant_id, property_id, work_order_id, meter_id, value, read_at) values ($1, $2, $3, $4, 125, '2030-01-05T08:00:00Z')",
@@ -577,6 +587,75 @@ describe("submitting (in progress → completed)", () => {
         await submit(tx);
       }),
     ).rejects.toThrow(/The report is incomplete/);
+  });
+
+  it("refuses a meter reading without its photo (FA-26), and lists it", async () => {
+    const attempt = (photo: "none" | "deleted" | "other order") =>
+      asOwner(pg, async (tx) => {
+        await readyReport(tx);
+        let photoId: string | null = null;
+        if (photo === "deleted") {
+          photoId = (await addPhoto(tx)).id;
+        }
+        await saveMeterReadings(tx, [
+          { id: readingIds.water, meterId: meters.m1Water.id, value: 120, photoId },
+        ]);
+        if (photo === "deleted") {
+          await tx.exec("reset role");
+          await tx.query("set session_replication_role = replica");
+          await tx.query("update photo set deleted_at = now() where id = $1", [photoId]);
+          await tx.query("set session_replication_role = origin");
+          await become(tx, claimsFor("dispatcherA"));
+        }
+        try {
+          await submit(tx);
+        } catch (error) {
+          return {
+            message: (error as Error).message,
+            detail: (error as { detail?: string }).detail,
+          };
+        }
+        return { message: "submitted", detail: undefined };
+      });
+    for (const photo of ["none", "deleted"] as const) {
+      const { message, detail } = await attempt(photo);
+      expect(message, photo).toMatch(/The report is incomplete/);
+      expect(JSON.parse(detail!), photo).toEqual({
+        missingAnswers: [],
+        missingPhotos: [],
+        missingMeterPhotos: [{ readingId: readingIds.water, meterId: meters.m1Water.id }],
+      });
+    }
+  });
+
+  it("a removed reading needs no photo", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      await readyReport(tx);
+      await saveMeterReadings(tx, [
+        { id: readingIds.water, meterId: meters.m1Water.id, value: 120 },
+      ]);
+      await tx.exec("reset role");
+      await tx.query("set session_replication_role = replica");
+      await tx.query("update meter_reading set deleted_at = now() where id = $1", [
+        readingIds.water,
+      ]);
+      await tx.query("set session_replication_role = origin");
+      await become(tx, claimsFor("dispatcherA"));
+      return submit(tx);
+    });
+    expect(result).toBe("completed");
+  });
+
+  it("completes when every reading has its photo; a meter without a reading needs none", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      await readyReport(tx);
+      const photo = await addPhoto(tx);
+      await saveMeterReadings(tx, [
+        { id: readingIds.water, meterId: meters.m1Water.id, value: 120, photoId: photo.id },
+      ]);
+      return submit(tx);
+    });
+    expect(result).toBe("completed");
   });
 
   it("completes; submitting again returns the same state; answers are locked afterwards", async () => {
@@ -665,6 +744,7 @@ describe("auto-publishing reports without findings (AP-45)", () => {
               id: "00000000-0000-4000-8000-000000000903",
               meterId: meters.m1Water.id,
               value: water,
+              photoId: (await addPhoto(tx)).id,
               readAt: "2030-01-10T08:00:00Z",
             },
           ]),
@@ -982,6 +1062,7 @@ describe("owners read published reports only through the owner_report views", ()
           id: "00000000-0000-4000-8000-000000000904",
           meterId: meters.m1Water.id,
           value: 120,
+          photoId: (await addPhoto(tx)).id,
           readAt: "2030-01-10T08:00:00Z",
         },
       ]),
@@ -1031,7 +1112,8 @@ describe("owners read published reports only through the owner_report views", ()
         type: "visit",
         owner_note: "Pronađena vlaga u kuhinji; predlažemo intervenciju.",
         has_findings: true,
-        photo_count: 1,
+        // The facade photo and the meter photo (FA-26).
+        photo_count: 2,
       }),
     ]);
     expect(
@@ -1041,9 +1123,10 @@ describe("owners read published reports only through the owner_report views", ()
       ["Provjeriti vlagu", "Kuhinja", "issue", "Vlaga iza frižidera", "high"],
       ["Fotografisati fasadu", null, "ok", null, null],
     ]);
-    expect(seen.photos).toHaveLength(1);
+    expect(seen.photos).toHaveLength(2);
     expect(seen.readings).toEqual([
       expect.objectContaining({
+        photo_id: expect.any(String),
         meter_label: "Voda",
         meter_type: "water",
         unit: "m3",
@@ -1192,6 +1275,51 @@ describe("technicians (technician access on since migration 0027)", () => {
         entered_via: "field_app",
       },
     });
+  });
+
+  it("a repeated submit after auto-publishing (AP-45) answers with the state, not 'not found'", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      await autoPublish(tx, true);
+      await become(tx, claimsFor("technicianA"));
+      await start(tx, wo3, null);
+      await saveAnswers(tx, okAnswers());
+      await addPhoto(tx, { answerId: await answerId(tx, reportItems.photo) });
+      const first = await submit(tx);
+      // The app lost the answer and sends the same command again.
+      const again = await submit(tx);
+      // Everything else stays hidden from the technician once published.
+      let startError = "";
+      await tx.query("savepoint s");
+      try {
+        await start(tx, wo3, null);
+      } catch (error) {
+        startError = (error as Error).message;
+      }
+      await tx.query("rollback to savepoint s");
+      return { first, again, startError };
+    });
+    expect(result).toEqual({
+      first: "reviewed",
+      again: "reviewed",
+      startError: expect.stringMatching(/Work order not found/),
+    });
+  });
+
+  it("a repeated submit by another technician still finds no order", async () => {
+    await expect(
+      asOwner(pg, async (tx) => {
+        await autoPublish(tx, true);
+        await readyReport(tx);
+        await submit(tx);
+        await become(tx, {
+          sub: technicians.technician2.id,
+          tenant_id: tenantA,
+          staff_role: "technician",
+          aal: "aal2",
+        });
+        await submit(tx);
+      }),
+    ).rejects.toThrow(/Work order not found/);
   });
 
   it("another technician sees none of the report's answers, readings or photos", async () => {

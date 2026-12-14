@@ -10,4 +10,5 @@ export * from "./reports";
 export * from "./roles";
 export * from "./staff";
 export * from "./time";
+export * from "./visit";
 export * from "./work-orders";

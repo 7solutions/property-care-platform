@@ -347,6 +347,9 @@ export const photo = pgTable(
     contentType: text("content_type").notNull(),
     sizeBytes: bigint("size_bytes", { mode: "number" }).notNull(),
     takenAt: timestamp("taken_at", { withTimezone: true, mode: "date" }),
+    /** Where the photo was taken (FA-22), from the phone; both or neither. */
+    latitude: numeric("latitude", { precision: 9, scale: 6 }),
+    longitude: numeric("longitude", { precision: 9, scale: 6 }),
     uploadedBy: uuid("uploaded_by"),
   },
   (t) => [
@@ -387,6 +390,10 @@ export const photo = pgTable(
       sql`${t.answerId} is null or ${t.workOrderId} is not null`,
     ),
     check("photo_size_positive", sql`${t.sizeBytes} > 0`),
+    check(
+      "photo_position",
+      sql`(${t.latitude} is null) = (${t.longitude} is null) and (${t.latitude} is null or (${t.latitude} between -90 and 90 and ${t.longitude} between -180 and 180))`,
+    ),
     check("photo_content_type", sql`${t.contentType} in ('image/jpeg', 'image/png', 'image/webp')`),
     pgPolicy("photo_select", {
       for: "select",

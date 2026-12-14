@@ -78,6 +78,7 @@ Requirements: Node.js 22.12+ (see `.nvmrc`), pnpm 10 (`corepack enable` picks th
 | Design tokens after editing `docs/design-system/tokens.json` | `pnpm tokens:generate` (rewrites `packages/shared/design-tokens`; commit the result, a test fails if it is stale) |
 | Mobile diagnostics | `pnpm --filter @pcp/mobile doctor` |
 | Field app on a phone (Expo Go) | fill in `apps/mobile/.env.local` (see `apps/mobile/.env.example`), run the portal (`pnpm --filter @pcp/portal dev`) and `pnpm --filter @pcp/mobile dev`, scan the QR code; steps in `docs/runbook.md`, "Field app against the development project" |
+| Field app end-to-end on dev | `pnpm e2e:field-visit` (a whole visit through the app's store, queue and API client against the development project and a running portal; `APP_ENV=development` only; cleans up after itself; `docs/runbook.md`, "End-to-end run of the field app visit") |
 | Field app bundling check | in `apps/mobile`: `pnpm exec expo export --platform android --output-dir <temp dir>` (the Android JavaScript bundle builds; no emulator needed) |
 
 Workspace packages are `@pcp/portal`, `@pcp/mobile`, `@pcp/alarms`, `@pcp/db` and `@pcp/shared`; they import each other as TypeScript source (no build step). Never run `drizzle-kit push`: every change goes through a generated migration.

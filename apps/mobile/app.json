@@ -26,7 +26,22 @@
       "expo-font",
       "expo-splash-screen",
       "expo-localization",
-      "expo-status-bar"
+      "expo-status-bar",
+      "expo-sqlite",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Property Care records where a visit starts and where its photos are taken."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Property Care takes photos for the visit report.",
+          "photosPermission": false,
+          "microphonePermission": false
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

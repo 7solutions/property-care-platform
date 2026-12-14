@@ -35,6 +35,7 @@ export function ErrorLine({ state }: { state: ReportActionState }) {
       ? format(r.submit.incomplete, {
           answers: String(state.missing.answers),
           photos: String(state.missing.photos),
+          meterPhotos: String(state.missing.meterPhotos),
         })
       : r.errors[state.error];
   return (
@@ -331,7 +332,11 @@ export function AnswersForm({ report }: { report: Report }) {
 
 /** Photos of the visit that belong to no answer. */
 export function GeneralPhotos({ report }: { report: Report }) {
-  const photos = report.photos.filter((photo) => photo.answerId === null);
+  // Meter photos (FA-26) are shown with their meter, not here.
+  const meterPhotos = new Set(report.readings.map((reading) => reading.photoId));
+  const photos = report.photos.filter(
+    (photo) => photo.answerId === null && !meterPhotos.has(photo.id),
+  );
   return (
     <div className="flex flex-col gap-3">
       {photos.length === 0 ? (
@@ -344,7 +349,10 @@ export function GeneralPhotos({ report }: { report: Report }) {
   );
 }
 
-/** Meter readings (FA-26): one per active meter; the database computes the warnings. */
+/**
+ * Meter readings (FA-26): one per active meter, each with a photo of the meter (required when
+ * the report is sent). The database computes the warnings.
+ */
 export function ReadingsForm({ report }: { report: Report }) {
   const meters = report.meters.filter((meter) => meter.active);
   const existing = new Map(report.readings.map((reading) => [reading.meterId, reading]));
@@ -356,45 +364,80 @@ export function ReadingsForm({ report }: { report: Report }) {
       }),
     ),
   );
+  const [photoIds, setPhotoIds] = useState<Record<string, string | null>>(() =>
+    Object.fromEntries(meters.map((meter) => [meter.id, existing.get(meter.id)?.photoId ?? null])),
+  );
   const [state, setState] = useState<ReportActionState | { status: "nothing" }>(idle);
   const [pending, startTransition] = useTransition();
 
   if (meters.length === 0) return <p className="text-body text-ink-muted">{r.meters.empty}</p>;
 
+  const readingOf = (meterId: string, photoId: string | null) => ({
+    // The reading's id is kept, so saving again updates the same reading.
+    id: existing.get(meterId)?.id ?? crypto.randomUUID(),
+    meterId,
+    value: values[meterId],
+    photoId,
+  });
+
   function save() {
     const readings = meters
       .filter((meter) => values[meter.id]!.trim() !== "")
-      .map((meter) => ({
-        // The reading's id is kept, so saving again updates the same reading.
-        id: existing.get(meter.id)?.id ?? crypto.randomUUID(),
-        meterId: meter.id,
-        value: values[meter.id],
-      }));
+      .map((meter) => readingOf(meter.id, photoIds[meter.id] ?? null));
     if (readings.length === 0) return setState({ status: "nothing" });
     startTransition(async () => setState(await saveReadingsAction(report.workOrder.id, readings)));
   }
 
+  /** A new meter photo replaces the old one; a reading already typed is saved with it at once. */
+  function photoAdded(meterId: string, photoId: string) {
+    setPhotoIds((current) => ({ ...current, [meterId]: photoId }));
+    if (values[meterId]!.trim() === "") return;
+    startTransition(async () =>
+      setState(await saveReadingsAction(report.workOrder.id, [readingOf(meterId, photoId)])),
+    );
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-6 sm:grid-cols-2">
         {meters.map((meter) => {
           const warning = existing.get(meter.id)?.warning;
+          const photoId = photoIds[meter.id];
+          const photo = report.photos.filter((p) => p.id === photoId);
+          const needsPhoto = values[meter.id]!.trim() !== "" && !photoId;
           return (
-            <Field
-              key={meter.id}
-              id={`meter-${meter.id}`}
-              name={`meter-${meter.id}`}
-              label={`${meter.label} · ${format(r.meters.value, { unit: t.meters.units[meter.unit] })}`}
-              error={warning ? r.meters.warning[warning] : undefined}
-            >
-              <Input
-                inputMode="decimal"
-                value={values[meter.id]}
-                onChange={(event) =>
-                  setValues((current) => ({ ...current, [meter.id]: event.target.value }))
-                }
+            <div key={meter.id} className="flex flex-col gap-2">
+              <Field
+                id={`meter-${meter.id}`}
+                name={`meter-${meter.id}`}
+                label={`${meter.label} · ${format(r.meters.value, { unit: t.meters.units[meter.unit] })}`}
+                error={warning ? r.meters.warning[warning] : undefined}
+              >
+                <Input
+                  inputMode="decimal"
+                  value={values[meter.id]}
+                  onChange={(event) =>
+                    setValues((current) => ({ ...current, [meter.id]: event.target.value }))
+                  }
+                />
+              </Field>
+              {photo.length > 0 ? (
+                <div className="w-1/3">
+                  <PhotoStrip photos={photo} />
+                </div>
+              ) : null}
+              {needsPhoto ? (
+                <p className="text-body-sm text-danger">{r.meters.photoRequired}</p>
+              ) : null}
+              <PhotoAdder
+                workOrderId={report.workOrder.id}
+                roomId={null}
+                answerId={null}
+                label={photoId ? r.meters.photo : r.meters.photoAdd}
+                multiple={false}
+                onUploaded={(id) => photoAdded(meter.id, id)}
               />
-            </Field>
+            </div>
           );
         })}
       </div>

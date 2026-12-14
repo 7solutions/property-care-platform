@@ -30,6 +30,47 @@ export const defaultMeterUnit = (type: MeterType): MeterUnit => meterTypeUnits[t
 export const meterWarnings = ["decreased", "unusual"] as const;
 export type MeterWarning = (typeof meterWarnings)[number];
 
+/** A meter reading in thousandths (the database keeps three decimals), as an exact integer. */
+const thousandths = (value: number) => BigInt(Math.round(value * 1000));
+
+/**
+ * The rule of app.meter_warning (migration 0015, made exact in 0028), for the app to warn at
+ * once (FA-26): "decreased" below the previous reading; "unusual" when the daily use since the
+ * previous reading is more than three times the daily use between the two readings before it,
+ * or any use after a period without use; null otherwise and without enough history. Only
+ * readings before `readAt` count. Integer arithmetic, so the boundary (exactly three times) is
+ * decided the same way as in the database.
+ */
+export function meterWarning(
+  value: number,
+  readAt: string,
+  history: readonly { value: number; readAt: string }[],
+): MeterWarning | null {
+  const at = Date.parse(readAt);
+  const earlier = history
+    .map((reading) => ({ value: thousandths(reading.value), at: Date.parse(reading.readAt) }))
+    .filter((reading) => reading.at < at)
+    .sort((a, b) => b.at - a.at);
+  const previous = earlier[0];
+  if (!previous) return null;
+  const current = thousandths(value);
+  if (current < previous.value) return "decreased";
+  const before = earlier.find((reading) => reading.at < previous.at);
+  if (!before) return null;
+
+  const useNow = current - previous.value;
+  const usePrevious = previous.value - before.value;
+  const elapsedNow = BigInt(at - previous.at);
+  const elapsedPrevious = BigInt(previous.at - before.at);
+  const zero = BigInt(0);
+  if (usePrevious === zero) return useNow > zero ? "unusual" : null;
+  // useNow / elapsedNow > 3 · usePrevious / elapsedPrevious, without dividing.
+  if (usePrevious > zero && useNow * elapsedPrevious > BigInt(3) * usePrevious * elapsedNow) {
+    return "unusual";
+  }
+  return null;
+}
+
 export const reportEntryChannels = ["portal", "field_app"] as const;
 export type ReportEntryChannel = (typeof reportEntryChannels)[number];
 
@@ -187,10 +228,28 @@ export const reopenBodySchema = z.object({ reason: requiredText(500) });
 /** A signed upload URL; the client chooses the photo id, so a retry is the same photo. */
 export const uploadBodySchema = z.object({ workOrderId: id, photoId: id });
 
-export const photoConfirmBodySchema = z.object({
-  photoId: id,
-  roomId: nullableId,
-  answerId: nullableId,
-  /** The EXIF capture time, read on the device. */
-  takenAt: instant,
-});
+/**
+ * Step 2 of a photo. The portal names the answer by its id; the field app, which makes its ids
+ * on the phone, names it by item and room (`itemId` + `roomId`), and the server finds the
+ * answer (public.work_order_photo_answer checks item and room against the order).
+ */
+export const photoConfirmBodySchema = z
+  .object({
+    photoId: id,
+    roomId: nullableId,
+    answerId: nullableId,
+    itemId: nullableId,
+    /** The capture time: EXIF first, else when the app took it. */
+    takenAt: instant,
+    /** Where it was taken (FA-22): both or neither. */
+    latitude: coordinate(90),
+    longitude: coordinate(180),
+  })
+  .superRefine((photo, context) => {
+    if (photo.itemId !== null && photo.answerId !== null) {
+      context.addIssue({ code: "custom", path: ["itemId"], message: "invalid" });
+    }
+    if ((photo.latitude === null) !== (photo.longitude === null)) {
+      context.addIssue({ code: "custom", path: ["latitude"], message: "invalid" });
+    }
+  });

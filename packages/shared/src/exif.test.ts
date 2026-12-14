@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readExifCaptureTime, zonedTimeToUtc } from "./exif";
+import { readExifCaptureTime, zonedTimeToUtc, photoCaptureTime } from "./exif";
 
 /** A minimal JPEG with an EXIF (TIFF) block, built byte by byte like a camera would. */
 function jpegWithExif({
@@ -158,5 +158,33 @@ describe("zonedTimeToUtc", () => {
     expect(zonedTimeToUtc(2026, 10, 25, 12, 0, 0, "Europe/Sarajevo").toISOString()).toBe(
       "2026-10-25T11:00:00.000Z",
     );
+  });
+});
+
+describe("photoCaptureTime (the field app: EXIF tags from the camera, else the time it was taken)", () => {
+  const takenAt = new Date("2030-01-10T08:05:00Z");
+
+  it("uses the EXIF time with its offset", () => {
+    expect(
+      photoCaptureTime(
+        { DateTimeOriginal: "2030:01:10 09:04:30", OffsetTimeOriginal: "+01:00" },
+        takenAt,
+      ),
+    ).toBe("2030-01-10T08:04:30.000Z");
+  });
+
+  it("without an offset, reads the time in Europe/Sarajevo", () => {
+    expect(photoCaptureTime({ DateTimeOriginal: "2030:07:10 10:00:00" }, takenAt)).toBe(
+      "2030-07-10T08:00:00.000Z",
+    );
+  });
+
+  it("falls back to the digitized time, then the time the app took the photo", () => {
+    expect(photoCaptureTime({ DateTimeDigitized: "2030:01:10 09:00:00" }, takenAt)).toBe(
+      "2030-01-10T08:00:00.000Z",
+    );
+    expect(photoCaptureTime({ DateTimeOriginal: "garbage" }, takenAt)).toBe(takenAt.toISOString());
+    expect(photoCaptureTime(null, takenAt)).toBe(takenAt.toISOString());
+    expect(photoCaptureTime({ DateTimeOriginal: 42 }, takenAt)).toBe(takenAt.toISOString());
   });
 });

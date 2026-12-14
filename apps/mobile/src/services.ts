@@ -3,7 +3,7 @@ import Constants from "expo-constants";
 import { getLocales } from "expo-localization";
 import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
-import { createApiClient } from "../lib/api/client";
+import { createApiClient, type ApiClient } from "../lib/api/client";
 import { apiHostWarning, describeApiFailure } from "../lib/api/diagnostics";
 import { createChunkedStorage } from "../lib/auth/secure-storage";
 import { readConfig } from "../lib/config";
@@ -14,7 +14,8 @@ import { getMessages, localeFromLanguage } from "../lib/i18n";
 export const locale = localeFromLanguage(getLocales()[0]?.languageCode);
 export const t = getMessages(locale);
 
-export type Services = { supabase: SupabaseClient; repository: FieldRepository };
+/** `api` is for the visit queue only (src/visit.tsx); screens read through `repository`. */
+export type Services = { supabase: SupabaseClient; repository: FieldRepository; api: ApiClient };
 
 function createServices(): Services {
   // EXPO_PUBLIC_* must be read literally: Expo inlines them into the bundle at build time.
@@ -54,7 +55,7 @@ function createServices(): Services {
     onError: __DEV__ ? (failure) => console.warn(describeApiFailure(failure)) : undefined,
   });
 
-  return { supabase, repository: createOnlineRepository(api) };
+  return { supabase, repository: createOnlineRepository(api), api };
 }
 
 let services: { ok: true; value: Services } | { ok: false; error: string } | undefined;

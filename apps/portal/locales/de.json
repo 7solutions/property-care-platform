@@ -1168,6 +1168,9 @@
       "saving": "Wird gespeichert…",
       "saved": "Zählerstände gespeichert.",
       "nothing": "Geben Sie mindestens einen Stand ein.",
+      "photo": "Zählerfoto",
+      "photoAdd": "Zählerfoto hinzufügen",
+      "photoRequired": "Zu jedem Zählerstand gehört ein Foto des Zählers.",
       "warning": {
         "decreased": "Niedriger als die letzte Ablesung",
         "unusual": "Ungewöhnlich hoher Verbrauch"
@@ -1178,7 +1181,7 @@
       "time": "Aufgewendete Zeit (Minuten)",
       "submit": "Abschließen und zur Prüfung senden",
       "submitting": "Wird gesendet…",
-      "incomplete": "Der Bericht ist unvollständig: {answers} ohne Antwort, {photos} ohne erforderliches Foto."
+      "incomplete": "Der Bericht ist unvollständig: {answers} ohne Antwort, {photos} ohne erforderliches Foto, {meterPhotos} Zählerstände ohne Zählerfoto."
     },
     "review": {
       "findings": "Vorgeschlagene Interventionen",

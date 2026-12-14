@@ -338,9 +338,30 @@ export async function saveReadings(
 }
 
 /** POST /submit: in progress → completed (or reviewed when published automatically, AP-45). */
-export async function submitReport(caller: ReportCaller, id: string, timeSpentMinutes: number) {
-  await rpc(caller, "submit_work_order", { p_id: id, p_time_spent_minutes: timeSpentMinutes });
-  return getReport(caller, id);
+/**
+ * POST /submit. With "publish clean reports at once" (AP-45) the order goes straight to reviewed,
+ * which a technician no longer reads: the submit succeeded, so the answer is the order's state
+ * rather than a 404 (the field app would take that for a reassigned order).
+ */
+export async function submitReport(
+  caller: ReportCaller,
+  id: string,
+  timeSpentMinutes: number,
+): Promise<Report | { workOrder: { id: string; status: "reviewed" | "invoiced" } }> {
+  const { data, error } = await caller.supabase.rpc("submit_work_order", {
+    p_id: id,
+    p_time_spent_minutes: timeSpentMinutes,
+  });
+  if (error) throw fromDbError("Report step submit_work_order failed", error);
+  try {
+    return await getReport(caller, id);
+  } catch (failure) {
+    const published = data === "reviewed" || data === "invoiced";
+    if (published && failure instanceof ReportError && failure.code === "not_found") {
+      return { workOrder: { id, status: data } };
+    }
+    throw failure;
+  }
 }
 
 /** PUT /owner-note: office staff, until published. */
@@ -453,6 +474,18 @@ export async function confirmPhoto(
     return getReport(caller, id);
   }
   const { order, path } = await orderForPhotos(caller, id);
+  // The field app names the answer by item and room; the database checks both against the
+  // order and returns the answer (migration 0028), before Storage is touched.
+  let answerId = body.answerId;
+  if (body.itemId !== null) {
+    const { data, error } = await caller.supabase.rpc("work_order_photo_answer", {
+      p_id: order.id,
+      p_item_id: body.itemId,
+      p_room_id: body.roomId,
+    });
+    if (error) throw fromDbError("Photo answer lookup failed", error);
+    answerId = data as string;
+  }
   const storage = caller.storage ?? reportStorage();
   const objectPath = path(body.photoId);
   const object = await storage.info(objectPath);
@@ -470,12 +503,14 @@ export async function confirmPhoto(
     tenant_id: caller.session.tenantId,
     property_id: order.property_id,
     work_order_id: order.id,
-    answer_id: body.answerId,
+    answer_id: answerId,
     room_id: body.roomId,
     storage_path: objectPath,
     content_type: object.contentType,
     size_bytes: object.size,
     taken_at: body.takenAt,
+    latitude: body.latitude,
+    longitude: body.longitude,
   });
   if (error) {
     // 23505: confirmed meanwhile by a parallel retry; the object stays.
