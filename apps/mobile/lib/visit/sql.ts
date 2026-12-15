@@ -98,6 +98,32 @@ const steps: string[] = [
   );
   CREATE INDEX command_queue ON command (user_id, state, seq);
   `,
+  // Field app PR 3b: the copy of the assigned orders (FA-04), the sync cursor, the office's
+  // changes the technician has not dismissed yet, and when a waiting command is tried next.
+  // Order details never contain access details (they are not part of the detail).
+  `
+  CREATE TABLE order_cache (
+    user_id TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    updated_at TEXT NOT NULL,
+    detail TEXT NOT NULL,
+    PRIMARY KEY (user_id, order_id)
+  );
+  CREATE TABLE sync_state (
+    user_id TEXT PRIMARY KEY,
+    cursor TEXT,
+    synced_at TEXT,
+    me TEXT
+  );
+  CREATE TABLE office_change (
+    user_id TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    fields TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (user_id, order_id)
+  );
+  ALTER TABLE command ADD COLUMN next_attempt_at TEXT;
+  `,
 ];
 
 /** Brings the local database to the current version (idempotent). */

@@ -45,12 +45,19 @@ export type VisitDraft = {
   startLongitude: number | null;
   timeSpentMinutes: number | null;
   submittedAt: string | null;
-  /** "unassigned": the server refused the order (403/404); the queue for it is stopped. */
-  blocked: "unassigned" | null;
+  /**
+   * The queue for the order is stopped: "unassigned" (the server refused it with 403/404, or
+   * sync no longer lists it) or "cancelled" (sync says the office cancelled it). The data is
+   * kept; it is sent when the order is assigned back. Only a cancelled order's data may be
+   * discarded, by the technician, after a confirmation.
+   */
+  blocked: Blocked | null;
   answers: AnswerDraft[];
   readings: ReadingDraft[];
   photos: PhotoDraft[];
 };
+
+export type Blocked = "unassigned" | "cancelled";
 
 export type CommandType = "start" | "answer" | "reading" | "photo" | "submit";
 /** "superseded": a failed command replaced by a newer one for the same thing (closed). */
@@ -61,8 +68,16 @@ export type CommandError = {
   kind: ApiErrorKind | "file";
   status: number | null;
   code: string | null;
+  /** The server's rejection reason (rejectionReasons in @pcp/shared), translated on screen. */
+  reason: string | null;
   message: string;
   details: unknown;
+};
+
+/** Errors stored before field app PR 3b have no reason. */
+const storedError = (json: string): CommandError => {
+  const parsed = JSON.parse(json) as Omit<CommandError, "reason"> & { reason?: string | null };
+  return { ...parsed, reason: parsed.reason ?? null };
 };
 
 export type StartPayload = { latitude: number | null; longitude: number | null };
@@ -123,7 +138,7 @@ const toCommand = (row: CommandRow): Command =>
     payload: JSON.parse(row.payload),
     state: row.state,
     attempts: row.attempts,
-    error: row.error ? (JSON.parse(row.error) as CommandError) : null,
+    error: row.error ? storedError(row.error) : null,
   }) as Command;
 
 const room = (roomId: string | null) => roomId ?? "";
@@ -241,7 +256,8 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
         startLongitude: visit.start_longitude,
         timeSpentMinutes: visit.time_spent_minutes,
         submittedAt: visit.submitted_at,
-        blocked: visit.blocked === "unassigned" ? "unassigned" : null,
+        blocked:
+          visit.blocked === "unassigned" || visit.blocked === "cancelled" ? visit.blocked : null,
         answers: answers.map((a) => ({
           itemId: a.item_id,
           roomId: fromRoom(a.room_id),
@@ -579,11 +595,23 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       );
     },
 
-    async setBlocked(orderId: string, blocked: "unassigned" | null): Promise<void> {
+    async setBlocked(orderId: string, blocked: Blocked | null): Promise<void> {
       await db.run(
         "UPDATE visit SET blocked = ?, updated_at = ? WHERE user_id = ? AND order_id = ?",
         [blocked, stamp(), userId, orderId],
       );
+    },
+
+    /** Orders this phone holds a visit of (sent or not): sync asks the server about them. */
+    async heldOrders(): Promise<{ orderId: string; blocked: Blocked | null }[]> {
+      const rows = await db.all<{ order_id: string; blocked: string | null }>(
+        "SELECT order_id, blocked FROM visit WHERE user_id = ? ORDER BY updated_at DESC",
+        [userId],
+      );
+      return rows.map((row) => ({
+        orderId: row.order_id,
+        blocked: row.blocked === "unassigned" || row.blocked === "cancelled" ? row.blocked : null,
+      }));
     },
 
     async blockedOrders(): Promise<Set<string>> {

@@ -27,6 +27,8 @@ export class ApiError extends Error {
     readonly code: string | null = null,
     /** The API's error details (an incomplete report lists what is missing). */
     readonly details: unknown = null,
+    /** Why the server refused (rejectionReasons in @pcp/shared), for the translated message. */
+    readonly reason: string | null = null,
   ) {
     super(message);
     this.name = "ApiError";
@@ -48,7 +50,7 @@ export function problemOf(error: ApiError): "connection" | "server" | "other" {
   return "other";
 }
 
-export type HttpMethod = "GET" | "POST" | "PUT";
+export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
 
 /**
  * One failed request, for the development log: what was called and what really went wrong.
@@ -73,11 +75,16 @@ function kindOf(status: number): ApiErrorKind {
   return "badRequest";
 }
 
-/** The API's error body { code, message, details }, as far as it is there. */
+/** The API's error body { code, message, details, reason }, as far as it is there. */
 async function errorBody(
   response: Response,
-): Promise<{ message: string; code: string | null; details: unknown }> {
-  const fallback = { message: `HTTP ${response.status}`, code: null, details: null };
+): Promise<{ message: string; code: string | null; details: unknown; reason: string | null }> {
+  const fallback = {
+    message: `HTTP ${response.status}`,
+    code: null,
+    details: null,
+    reason: null,
+  };
   try {
     const body: unknown = await response.json();
     if (!body || typeof body !== "object") return fallback;
@@ -86,6 +93,7 @@ async function errorBody(
       message: typeof record.message === "string" ? record.message : fallback.message,
       code: typeof record.code === "string" ? record.code : null,
       details: record.details ?? null,
+      reason: typeof record.reason === "string" ? record.reason : null,
     };
   } catch {
     // not JSON: the status says enough
@@ -99,7 +107,7 @@ export type ApiClient = {
   get<T extends z.ZodType>(path: string, schema: T): Promise<z.output<T>>;
   /** A write (field app commands): JSON body, and the command's id as Idempotency-Key. */
   send<T extends z.ZodType>(
-    method: "POST" | "PUT",
+    method: "POST" | "PUT" | "DELETE",
     path: string,
     schema: T,
     options?: SendOptions,
@@ -133,7 +141,11 @@ export function createApiClient(options: {
       status: number | null,
       message: string,
       cause?: unknown,
-      body: { code: string | null; details: unknown } = { code: null, details: null },
+      body: { code: string | null; details: unknown; reason: string | null } = {
+        code: null,
+        details: null,
+        reason: null,
+      },
     ): ApiError => {
       const failure: ApiFailure = { method, url, kind, status, message };
       if (cause !== undefined) {
@@ -147,7 +159,7 @@ export function createApiClient(options: {
       } catch {
         // a broken logger must not change what the caller sees
       }
-      return new ApiError(kind, status, message, body.code, body.details);
+      return new ApiError(kind, status, message, body.code, body.details, body.reason);
     };
 
     const token = await options.getAccessToken();

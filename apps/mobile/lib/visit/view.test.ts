@@ -174,6 +174,7 @@ describe("what keeps the report from being sent (FA-21)", () => {
   it("reads the server's list from a refused submit", () => {
     const error = {
       kind: "badRequest" as const,
+      reason: null,
       status: 422,
       code: "incomplete",
       message: "The report is incomplete",

@@ -15,17 +15,26 @@ const errorOf = (error: unknown): CommandError => {
       kind: error.kind,
       status: error.status,
       code: error.code,
+      reason: error.reason,
       message: error.message,
       details: error.details,
     };
   }
   if (error instanceof LocalFileError) {
-    return { kind: "file", status: null, code: null, message: error.message, details: null };
+    return {
+      kind: "file",
+      status: null,
+      code: null,
+      reason: null,
+      message: error.message,
+      details: null,
+    };
   }
   return {
     kind: "invalidResponse",
     status: null,
     code: null,
+    reason: null,
     message: error instanceof Error ? error.message : String(error),
     details: null,
   };
