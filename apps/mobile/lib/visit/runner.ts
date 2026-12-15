@@ -49,8 +49,8 @@ const errorOf = (error: unknown): CommandError => {
 };
 
 /**
- * Sends the pending commands in the order they were made (field app PR 2: while the app is in
- * the foreground; PR 3 adds sending in the background and sync).
+ * Sends the pending commands in the order they were made, in the foreground and in the
+ * background (the visit service decides when; lib/visit/service.ts).
  *
  * - No connection, a timeout or server trouble: stop; the command stays pending and waits
  *   longer after every failed try (retryDelayMs). Only the timer honours the wait (force:
@@ -58,8 +58,9 @@ const errorOf = (error: unknown): CommandError => {
  *   send at once.
  * - A refused session (401): stop.
  * - 403/404: the order was reassigned, cancelled or removed. Its queue stops and the visit is
- *   marked "unassigned"; its draft and commands are kept (never deleted automatically in PR 2;
- *   conflicts come with PR 3). Other orders go on.
+ *   marked "unassigned"; its draft and commands are kept, never deleted automatically. The
+ *   order sync unblocks it when it is assigned back, or marks it "cancelled" (only then may
+ *   the technician discard it). Other orders go on.
  * - Any other refusal (400, 409, 422, a missing photo file): that command fails with the
  *   reason, shown to the technician; the queue goes on.
  */

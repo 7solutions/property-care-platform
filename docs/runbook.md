@@ -46,7 +46,7 @@ The development Supabase project (never production) keeps a second tenant, **"E2
 
 It creates its own dispatcher and two technicians (`visit-e2e-*@example.com`), a customer, two properties, rooms, meters, temporary checklist templates of type "intervention" and work orders in the development tenant. It prints one PASS or FAIL line per check, then removes everything it made, Storage objects and the test users' Idempotency-Key rows included (audit rows stay, among them the audit row of each removed photo).
 
-Since field app PR 3a it also checks the sync server: the same visit sent once through the single endpoints and once as a `POST /api/v1/sync` batch (the same rows and the same answers), a repeated key (the stored answer), a key reused with another body (422), removing a photo (soft delete, audited, the reading loses it, submit asks again), the batch's skip rule, reason codes, and `GET /api/v1/sync` (versions, details without access details, a cancelled held order). The migrations up to 0031 must be applied. The last line is `ALL PASSED` or the number of failures, and the exit code is 0 or 1. If a run is interrupted, remove the leftovers as described under "Leftovers after a failed run" above.
+Since field app PR 3a it also checks the sync server: the same visit sent once through the single endpoints and once as a `POST /api/v1/sync` batch (the same rows and the same answers), a repeated key (the stored answer), a key reused with another body (422), removing a photo (soft delete, audited, the reading loses it, submit asks again), the batch's skip rule, reason codes, and `GET /api/v1/sync` (versions, details without access details, a cancelled held order). Since field app PR 3b it also runs the app's own order sync against the server: the first fill of the copy (no access details), an office change noticed, removing an item photo and a meter photo (soft delete, the reading loses its photo), an order taken away and assigned back (blocked, then unblocked and sent), and a cancelled order (blocked as cancelled, then discarded). The migrations up to 0031 must be applied. The last line is `ALL PASSED` or the number of failures, and the exit code is 0 or 1. If a run is interrupted, remove the leftovers as described under "Leftovers after a failed run" above.
 
 ## Development project: the quotes test tenant
 
@@ -115,7 +115,7 @@ The setting is read in `apps/portal/next.config.ts` (`lib/dev-origins.ts`) only 
 
 ## Field app against the development project (Expo Go, Android)
 
-The app runs in Expo Go: every native module it uses is part of Expo Go (location, camera, image resizing, files, SQLite included), so no development build is needed yet. Expo Go shows its own texts in the permission dialogs; ours (in `app.json`) appear only in a development or store build. It is a phone app only (`platforms` in `app.json` is iOS and Android); there is no web version to open at `localhost:8081`.
+The app runs in Expo Go: every native module it uses is part of Expo Go (location, camera, image resizing, files, SQLite, network state and local notifications included). Sending in the background (field app PR 3b) is tested in a development build ("Field app development build (EAS)", below); in Expo Go the app sends in the foreground and when the connection returns. Expo Go shows its own texts in the permission dialogs; ours (in `app.json`) appear only in a development or store build. It is a phone app only (`platforms` in `app.json` is iOS and Android); there is no web version to open at `localhost:8081`.
 
 **Which IP address:** the computer's address changes with the network (Wi-Fi or cable, home or office). Take it from the line Metro prints when it starts, `› Metro waiting on exp://192.168.88.18:8081`: the part between `exp://` and `:8081` is the address the phone already reaches. The portal and the app's `EXPO_PUBLIC_API_URL` must use that same address. Do not copy an address from these docs or from an earlier session.
 
@@ -138,3 +138,24 @@ The app runs in Expo Go: every native module it uses is part of Expo Go (locatio
    - **Sign-out with unsent data** is blocked ("Imate neposlane podatke…", "Pošalji ponovo").
    - **Send:** the report appears in the portal (`/work-orders/<id>/report`), photos with position, and an issue becomes a draft intervention.
    - **Reassigned while offline:** start a visit in airplane mode, then reassign the order in the portal. Turn the network on: "Nalog više nije dodijeljen vama – pozovite kancelariju", and the data stays on the phone.
+10. **Offline orders and conflicts (field app PR 3b):**
+   - **The copy of the orders:** open "Moji nalozi" once online, then turn on airplane mode and close and reopen the app. The list and the order details still open, with "Nema veze. Prikazani su nalozi sačuvani na telefonu (ažurirano …)". "Prikaži podatke za pristup" needs the connection (never stored).
+   - **Sending when the connection returns:** answer something in airplane mode, then turn the network on with the app open. The banner "Čeka na slanje" goes away within seconds, without pull to refresh.
+   - **The office changes an order:** in the portal, change the time window, the description or the priority of an order on the phone. On the next sync (pull to refresh, or bring the app to the front) a notification "Kancelarija je promijenila nalog: <objekat>" appears (allow notifications when asked) and the order detail shows the banner until "U redu". Tapping the notification opens the order.
+   - **Assigned back:** after the "Reassigned while offline" check above, assign the order back to the technician in the portal. On the next sync the banner goes and the waiting changes are sent.
+   - **Cancelled:** start a visit in airplane mode, cancel the order in the portal, then turn the network on. The order says "Nalog je otkazan…" with "Odbaci lokalne podatke"; after the confirmation the visit's data is gone from the phone.
+   - **Removing a photo:** before "Završi posjetu", tap "Ukloni" under a photo and confirm. It disappears; in the portal's report it is gone after the next send. A removed meter photo makes the reading ask for a new one.
+   - **A refused change:** the reason is shown in the app's language (for example "Stavka više nije na kontrolnoj listi."), never the server's English message.
+
+## Field app development build (EAS)
+
+A development build is the app with its own native code and our texts in the permission dialogs, installed like a normal app; Metro still serves the JavaScript, as with Expo Go. It is needed to test sending in the background, and later for store builds. The profiles are in `apps/mobile/eas.json` (`development`: development client, internal distribution, an APK for Android). Run the commands in `apps/mobile`.
+
+1. **Expo account (once):** create one at expo.dev (the owner's account or the company's, not a personal one of a developer who may leave). Log in on the computer: `pnpm dlx eas-cli@latest login` (check with `pnpm dlx eas-cli@latest whoami`).
+2. **Link the project (once):** `pnpm dlx eas-cli@latest init` creates the project on expo.dev and writes its id into `app.json` (`extra.eas.projectId`, not a secret). Commit that change on a branch.
+3. **Build for Android:** `pnpm dlx eas-cli@latest build --profile development --platform android`. The first time it asks for the Android package name (see docs/open-questions.md, "app identity for builds"; it is written into `app.json`, commit it) and offers to create the signing keystore: let EAS create and keep it. The build runs in Expo's cloud and takes 10–20 minutes.
+4. **Install:** open the link the build prints (or its QR code) on the phone and install the APK (allow installing from that source when Android asks). Expo Go can stay installed next to it.
+5. **Run:** `pnpm --filter @pcp/mobile dev`, then open the development build (not Expo Go) and pick the computer's Metro address, or scan the QR code with the build. `apps/mobile/.env.local` and the portal on the network are the same as for Expo Go (above).
+6. **Background sending:** answer something in airplane mode, close the app (home button, do not swipe it away), turn the network on and wait. Android runs the task at most every 15 minutes and when it suits the system (battery, Doze), so it can take longer. To force a run while testing, open the app in the foreground once: it sends at once anyway.
+7. **New native modules** (a package with native code added later) need a new build: repeat step 3.
+

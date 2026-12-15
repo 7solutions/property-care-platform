@@ -12,10 +12,10 @@ import type { ApiClient } from "../api/client";
 import { fieldReportSchema, type FieldReport } from "../visit/report";
 
 /**
- * What the screens read, behind one boundary. PR 1 reads straight from the API; PR 3 puts a
- * SQLite-backed implementation with the same methods in front of it (read from the device,
- * sync in the background) and adds commands (start, answer, photo, submit) that go through an
- * outbox. Screens never call the API client themselves.
+ * What the screens read, behind one boundary. This online implementation is used before
+ * sign-in (me); signed in, the screens use the offline repository (lib/data/offline.ts), which
+ * reads orders from the phone's copy. Writes go through the visit service's outbox. Screens
+ * never call the API client themselves.
  */
 export type FieldRepository = {
   me(): Promise<Me>;

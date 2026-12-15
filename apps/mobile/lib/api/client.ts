@@ -4,7 +4,7 @@ export type FetchLike = (url: string, init?: RequestInit) => Promise<Response>;
 
 /**
  * Why a request failed. `retryable` says whether trying the same request again later can
- * succeed (offline, timeout, server trouble); the outbox (field app PR 3) retries only those
+ * succeed (offline, timeout, server trouble); the outbox (lib/visit/runner.ts) retries only those
  * and shows the others to the technician.
  */
 export type ApiErrorKind =
