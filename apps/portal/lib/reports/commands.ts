@@ -9,6 +9,7 @@ import {
   photoConfirmBodySchema,
   startBodySchema,
   submitBodySchema,
+  urgentCallBodySchema,
   type SyncBatch,
   type SyncCommandType,
 } from "@pcp/shared";
@@ -16,6 +17,7 @@ import { callerFrom, handle, orderId, parseBody, photoIdOf, readJson } from "./a
 import { ReportError, fromDbError } from "./errors";
 import {
   confirmPhoto,
+  recordUrgentCall,
   removePhoto,
   saveAnswers,
   saveReadings,
@@ -54,6 +56,8 @@ const run: Record<SyncCommandType, (caller: ReportCaller, command: Command) => P
   removePhoto: (caller, c) => removePhoto(caller, c.workOrderId, c.photoId!),
   submit: async (caller, c) =>
     submitReport(caller, c.workOrderId, parseBody(c.body, submitBodySchema).timeSpentMinutes),
+  urgentCall: (caller, c) =>
+    recordUrgentCall(caller, c.workOrderId, parseBody(c.body, urgentCallBodySchema)),
 };
 
 type Stored = {

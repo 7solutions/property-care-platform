@@ -4,12 +4,14 @@ import {
   addDays,
   can,
   fieldAccessSchema,
+  fieldHistorySchema,
   fieldOrderDetailSchema,
   fieldOrderListSchema,
   localToUtc,
   meSchema,
   PROPERTY_TIME_ZONE,
   type FieldAccess,
+  type FieldHistory,
   type FieldOrderDetail,
   type FieldOrderList,
   type Me,
@@ -66,20 +68,28 @@ function fieldDbError(context: string, error: { code?: string | null; message: s
 const iso = (value: string | null) => (value === null ? null : new Date(value).toISOString());
 const num = (value: number | string | null) => (value === null ? null : Number(value));
 
-/** GET /api/v1/me: the caller's own profile (any signed-in user). */
+/**
+ * GET /api/v1/me: the caller's own profile (any signed-in user), plus the tenant's phone numbers
+ * for staff ("Pozovi kancelariju"); public.tenant_phones gives others nothing.
+ */
 export async function getMe(caller: ReportCaller): Promise<Me> {
-  const { data, error } = await caller.supabase
-    .from("profiles")
-    .select("id, full_name, email, role, tenant_id")
-    .eq("id", caller.session.userId)
-    .maybeSingle<{
-      id: string;
-      full_name: string;
-      email: string | null;
-      role: string | null;
-      tenant_id: string | null;
-    }>();
+  const [profile, phones] = await Promise.all([
+    caller.supabase
+      .from("profiles")
+      .select("id, full_name, email, role, tenant_id")
+      .eq("id", caller.session.userId)
+      .maybeSingle<{
+        id: string;
+        full_name: string;
+        email: string | null;
+        role: string | null;
+        tenant_id: string | null;
+      }>(),
+    caller.supabase.rpc("tenant_phones"),
+  ]);
+  const { data, error } = profile;
   if (error) throw fieldDbError("Own profile failed", error);
+  if (phones.error) throw fieldDbError("Tenant phones failed", phones.error);
   // A removed profile is hidden by RLS: the account has no access any more.
   if (!data) throw new ReportError("forbidden", "Not allowed");
   return meSchema.parse({
@@ -88,6 +98,8 @@ export async function getMe(caller: ReportCaller): Promise<Me> {
     email: data.email,
     role: data.role,
     tenantId: data.tenant_id,
+    // A number that no longer passes the rule (set before it existed) is shown as none.
+    phones: phones.data ?? undefined,
   });
 }
 
@@ -275,4 +287,15 @@ export async function getFieldAccess(supabase: SupabaseClient, id: string): Prom
     neighbourPhone: row.neighbour_phone,
     notes: row.notes,
   });
+}
+
+/**
+ * GET /api/v1/work-orders/{id}/history: the property's last 3 published visits, for the
+ * technician of the open order only (public.field_recent_visits checks it). Findings and meter
+ * readings only; anything else the database might add is dropped by the schema.
+ */
+export async function getFieldHistory(supabase: SupabaseClient, id: string): Promise<FieldHistory> {
+  const { data, error } = await supabase.rpc("field_recent_visits", { p_id: id });
+  if (error) throw fieldDbError("Field history failed", error);
+  return fieldHistorySchema.parse({ visits: Array.isArray(data) ? data : [] });
 }

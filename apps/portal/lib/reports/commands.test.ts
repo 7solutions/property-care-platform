@@ -139,6 +139,9 @@ function fakeDb(options: { rpcErrors?: Record<string, DbError>; storeFails?: boo
     const error = options.rpcErrors?.[name];
     if (error) return { data: null, error };
     if (name === "work_order_photo_answer") return { data: "answer-id", error: null };
+    if (name === "record_urgent_call") {
+      return { data: args.p_item_id === item ? "2026-12-15T07:41:00+00:00" : null, error: null };
+    }
     return { data: name === "submit_work_order" ? "completed" : "in_progress", error: null };
   });
   const storage: ReportStorage = {
@@ -165,6 +168,7 @@ const bodies: Record<SyncCommandType, unknown> = {
   },
   removePhoto: undefined,
   submit: { timeSpentMinutes: 45 },
+  urgentCall: { itemId: item, roomId: null, calledAt: "2026-12-15T07:41:00.000Z" },
 };
 
 const commandOf = (
@@ -264,6 +268,48 @@ describe("the sync batch and the single endpoints are one implementation", () =>
       expect(source, file).toContain(`commandEndpoint(request, "${type}"`);
       expect(source, file).not.toMatch(/readBody|lib\/reports\/service/);
     }
+  });
+});
+
+describe("the call after an urgent finding (FA-32)", () => {
+  it("records the tap on the finding's alert, without reading the report again", async () => {
+    const db = fakeDb();
+    expect(await single(db, "urgentCall")).toEqual({
+      status: 200,
+      body: { calledOfficeAt: "2026-12-15T07:41:00.000Z" },
+    });
+    expect(writesOf(db)).toEqual([
+      [
+        "rpc",
+        "record_urgent_call",
+        {
+          p_id: orderA,
+          p_item_id: item,
+          p_room_id: null,
+          p_called_at: "2026-12-15T07:41:00.000Z",
+        },
+      ],
+    ]);
+  });
+
+  it("a finding without an alert (not urgent any more, or the office's): null, not an error", async () => {
+    const db = fakeDb();
+    const other = "00000000-0000-4000-8000-000000000099";
+    expect(
+      await single(db, "urgentCall", {
+        body: { itemId: other, roomId: null, calledAt: "2026-12-15T07:41:00.000Z" },
+      }),
+    ).toEqual({ status: 200, body: { calledOfficeAt: null } });
+  });
+
+  it("an invalid body and someone else's order are refused", async () => {
+    expect(
+      (await single(fakeDb(), "urgentCall", { body: { itemId: "x", calledAt: "now" } })).status,
+    ).toBe(400);
+    const notFound = fakeDb({
+      rpcErrors: { record_urgent_call: { code: "P0002", message: "Work order not found" } },
+    });
+    expect((await single(notFound, "urgentCall")).status).toBe(404);
   });
 });
 

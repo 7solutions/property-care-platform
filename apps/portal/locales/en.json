@@ -104,7 +104,8 @@
     "workOrders": "Work orders",
     "quotes": "Quotes",
     "checklists": "Checklists",
-    "reportSettings": "Reports"
+    "reportSettings": "Reports",
+    "fieldSettings": "Field"
   },
   "users": {
     "title": "Users",
@@ -1444,6 +1445,41 @@
       "workOrderClosed": "Quotes of this work order can no longer be changed.",
       "uploadFailed": "File not accepted (JPEG, PNG, WebP and PDF up to 10 MB).",
       "unavailable": "The service is unavailable right now. Please try again."
+    }
+  },
+  "fieldSettings": {
+    "title": "Field",
+    "subtitle": "Settings of the field app.",
+    "officePhone": "Office phone",
+    "officePhoneHint": "The number the technician calls from the app (“Call the office”, urgent findings). Leave it empty to remove it.",
+    "save": "Save",
+    "saving": "Saving…",
+    "saved": "The setting has been saved.",
+    "errors": {
+      "notAllowed": "Only an administrator changes settings.",
+      "invalid": "Enter a phone number (6–15 digits; +, spaces, ( ), / and - are allowed).",
+      "unavailable": "The setting was not saved. Please try again.",
+      "load": "The settings cannot be loaded right now."
+    }
+  },
+  "fieldAlerts": {
+    "title": "Urgent findings",
+    "empty": "No urgent findings from the field.",
+    "bannerCount": {
+      "one": "{count} urgent finding from the field is waiting for the office",
+      "few": "{count} urgent findings from the field are waiting for the office",
+      "many": "{count} urgent findings from the field are waiting for the office"
+    },
+    "raised": "Reported by {technician}, {at}",
+    "called": "The technician called the office at {at}",
+    "notCalled": "The technician has not called from the app",
+    "acknowledge": "Taken over",
+    "unknownItem": "Checklist item",
+    "unknownTechnician": "technician",
+    "errors": {
+      "notAllowed": "You may not take over this finding.",
+      "unavailable": "The finding was not taken over. Please try again.",
+      "load": "Urgent findings cannot be refreshed right now."
     }
   }
 }

@@ -104,7 +104,8 @@
     "workOrders": "Aufträge",
     "quotes": "Angebote",
     "checklists": "Checklisten",
-    "reportSettings": "Berichte"
+    "reportSettings": "Berichte",
+    "fieldSettings": "Außendienst"
   },
   "users": {
     "title": "Benutzer",
@@ -1444,6 +1445,41 @@
       "workOrderClosed": "Für diesen Auftrag werden Angebote nicht mehr geändert.",
       "uploadFailed": "Datei nicht akzeptiert (erlaubt sind JPEG, PNG, WebP und PDF bis 10 MB).",
       "unavailable": "Der Dienst ist gerade nicht verfügbar. Bitte erneut versuchen."
+    }
+  },
+  "fieldSettings": {
+    "title": "Außendienst",
+    "subtitle": "Einstellungen der Außendienst-App.",
+    "officePhone": "Telefon des Büros",
+    "officePhoneHint": "Die Nummer, die der Techniker aus der App anruft („Büro anrufen“, dringende Befunde). Leer lassen, um sie zu entfernen.",
+    "save": "Speichern",
+    "saving": "Speichern…",
+    "saved": "Die Einstellung wurde gespeichert.",
+    "errors": {
+      "notAllowed": "Nur ein Administrator ändert Einstellungen.",
+      "invalid": "Geben Sie eine Telefonnummer ein (6–15 Ziffern; erlaubt sind +, Leerzeichen, ( ), / und -).",
+      "unavailable": "Die Einstellung wurde nicht gespeichert. Bitte erneut versuchen.",
+      "load": "Die Einstellungen können gerade nicht geladen werden."
+    }
+  },
+  "fieldAlerts": {
+    "title": "Dringende Befunde",
+    "empty": "Keine dringenden Befunde aus dem Außendienst.",
+    "bannerCount": {
+      "one": "{count} dringender Befund wartet auf das Büro",
+      "few": "{count} dringende Befunde warten auf das Büro",
+      "many": "{count} dringende Befunde warten auf das Büro"
+    },
+    "raised": "Gemeldet von {technician}, {at}",
+    "called": "Der Techniker hat das Büro um {at} angerufen",
+    "notCalled": "Der Techniker hat nicht aus der App angerufen",
+    "acknowledge": "Übernommen",
+    "unknownItem": "Checklistenpunkt",
+    "unknownTechnician": "Techniker",
+    "errors": {
+      "notAllowed": "Sie dürfen diesen Befund nicht übernehmen.",
+      "unavailable": "Der Befund wurde nicht übernommen. Bitte erneut versuchen.",
+      "load": "Die dringenden Befunde können gerade nicht aktualisiert werden."
     }
   }
 }

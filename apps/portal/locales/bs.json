@@ -104,7 +104,8 @@
     "workOrders": "Radni nalozi",
     "quotes": "Ponude",
     "checklists": "Checkliste",
-    "reportSettings": "Izvještaji"
+    "reportSettings": "Izvještaji",
+    "fieldSettings": "Teren"
   },
   "users": {
     "title": "Korisnici",
@@ -1444,6 +1445,41 @@
       "workOrderClosed": "Za ovaj nalog se ponude više ne mijenjaju.",
       "uploadFailed": "Datoteka nije prihvaćena (dozvoljeni su JPEG, PNG, WebP i PDF do 10 MB).",
       "unavailable": "Usluga trenutno nije dostupna. Pokušajte ponovo."
+    }
+  },
+  "fieldSettings": {
+    "title": "Teren",
+    "subtitle": "Postavke terenske aplikacije.",
+    "officePhone": "Telefon kancelarije",
+    "officePhoneHint": "Broj koji tehničar poziva iz aplikacije („Pozovi kancelariju“, hitni nalazi). Ostavite prazno da ga uklonite.",
+    "save": "Sačuvaj",
+    "saving": "Čuvanje…",
+    "saved": "Postavka je sačuvana.",
+    "errors": {
+      "notAllowed": "Samo administrator mijenja postavke.",
+      "invalid": "Unesite broj telefona (6–15 cifara; dozvoljeni su +, razmaci, ( ), / i -).",
+      "unavailable": "Postavka nije sačuvana. Pokušajte ponovo.",
+      "load": "Postavke trenutno nije moguće učitati."
+    }
+  },
+  "fieldAlerts": {
+    "title": "Hitni nalazi",
+    "empty": "Nema hitnih nalaza s terena.",
+    "bannerCount": {
+      "one": "{count} hitan nalaz s terena čeka kancelariju",
+      "few": "{count} hitna nalaza s terena čekaju kancelariju",
+      "many": "{count} hitnih nalaza s terena čeka kancelariju"
+    },
+    "raised": "Prijavio {technician}, {at}",
+    "called": "Tehničar je pozvao kancelariju u {at}",
+    "notCalled": "Tehničar nije pozvao iz aplikacije",
+    "acknowledge": "Preuzeto",
+    "unknownItem": "Stavka checkliste",
+    "unknownTechnician": "tehničar",
+    "errors": {
+      "notAllowed": "Nemate pravo da preuzmete ovaj nalaz.",
+      "unavailable": "Nalaz nije preuzet. Pokušajte ponovo.",
+      "load": "Hitne nalaze trenutno nije moguće osvježiti."
     }
   }
 }

@@ -18,6 +18,8 @@ import {
   type photoConfirmBodySchema,
   type startBodySchema,
   type uploadBodySchema,
+  type urgentCallBodySchema,
+  urgentCallResultSchema,
 } from "@pcp/shared";
 import type { z } from "zod";
 import type { Session } from "@/lib/auth/access";
@@ -374,6 +376,29 @@ export async function submitReport(
 export async function removePhoto(caller: ReportCaller, id: string, photoId: string) {
   await rpc(caller, "remove_work_order_photo", { p_id: id, p_photo_id: photoId });
   return getReport(caller, id);
+}
+
+/**
+ * POST /urgent-call: the technician tapped "Pozovi kancelariju" in the prompt after an urgent
+ * finding (FA-32). Stored on the finding's alert (public.record_urgent_call: the order's own
+ * technician while it is open; the first tap counts; audited). Null when the finding has no
+ * alert, e.g. it is no longer urgent. Safe to repeat.
+ */
+export async function recordUrgentCall(
+  caller: ReportCaller,
+  id: string,
+  body: Body<typeof urgentCallBodySchema>,
+) {
+  const { data, error } = await caller.supabase.rpc("record_urgent_call", {
+    p_id: id,
+    p_item_id: body.itemId,
+    p_room_id: body.roomId,
+    p_called_at: body.calledAt,
+  });
+  if (error) throw fromDbError("Report step record_urgent_call failed", error);
+  return urgentCallResultSchema.parse({
+    calledOfficeAt: data === null ? null : new Date(data as string).toISOString(),
+  });
 }
 
 /** PUT /owner-note: office staff, until published. */

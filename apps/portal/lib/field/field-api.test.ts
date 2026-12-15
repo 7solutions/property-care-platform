@@ -8,6 +8,7 @@ const {
   assertMayReadAccess,
   assertMayUseFieldApi,
   getFieldAccess,
+  getFieldHistory,
   getFieldOrder,
   getMe,
   listFieldOrders,
@@ -116,6 +117,7 @@ describe("GET /me", () => {
         ],
         error: null,
       },
+      "rpc:tenant_phones": { data: { office: "+387 51 000 000" }, error: null },
     });
     expect(await getMe({ supabase: client, session: session({}) })).toEqual({
       id: me,
@@ -123,8 +125,39 @@ describe("GET /me", () => {
       email: "t@example.com",
       role: "technician",
       tenantId: tenant,
+      phones: { office: "+387 51 000 000" },
     });
     expect(step(calls[0], "eq")).toEqual([["id", me]]);
+    expect(calls[1]).toEqual({ table: "rpc:tenant_phones", steps: [["args", [undefined]]] });
+  });
+
+  it("no office number set, or none readable (not staff): null, never an error", async () => {
+    for (const phones of [{}, null, { office: "not a number" }]) {
+      const { client } = userClient({
+        profiles: {
+          data: [{ id: me, full_name: "T", email: null, role: "technician", tenant_id: tenant }],
+          error: null,
+        },
+        "rpc:tenant_phones": { data: phones, error: null },
+      });
+      expect((await getMe({ supabase: client, session: session({}) })).phones).toEqual({
+        office: null,
+      });
+    }
+  });
+
+  it("a failed phone read is a service error", async () => {
+    const { client } = userClient({
+      profiles: {
+        data: [{ id: me, full_name: "T", email: null, role: "technician", tenant_id: tenant }],
+        error: null,
+      },
+      "rpc:tenant_phones": { data: null, error: { code: "XX000", message: "boom" } },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(getMe({ supabase: client, session: session({}) })).rejects.toMatchObject({
+      code: "unavailable",
+    });
   });
 
   it("a removed profile (hidden by RLS) has no access", async () => {
@@ -365,5 +398,75 @@ describe("GET /work-orders/{id}/access", () => {
         status: 404,
       });
     }
+  });
+});
+
+describe("GET /work-orders/{id}/history", () => {
+  const meter = "00000000-0000-4000-8000-000000000005";
+  const past = "00000000-0000-4000-8000-000000000006";
+
+  it("only through field_recent_visits (which checks the open assignment), checked against the schema", async () => {
+    const visits = [
+      {
+        id: past,
+        type: "visit",
+        completedAt: "2026-11-10T09:00:00+00:00",
+        findings: [
+          {
+            itemLabel: "Vlaga u podrumu",
+            roomName: "Podrum",
+            result: "issue",
+            note: "Mrlja na zidu",
+            urgency: "high",
+            resolvedOnSite: false,
+          },
+        ],
+        readings: [
+          {
+            meterId: meter,
+            label: "Struja",
+            meterType: "electricity",
+            unit: "kWh",
+            value: 1234.5,
+            readAt: "2026-11-10T08:30:00+00:00",
+            warning: null,
+          },
+        ],
+      },
+    ];
+    const { client, calls } = userClient({
+      "rpc:field_recent_visits": { data: visits, error: null },
+    });
+    expect(await getFieldHistory(client, order)).toEqual({ visits });
+    expect(calls).toEqual([
+      { table: "rpc:field_recent_visits", steps: [["args", [{ p_id: order }]]] },
+    ]);
+  });
+
+  it("no earlier visits: an empty list", async () => {
+    const { client } = userClient({ "rpc:field_recent_visits": { data: [], error: null } });
+    expect(await getFieldHistory(client, order)).toEqual({ visits: [] });
+  });
+
+  it("someone else's or a closed order: not found", async () => {
+    const { client } = userClient({
+      "rpc:field_recent_visits": {
+        data: null,
+        error: { code: "P0002", message: "Work order not found" },
+      },
+    });
+    await expect(getFieldHistory(client, order)).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("anything beyond the schema is dropped; more than three visits is an error", async () => {
+    const visit = { id: past, type: "visit", completedAt: null, findings: [], readings: [] };
+    const extra = userClient({
+      "rpc:field_recent_visits": { data: [{ ...visit, price: 100, technician: "X" }], error: null },
+    });
+    expect(await getFieldHistory(extra.client, order)).toEqual({ visits: [visit] });
+    const many = userClient({
+      "rpc:field_recent_visits": { data: [visit, visit, visit, visit], error: null },
+    });
+    await expect(getFieldHistory(many.client, order)).rejects.toThrow();
   });
 });
