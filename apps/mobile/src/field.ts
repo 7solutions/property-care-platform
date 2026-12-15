@@ -1,5 +1,7 @@
 import { randomUUID } from "expo-crypto";
 import { createOfflineRepository, type OfflineRepository } from "../lib/data/offline";
+import { createHistoryCache, refreshHistories } from "../lib/offline/history";
+import { createMeRefresher } from "../lib/offline/me";
 import { createOrderCache } from "../lib/offline/orders";
 import { syncOrders } from "../lib/offline/sync";
 import { createCommandExecutor } from "../lib/visit/executor";
@@ -28,16 +30,29 @@ export function fieldFor(userId: string): Promise<Field> {
     const db = await openLocalDb();
     const store = createVisitStore(db, userId);
     const cache = createOrderCache(db, userId);
+    const history = createHistoryCache(db, userId);
+    // After each order sync: the last visits of open orders, and now and then the profile
+    // (the office phone). Neither can fail the sync.
+    const refreshMe = createMeRefresher({ fetchMe: () => online.me(), save: cache.saveMe });
     const service = createVisitService({
       store,
       execute: createCommandExecutor({ api, upload: uploadPhoto }),
       deleteFile: deletePhotoFile,
       newId: randomUUID,
       now: () => new Date(),
-      pullOrders: () => syncOrders({ api, cache, store }),
+      pullOrders: async () => {
+        const result = await syncOrders({ api, cache, store });
+        await refreshHistories({ api, cache, history });
+        await refreshMe();
+        return result;
+      },
       onOrders: (result) => notifyOfficeChanges(result.officeChanges),
     });
-    return { userId, service, repository: createOfflineRepository({ online, cache }) };
+    return {
+      userId,
+      service,
+      repository: createOfflineRepository({ online, cache, history }),
+    };
   })();
   current = { userId, field };
   field.catch(() => {

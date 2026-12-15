@@ -107,11 +107,15 @@ export function createVisitService(ports: {
     }
     running = (async () => {
       let outcome: RunOutcome;
+      // A change saved while the orders are pulled sets `again` too: it is sent before the
+      // run ends, not left for the next trigger.
       do {
-        again = false;
-        outcome = await runOnce();
+        do {
+          again = false;
+          outcome = await runOnce();
+        } while (again && outcome.stopped === null);
+        outcome = await pull(outcome);
       } while (again && outcome.stopped === null);
-      outcome = await pull(outcome);
       lastOutcome = outcome;
       return outcome;
     })().finally(() => {
@@ -196,6 +200,16 @@ export function createVisitService(ports: {
 
     async answer(orderId: string, answer: AnswerDraft): Promise<void> {
       await store.saveAnswer(orderId, ports.newId(), answer);
+      await changed();
+    },
+
+    /** "Pozovi kancelariju" after an urgent finding: recorded on the finding's alert (FA-32). */
+    async urgentCall(orderId: string, itemId: string, roomId: string | null): Promise<void> {
+      await store.recordUrgentCall(orderId, ports.newId(), {
+        itemId,
+        roomId,
+        calledAt: ports.now().toISOString(),
+      });
       await changed();
     },
 

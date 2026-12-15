@@ -4,6 +4,7 @@ import { ApiError } from "../api/client";
 import { createOrderCache, type OrderCache } from "../offline/orders";
 import type { SqlDb } from "../visit/sql";
 import { createTestLocalDb } from "../visit/test-db";
+import { createHistoryCache, type HistoryCache } from "../offline/history";
 import { createOfflineRepository } from "./offline";
 import type { FieldRepository } from "./work-orders";
 
@@ -40,11 +41,13 @@ const me: Me = {
   email: null,
   role: "technician",
   tenantId: null,
+  phones: { office: "+387 51 123 456" },
 };
 
 const offline = () => new ApiError("offline", null, "Network request failed");
 let db: SqlDb & { close(): void };
 let cache: OrderCache;
+let history: HistoryCache;
 let calls: string[];
 let fail: ApiError | null;
 
@@ -76,6 +79,7 @@ const online: FieldRepository = {
 beforeEach(async () => {
   db = await createTestLocalDb();
   cache = createOrderCache(db, "tech-a");
+  history = createHistoryCache(db, "tech-a");
   calls = [];
   fail = null;
 });
@@ -85,14 +89,14 @@ describe("offline repository (FA-04)", () => {
   it("lists the orders from the phone's copy, never from the network", async () => {
     await cache.put(order);
     await cache.setCursor("2030-01-10T08:00:00.000Z");
-    const repo = createOfflineRepository({ online, cache });
+    const repo = createOfflineRepository({ online, cache, history });
     expect((await repo.listOrders()).map((o) => o.id)).toEqual([A]);
     expect(await repo.cachedOrders()).toMatchObject({ syncedAt: "2030-01-10T08:00:00.000Z" });
     expect(calls).toEqual([]);
   });
 
   it("opens an order from the copy, and asks the server only for one it does not have", async () => {
-    const repo = createOfflineRepository({ online, cache });
+    const repo = createOfflineRepository({ online, cache, history });
     expect(await repo.getOrder(A)).toEqual(order);
     expect(calls).toEqual([`order ${A}`]);
     fail = offline();
@@ -101,7 +105,7 @@ describe("offline repository (FA-04)", () => {
   });
 
   it("keeps the profile for when there is no connection, but not other failures", async () => {
-    const repo = createOfflineRepository({ online, cache });
+    const repo = createOfflineRepository({ online, cache, history });
     expect(await repo.me()).toEqual(me);
     fail = offline();
     expect(await repo.me()).toEqual(me);
@@ -110,8 +114,20 @@ describe("offline repository (FA-04)", () => {
   });
 
   it("access details and the server's report are never answered from the phone", async () => {
-    const repo = createOfflineRepository({ online, cache });
+    const repo = createOfflineRepository({ online, cache, history });
     await expect(repo.getAccess(A)).rejects.toMatchObject({ kind: "offline" });
     await expect(repo.getReport(A)).rejects.toMatchObject({ kind: "offline" });
+  });
+
+  it("the office phone and the last visits come from the phone's copy only", async () => {
+    const repo = createOfflineRepository({ online, cache, history });
+    expect(await repo.officePhone()).toBeNull();
+    expect(await repo.history(A)).toBeNull();
+    await cache.saveMe(me);
+    await history.put(A, { visits: [] });
+    fail = offline();
+    expect(await repo.officePhone()).toBe("+387 51 123 456");
+    expect((await repo.history(A))?.visits).toEqual([]);
+    expect(calls).toEqual([]);
   });
 });

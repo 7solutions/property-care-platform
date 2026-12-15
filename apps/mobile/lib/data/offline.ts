@@ -1,5 +1,6 @@
 import type { FieldOrderSummary } from "@pcp/shared";
 import { ApiError, problemOf } from "../api/client";
+import type { CachedHistory, HistoryCache } from "../offline/history";
 import type { OrderCache } from "../offline/orders";
 import type { FieldRepository } from "./work-orders";
 
@@ -13,6 +14,10 @@ export type OfflineRepository = FieldRepository & {
   cachedOrders(): Promise<CachedOrders>;
   officeChange: OrderCache["officeChange"];
   dismissOfficeChange: OrderCache["dismissOfficeChange"];
+  /** The property's last published visits, from the phone's copy (null: not fetched yet). */
+  history(orderId: string): Promise<CachedHistory | null>;
+  /** The office phone from the saved profile ("Pozovi kancelariju"); null when none is set. */
+  officePhone(): Promise<string | null>;
 };
 
 /**
@@ -24,9 +29,11 @@ export type OfflineRepository = FieldRepository & {
 export function createOfflineRepository({
   online,
   cache,
+  history,
 }: {
   online: FieldRepository;
   cache: OrderCache;
+  history: HistoryCache;
 }): OfflineRepository {
   return {
     async me() {
@@ -58,5 +65,9 @@ export function createOfflineRepository({
     getReport: (id) => online.getReport(id),
     officeChange: (id) => cache.officeChange(id),
     dismissOfficeChange: (id) => cache.dismissOfficeChange(id),
+    history: (id) => history.get(id),
+    async officePhone() {
+      return (await cache.me())?.phones.office ?? null;
+    },
   };
 }

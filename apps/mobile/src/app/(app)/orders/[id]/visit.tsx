@@ -3,6 +3,7 @@ import {
   findingUrgencies,
   type AnswerResult,
   type FieldOrderDetail,
+  type FindingUrgency,
 } from "@pcp/shared";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
@@ -30,6 +31,7 @@ import {
 } from "../../../../components/ui";
 import { Choice, PhotoStrip, SyncBanner } from "../../../../components/visit-ui";
 import { loadErrorText } from "../../../../error-text";
+import { CallOfficeButton, promptUrgentCall, useOfficePhone } from "../../../../office";
 import { t } from "../../../../services";
 import { useVisitOrder } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
@@ -126,6 +128,7 @@ function ItemCard({
 }) {
   const theme = useTheme();
   const { service } = useVisitService();
+  const officePhone = useOfficePhone();
   const saved = answerOf(draft, item.id, roomId);
   const photos = photosOf(draft, item.id, roomId);
   const key = `${item.id}/${roomId ?? ""}`;
@@ -160,6 +163,16 @@ function ItemCard({
       next.resolvedOnSite = false;
     }
     void service.answer(orderId, next);
+  };
+
+  /** Recorded on the finding's alert in the portal (FA-32), after the answer that raised it. */
+  const recordCall = () => void service.urgentCall(orderId, item.id, roomId);
+
+  const chooseUrgency = (urgency: FindingUrgency) => {
+    save({ urgency });
+    if (urgency === "urgent" && saved?.urgency !== "urgent") {
+      promptUrgentCall(officePhone, recordCall);
+    }
   };
 
   const choose = (value: AnswerResult) => {
@@ -212,9 +225,20 @@ function ItemCard({
           <Choice
             options={urgencyOptions}
             value={saved.urgency ?? "normal"}
-            onChange={(urgency) => save({ urgency })}
+            onChange={chooseUrgency}
             disabled={locked}
           />
+          {saved.urgency === "urgent" ? (
+            <View style={{ gap: theme.space[2] }}>
+              <Banner tone="danger">{t.office.urgentBanner}</Banner>
+              {/* After submit the order is closed: the call can still be made, not recorded. */}
+              <CallOfficeButton
+                phone={officePhone}
+                variant="danger"
+                onCall={locked ? undefined : recordCall}
+              />
+            </View>
+          ) : null}
           <View
             style={{
               flexDirection: "row",

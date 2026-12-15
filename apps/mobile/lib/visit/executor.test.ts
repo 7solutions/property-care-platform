@@ -203,3 +203,39 @@ describe("a photo: signed upload, then confirm by item and room", () => {
     );
   });
 });
+
+describe("the call after an urgent finding", () => {
+  it("POST /urgent-call with item, room and when, keyed by the command id", async () => {
+    const { api, sent } = fakeApi({
+      [`${order}/urgent-call`]: { calledOfficeAt: "2030-01-10T08:05:00.000Z" },
+    });
+    const execute = createCommandExecutor({ api, upload: vi.fn() });
+    await execute({
+      ...base,
+      id: "c9",
+      type: "urgentCall",
+      payload: { itemId: "i1", roomId: null, calledAt: "2030-01-10T08:05:00Z" },
+    });
+    expect(sent).toEqual([
+      {
+        method: "POST",
+        path: `${order}/urgent-call`,
+        body: { itemId: "i1", roomId: null, calledAt: "2030-01-10T08:05:00Z" },
+        key: "c9",
+      },
+    ]);
+  });
+
+  it("a finding without an alert (no longer urgent) is still a success", async () => {
+    const { api } = fakeApi({ [`${order}/urgent-call`]: { calledOfficeAt: null } });
+    const execute = createCommandExecutor({ api, upload: vi.fn() });
+    await expect(
+      execute({
+        ...base,
+        id: "c9",
+        type: "urgentCall",
+        payload: { itemId: "i1", roomId: "r1", calledAt: "2030-01-10T08:05:00Z" },
+      }),
+    ).resolves.toBeUndefined();
+  });
+});

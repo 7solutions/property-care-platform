@@ -126,6 +126,17 @@ const steps: string[] = [
   ALTER TABLE command ADD COLUMN next_attempt_at TEXT;
   ALTER TABLE visit_photo ADD COLUMN removed_at TEXT;
   `,
+  // Field app PR 4: the last published visits of an open order's property (findings and meter
+  // readings only), kept with the order and removed with it.
+  `
+  CREATE TABLE order_history (
+    user_id TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    fetched_at TEXT NOT NULL,
+    history TEXT NOT NULL,
+    PRIMARY KEY (user_id, order_id)
+  );
+  `,
 ];
 
 /** Brings the local database to the current version (idempotent). */
