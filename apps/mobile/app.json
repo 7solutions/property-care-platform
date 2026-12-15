@@ -2,7 +2,10 @@
   "expo": {
     "name": "Property Care",
     "slug": "property-care",
-    "platforms": ["ios", "android"],
+    "platforms": [
+      "ios",
+      "android"
+    ],
     "version": "1.0.0",
     "scheme": "propertycare",
     "orientation": "portrait",
@@ -41,7 +44,8 @@
           "photosPermission": false,
           "microphonePermission": false
         }
-      ]
+      ],
+      "expo-background-task"
     ],
     "experiments": {
       "typedRoutes": true
