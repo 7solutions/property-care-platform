@@ -34,6 +34,7 @@ const tables = [
   "quote_line",
   "approval",
   "approval_evidence",
+  "api_idempotency",
 ] as const;
 
 /** Published reports for owners and members (migration 0016): logged-in users only, read-only. */
@@ -114,10 +115,16 @@ const fieldFunctions = [
   "work_order_has_access_details(uuid)",
   "work_order_photo_answer(uuid, uuid, uuid)",
   "work_order_meter_history(uuid)",
+  // Field app PR 3a (0031): the Idempotency-Key store, removing a photo, cancelled orders.
+  "idempotent_response(text)",
+  "save_idempotent_response(text, text, text, text, integer, jsonb)",
+  "remove_work_order_photo(uuid, uuid)",
+  "field_cancelled_orders(uuid[])",
 ] as const;
 const fieldHelpers = [
   "app.open_assigned_order(uuid)",
   "app.order_access_row(public.work_order)",
+  "app.require_idempotency_user()",
 ] as const;
 
 describe.each<SupabaseDefaults>(["permissive", "restrictive"])(

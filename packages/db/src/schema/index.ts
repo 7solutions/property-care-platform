@@ -5,5 +5,6 @@ export * from "./enums";
 export * from "./properties";
 export * from "./quotes";
 export * from "./reports";
+export * from "./sync";
 export * from "./tenancy";
 export * from "./work-orders";

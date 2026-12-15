@@ -1,6 +1,9 @@
+import type { RejectionReason } from "@pcp/shared";
+
 /**
- * Errors of the report API, one shape for every endpoint: { code, message, details }. The
- * database's refusals map to HTTP statuses by their SQLSTATE (migration 0016).
+ * Errors of the report API, one shape for every endpoint: { code, message, details, reason }.
+ * The database's refusals map to HTTP statuses by their SQLSTATE (migration 0016). `reason` is a
+ * code from @pcp/shared (rejectionReasons) the field app translates; the message stays English.
  */
 export type ReportErrorCode =
   | "unauthorized"
@@ -10,6 +13,8 @@ export type ReportErrorCode =
   | "incomplete"
   | "invalid"
   | "upload_failed"
+  | "idempotency_key_reused"
+  | "skipped"
   | "unavailable";
 
 const statuses: Record<ReportErrorCode, number> = {
@@ -20,17 +25,58 @@ const statuses: Record<ReportErrorCode, number> = {
   incomplete: 422,
   invalid: 400,
   upload_failed: 422,
+  idempotency_key_reused: 422,
+  /** A command of the sync batch that did not run because an earlier one was not accepted. */
+  skipped: 424,
   unavailable: 500,
+};
+
+/** The refusals the field app can meet, by their (database or API) message. */
+const messageReasons: Record<string, RejectionReason> = {
+  "Two-factor login is required": "two_factor_required",
+  "Work order not found": "work_order_not_found",
+  "Only a scheduled work order can be started": "not_scheduled",
+  "The work order is not in progress": "not_in_progress",
+  "The position is not valid": "position_invalid",
+  "The item is not on this work order's checklist": "item_not_on_checklist",
+  "This checklist item is answered per room": "item_per_room",
+  "This checklist item is not answered per room": "item_not_per_room",
+  "The room is not part of this property": "room_not_on_property",
+  "Answer the item before adding its photo": "answer_first",
+  "The answer belongs to another work order": "answer_other_order",
+  "The meter is not active": "meter_inactive",
+  "A reading id belongs to another reading": "reading_id_taken",
+  "The photo id is taken": "photo_id_taken",
+  "The photo was not uploaded": "photo_not_uploaded",
+  "The photo is too large or not a JPEG": "photo_rejected",
+  "Photo not found": "photo_not_found",
+  "Only your own photos can be removed": "not_own_photo",
+  "The time spent is not valid": "time_spent_invalid",
+  "The report is incomplete": "incomplete",
+  "The Idempotency-Key is not valid": "invalid_idempotency_key",
+};
+
+/** Without a known message, the code alone says this much. */
+const codeReasons: Partial<Record<ReportErrorCode, RejectionReason>> = {
+  unauthorized: "not_signed_in",
+  forbidden: "not_allowed",
+  invalid: "invalid_body",
+  incomplete: "incomplete",
+  idempotency_key_reused: "idempotency_key_reused",
+  skipped: "earlier_command_failed",
+  unavailable: "unavailable",
 };
 
 export class ReportError extends Error {
   readonly code: ReportErrorCode;
   readonly details: unknown;
+  readonly reason: RejectionReason | null;
 
   constructor(code: ReportErrorCode, message: string, details: unknown = null) {
     super(message);
     this.code = code;
     this.details = details;
+    this.reason = messageReasons[message] ?? codeReasons[code] ?? null;
   }
 
   get status(): number {
@@ -38,7 +84,7 @@ export class ReportError extends Error {
   }
 
   toJSON() {
-    return { code: this.code, message: this.message, details: this.details };
+    return { code: this.code, message: this.message, details: this.details, reason: this.reason };
   }
 }
 
@@ -61,8 +107,11 @@ function parseDetails(details: string | null | undefined): unknown {
  */
 export function fromDbError(context: string, error: DbError): ReportError {
   const code = error.code ?? "";
-  if (code === "P0002" || code === "PGRST116")
+  if (code === "P0002" || code === "PGRST116") {
+    // A photo the order does not have (migration 0031); everything else is the order itself.
+    if (error.message === "Photo not found") return new ReportError("not_found", error.message);
     return new ReportError("not_found", "Work order not found");
+  }
   if (code === "42501") return new ReportError("forbidden", error.message);
   if (code === "55000") return new ReportError("conflict", error.message);
   if (code === "23514" && error.message.includes("The report is incomplete")) {

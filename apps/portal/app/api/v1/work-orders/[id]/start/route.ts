@@ -1,12 +1,9 @@
-import { startBodySchema } from "@pcp/shared";
-import { handle, orderId, readBody } from "@/lib/reports/api";
-import { startReport } from "@/lib/reports/service";
+import { commandEndpoint } from "@/lib/reports/commands";
 
-/** Scheduled → in progress. Office: optional performedBy (the technician who did the visit). Returns the report. */
+/**
+ * Scheduled → in progress. Office: optional performedBy (the technician who did the visit); the
+ * app sends its position. Returns the report. Idempotency-Key: see lib/reports/commands.ts.
+ */
 export function POST(request: Request, context: RouteContext<"/api/v1/work-orders/[id]/start">) {
-  return handle(request, async (caller) => {
-    const id = orderId((await context.params).id);
-    const body = await readBody(request, startBodySchema);
-    return startReport(caller, id, body);
-  });
+  return commandEndpoint(request, "start", context.params);
 }
