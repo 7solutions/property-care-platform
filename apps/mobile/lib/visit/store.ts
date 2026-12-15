@@ -635,7 +635,11 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
      * A try that may succeed later (offline, server trouble): stays pending. With a delay, the
      * timer leaves it alone until then (runner.ts, retryDelayMs).
      */
-    async markAttempt(commandId: string, error: CommandError, delayMs?: (attempts: number) => number): Promise<void> {
+    async markAttempt(
+      commandId: string,
+      error: CommandError,
+      delayMs?: (attempts: number) => number,
+    ): Promise<void> {
       await db.transaction(async (tx) => {
         await tx.run(
           "UPDATE command SET attempts = attempts + 1, error = ?, updated_at = ? WHERE user_id = ? AND id = ?",

@@ -1,3 +1,4 @@
+import "../background";
 // One import per weight, so only the four files the type tokens use go into the app.
 import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
 import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";

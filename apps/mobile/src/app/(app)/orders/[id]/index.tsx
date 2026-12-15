@@ -2,7 +2,7 @@ import { distanceMeters, startTooFar, type FieldAccess, type FieldOrderDetail } 
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
 import { Alert, Linking, RefreshControl, ScrollView, View } from "react-native";
-import { ApiError } from "../../../../../lib/api/client";
+import { ApiError, problemOf } from "../../../../../lib/api/client";
 import {
   formatShortDate,
   formatWindow,
@@ -11,6 +11,8 @@ import {
   navigationUrl,
   telUrl,
 } from "../../../../../lib/format";
+import { officeFieldsText } from "../../../../../lib/offline/notice";
+import type { OfficeField } from "../../../../../lib/offline/orders";
 import { useTheme } from "../../../../../lib/use-theme";
 import {
   Badge,
@@ -26,17 +28,18 @@ import { SyncBanner } from "../../../../components/visit-ui";
 import { currentPosition, type Position } from "../../../../device";
 import { loadErrorText } from "../../../../error-text";
 import { locale, t, useServices } from "../../../../services";
-import { useOrderDetail } from "../../../../use-visit-order";
+import { useOrderDetail, useSyncTick } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
 
 /**
- * Order detail (FA-02..FA-04) and the start of the visit (FA-11). While a visit is under way
- * the order is also kept on the phone, so this screen opens without a connection.
+ * Order detail (FA-02..FA-04) and the start of the visit (FA-11), from the phone's copy of the
+ * orders, so it opens without a connection. What the office changed since the technician last
+ * looked is shown on top until dismissed (docs/fsd.md §7: the office's data wins).
  */
 export default function OrderScreen() {
   const theme = useTheme();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { data: order, error, loading, refreshing, refresh } = useOrderDetail(id);
+  const { data: order, error, loading, refreshing, refresh, stale } = useOrderDetail(id);
 
   if (loading) return <Loading />;
   if (!order) {
@@ -60,11 +63,10 @@ export default function OrderScreen() {
       contentContainerStyle={{ padding: theme.space[4], gap: theme.space[5] }}
     >
       <Stack.Screen options={{ title: order.property.name }} />
-      {error ? (
-        <Banner tone={error.retryable ? "warning" : "danger"}>
-          {loadErrorText(error, t.order.loadError)}
-        </Banner>
+      {stale && problemOf(stale) !== "other" ? (
+        <Banner tone="warning">{t.order.offlineCopy}</Banner>
       ) : null}
+      <OfficeChangeBanner orderId={order.id} />
       <Header order={order} />
       <VisitPanel order={order} />
       <Section title={t.order.instructions}>
@@ -206,6 +208,36 @@ function VisitPanel({ order }: { order: FieldOrderDetail }) {
       {canTakeOver ? (
         <Button label={t.visit.continue} busy={busy !== null} onPress={() => void takeOver()} />
       ) : null}
+    </View>
+  );
+}
+
+/** "Kancelarija je promijenila nalog": what changed, until the technician dismisses it. */
+function OfficeChangeBanner({ orderId }: { orderId: string }) {
+  const theme = useTheme();
+  const { repository } = useVisitService();
+  const tick = useSyncTick();
+  const [fields, setFields] = useState<OfficeField[] | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    void repository.officeChange(orderId).then((value) => {
+      if (active) setFields(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, [repository, orderId, tick]);
+
+  if (!fields) return null;
+  const dismiss = () => {
+    setFields(null);
+    void repository.dismissOfficeChange(orderId);
+  };
+  return (
+    <View style={{ gap: theme.space[2] }}>
+      <Banner tone="info">{`${t.order.officeChange.title}\n${officeFieldsText(fields, t)}`}</Banner>
+      <Button label={t.order.officeChange.dismiss} variant="secondary" onPress={dismiss} />
     </View>
   );
 }

@@ -21,7 +21,11 @@ beforeEach(async () => {
 afterEach(() => db.close());
 
 const start = () =>
-  store.start(order, "c-start", { startedAt: clock.toISOString(), latitude: null, longitude: null });
+  store.start(order, "c-start", {
+    startedAt: clock.toISOString(),
+    latitude: null,
+    longitude: null,
+  });
 
 const photo = (id: string, meterId: string | null = null) => ({
   id,

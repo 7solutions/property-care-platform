@@ -1,25 +1,28 @@
-import { randomUUID } from "expo-crypto";
+import * as Network from "expo-network";
+import * as Notifications from "expo-notifications";
+import { router } from "expo-router";
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from "react";
 import { AppState } from "react-native";
-import { createCommandExecutor } from "../lib/visit/executor";
-import { createVisitService, type VisitService } from "../lib/visit/service";
-import { createVisitStore, type Command, type Unsent, type VisitDraft } from "../lib/visit/store";
-import { deletePhotoFile, uploadPhoto } from "./device";
-import { openLocalDb } from "./local-db";
+import type { Command, Unsent, VisitDraft } from "../lib/visit/store";
+import { registerBackgroundSync } from "./background";
+import { fieldFor, type Field } from "./field";
+import { orderOfNotice, prepareNotifications } from "./notifications";
 import { useServices } from "./services";
 
-type VisitContextValue = { service: VisitService; userId: string };
+const VisitContext = createContext<Field | null>(null);
 
-const VisitContext = createContext<VisitContextValue | null>(null);
-
-/** How often the queue is tried again while something is waiting and the app is open. */
-const retryEveryMs = 30_000;
+/** How often the timer looks at the queue while the app is open. */
+const checkEveryMs = 30_000;
+/** How often the orders are brought up to date while the app is open and nothing waits. */
+const ordersEveryMs = 5 * 60_000;
 
 /**
- * The visit service of the signed-in technician (field app PR 2). Drafts and commands are kept
- * per user id, so another technician signing in on the same phone never sees or sends them.
- * The queue is sent while the app is in the foreground: at start, when the app comes back, after
- * every change and every 30 s while something waits. PR 3 adds sending in the background.
+ * The signed-in technician's visit service and repository (src/field.ts). Drafts, commands and
+ * the copy of the orders are kept per user id, so another technician signing in on the same
+ * phone never sees or sends them. A sync sends the queue and brings the orders up to date: at
+ * start, when the app comes back, when the connection returns (expo-network), after every
+ * change, every 30 s while something waits (honouring the wait after a failed try), every
+ * 5 min otherwise, and in the background (src/background.ts).
  */
 export function VisitProvider({
   children,
@@ -28,8 +31,8 @@ export function VisitProvider({
   children: ReactNode;
   fallback: ReactNode;
 }) {
-  const { supabase, api } = useServices();
-  const [value, setValue] = useState<VisitContextValue | null>(null);
+  const { supabase } = useServices();
+  const [value, setValue] = useState<Field | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -37,20 +40,15 @@ export function VisitProvider({
       const { data } = await supabase.auth.getSession();
       const userId = data.session?.user.id;
       if (!userId || !active) return;
-      const store = createVisitStore(await openLocalDb(), userId);
-      const service = createVisitService({
-        store,
-        execute: createCommandExecutor({ api, upload: uploadPhoto }),
-        deleteFile: deletePhotoFile,
-        newId: randomUUID,
-        now: () => new Date(),
-      });
-      if (active) setValue({ service, userId });
+      const field = await fieldFor(userId);
+      if (active) setValue(field);
+      void prepareNotifications();
+      void registerBackgroundSync();
     })();
     return () => {
       active = false;
     };
-  }, [supabase, api]);
+  }, [supabase]);
 
   useEffect(() => {
     if (!value) return;
@@ -59,14 +57,32 @@ export function VisitProvider({
     const appState = AppState.addEventListener("change", (state) => {
       if (state === "active") void service.sync();
     });
+    // Back online: send at once, without waiting for the timer.
+    let online: boolean | null = null;
+    const network = Network.addNetworkStateListener((state) => {
+      const now = state.isConnected === true && state.isInternetReachable !== false;
+      if (now && online === false) void service.sync();
+      online = now;
+    });
+    let lastOrders = Date.now();
     const timer = setInterval(() => {
       if (AppState.currentState !== "active") return;
       void service.unsent().then((unsent) => {
-        if (unsent.pending > 0) void service.sync();
+        if (unsent.pending > 0 || Date.now() - lastOrders >= ordersEveryMs) {
+          lastOrders = Date.now();
+          void service.sync({ force: false });
+        }
       });
-    }, retryEveryMs);
+    }, checkEveryMs);
+    // A tapped notice opens its order.
+    const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
+      const orderId = orderOfNotice(response);
+      if (orderId) router.push({ pathname: "/orders/[id]", params: { id: orderId } });
+    });
     return () => {
       appState.remove();
+      network.remove();
+      tapped.remove();
       clearInterval(timer);
     };
   }, [value]);
@@ -75,7 +91,7 @@ export function VisitProvider({
   return <VisitContext.Provider value={value}>{children}</VisitContext.Provider>;
 }
 
-export function useVisitService(): VisitContextValue {
+export function useVisitService(): Field {
   const value = useContext(VisitContext);
   if (!value) throw new Error("useVisitService outside VisitProvider");
   return value;

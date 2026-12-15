@@ -235,7 +235,10 @@ function ItemCard({
           </View>
         </View>
       ) : null}
-      <PhotoStrip photos={photos} />
+      <PhotoStrip
+        photos={photos}
+        onRemove={locked ? undefined : (photoId) => void service.removePhoto(orderId, photoId)}
+      />
       {saved && !locked ? (
         <Button
           label={t.visit.addPhoto}

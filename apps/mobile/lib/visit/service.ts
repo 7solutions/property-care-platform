@@ -79,7 +79,9 @@ export function createVisitService(ports: {
         error instanceof ApiError
           ? error
           : new ApiError("invalidResponse", null, error instanceof Error ? error.message : "Error");
-      return ordersError.kind === "unauthorized" ? { ...outcome, stopped: "unauthorized" } : outcome;
+      return ordersError.kind === "unauthorized"
+        ? { ...outcome, stopped: "unauthorized" }
+        : outcome;
     }
     try {
       await ports.onOrders?.(result);

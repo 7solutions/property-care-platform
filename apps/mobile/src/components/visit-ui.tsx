@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { Image, Pressable, View } from "react-native";
+import { Alert, Image, Pressable, View } from "react-native";
 import { interpolate } from "../../lib/format";
 import { useTheme } from "../../lib/use-theme";
+import { rejectionText } from "../../lib/visit/rejection";
 import type { PhotoDraft } from "../../lib/visit/store";
 import { syncState } from "../../lib/visit/view";
 import { t } from "../services";
@@ -53,8 +54,17 @@ export function Choice<T extends string>({
   );
 }
 
-/** Thumbnails of the photos kept on this phone; photos only on the server show as a tile. */
-export function PhotoStrip({ photos }: { photos: readonly PhotoDraft[] }) {
+/**
+ * Thumbnails of the photos kept on this phone; photos only on the server show as a tile. With
+ * onRemove (before submit), each photo can be removed after a confirmation (FA-23).
+ */
+export function PhotoStrip({
+  photos,
+  onRemove,
+}: {
+  photos: readonly PhotoDraft[];
+  onRemove?: (photoId: string) => void;
+}) {
   const theme = useTheme();
   if (photos.length === 0) return null;
   const tile = {
@@ -62,41 +72,71 @@ export function PhotoStrip({ photos }: { photos: readonly PhotoDraft[] }) {
     height: theme.size.photoThumb,
     borderRadius: theme.radius.sm,
   };
+  const confirmRemove = (photoId: string) =>
+    Alert.alert(t.visit.removePhotoTitle, t.visit.removePhotoMessage, [
+      { text: t.visit.cancel, style: "cancel" },
+      {
+        text: t.visit.removePhotoConfirm,
+        style: "destructive",
+        onPress: () => onRemove?.(photoId),
+      },
+    ]);
   return (
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
-      {photos.map((photo) =>
-        photo.fileUri ? (
-          <Image
-            key={photo.id}
-            source={{ uri: photo.fileUri }}
-            style={tile}
-            accessibilityIgnoresInvertColors
-          />
-        ) : (
-          <View
-            key={photo.id}
-            style={{
-              ...tile,
-              backgroundColor: theme.colors.surfaceSunken,
-              alignItems: "center",
-              justifyContent: "center",
-              padding: theme.space[1],
-            }}
-          >
-            <Text variant="caption" color="inkMuted" style={{ textAlign: "center" }}>
-              {t.visit.photoOnServer}
-            </Text>
-          </View>
-        ),
-      )}
+      {photos.map((photo) => (
+        <View key={photo.id} style={{ gap: theme.space[1], alignItems: "center" }}>
+          <PhotoTile photo={photo} tile={tile} />
+          {onRemove ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t.visit.removePhotoLabel}
+              hitSlop={theme.space[2]}
+              onPress={() => confirmRemove(photo.id)}
+              style={{ minHeight: theme.size.touchTarget, justifyContent: "center" }}
+            >
+              <Text variant="label" color="dangerInk">
+                {t.visit.removePhotoConfirm}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+function PhotoTile({
+  photo,
+  tile,
+}: {
+  photo: PhotoDraft;
+  tile: { width: number; height: number; borderRadius: number };
+}) {
+  const theme = useTheme();
+  return photo.fileUri ? (
+    <Image source={{ uri: photo.fileUri }} style={tile} accessibilityIgnoresInvertColors />
+  ) : (
+    <View
+      style={{
+        ...tile,
+        backgroundColor: theme.colors.surfaceSunken,
+        alignItems: "center",
+        justifyContent: "center",
+        padding: theme.space[1],
+      }}
+    >
+      <Text variant="caption" color="inkMuted" style={{ textAlign: "center" }}>
+        {t.visit.photoOnServer}
+      </Text>
     </View>
   );
 }
 
 /**
  * Whether the visit's changes have reached the server: waiting (no connection), refused
- * (with the reason and "send again"), or the order no longer assigned (the queue is stopped,
- * the data stays on the phone).
+ * (with the reason in the technician's language and "send again"), the order no longer
+ * assigned (the queue is stopped, the data stays on the phone until it is assigned back), or
+ * cancelled (only then may the technician discard the data, after a confirmation).
  */
 export function SyncBanner({ orderId }: { orderId: string }) {
   const theme = useTheme();
@@ -113,6 +153,24 @@ export function SyncBanner({ orderId }: { orderId: string }) {
     <Button label={t.visit.sync.retry} variant="secondary" busy={busy} onPress={retry} />
   );
 
+  const discard = () =>
+    Alert.alert(t.visit.discardTitle, t.visit.discardMessage, [
+      { text: t.visit.cancel, style: "cancel" },
+      {
+        text: t.visit.discardConfirm,
+        style: "destructive",
+        onPress: () => void service.discard(orderId),
+      },
+    ]);
+
+  if (state.blocked === "cancelled") {
+    return (
+      <View style={{ gap: theme.space[2] }}>
+        <Banner tone="danger">{t.visit.cancelled}</Banner>
+        <Button label={t.visit.discard} variant="secondary" onPress={discard} />
+      </View>
+    );
+  }
   if (state.blocked) {
     return (
       <View style={{ gap: theme.space[2] }}>
@@ -128,7 +186,7 @@ export function SyncBanner({ orderId }: { orderId: string }) {
           {[
             interpolate(t.visit.sync.failed, { count: state.failed.length }),
             ...state.failed.map(
-              (command) => `• ${t.visit.command[command.type]}: ${command.error?.message ?? ""}`,
+              (command) => `• ${t.visit.command[command.type]}: ${rejectionText(command.error, t)}`,
             ),
           ].join("\n")}
         </Banner>
@@ -137,7 +195,8 @@ export function SyncBanner({ orderId }: { orderId: string }) {
     );
   }
   if (state.pending > 0) {
-    const waiting = service.lastOutcome().stopped !== null;
+    const stopped = service.lastOutcome().stopped;
+    const waiting = stopped === "connection" || stopped === "waiting";
     return (
       <Banner tone={waiting ? "warning" : "info"}>
         {[

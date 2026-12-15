@@ -1,26 +1,40 @@
-import { groupFieldOrders, localDate, type FieldOrderSummary } from "@pcp/shared";
+import {
+  PROPERTY_TIME_ZONE,
+  formatDisplayDateTime,
+  groupFieldOrders,
+  localDate,
+  type FieldOrderSummary,
+} from "@pcp/shared";
 import { Link } from "expo-router";
-import { useCallback, useMemo } from "react";
+import { useMemo } from "react";
+import { problemOf } from "../../../lib/api/client";
 import { Pressable, RefreshControl, SectionList, View } from "react-native";
-import { formatDay, formatShortDate, formatWindow, isOverdue } from "../../../lib/format";
+import {
+  formatDay,
+  formatShortDate,
+  formatWindow,
+  interpolate,
+  isOverdue,
+} from "../../../lib/format";
 import { useTheme } from "../../../lib/use-theme";
 import { Badge, Banner, Button, Card, Centered, Loading, Text } from "../../components/ui";
 import { loadErrorText } from "../../error-text";
-import { locale, t, useServices } from "../../services";
-import { useLoad } from "../../use-load";
+import { locale, t } from "../../services";
+import { useOrders } from "../../use-orders";
 
 type Section = { key: string; title: string; data: FieldOrderSummary[] };
 
-/** "Moji nalozi" (FA-01): in progress and overdue first, then today, then the next 7 days. */
+/**
+ * "Moji nalozi" (FA-01): in progress and overdue first, then today, then the next 7 days.
+ * Read from the phone's copy (FA-04); without a connection it says how old the copy is.
+ */
 export default function OrdersScreen() {
   const theme = useTheme();
-  const { repository } = useServices();
-  const load = useCallback(() => repository.listOrders(), [repository]);
-  const { data, error, loading, refreshing, refresh } = useLoad(load);
+  const { data, error, loading, refreshing, refresh } = useOrders();
 
   const sections = useMemo<Section[]>(() => {
     if (!data) return [];
-    const groups = groupFieldOrders(data, localDate(new Date()));
+    const groups = groupFieldOrders(data.orders, localDate(new Date()));
     return [
       { key: "current", title: t.orders.current, data: groups.current },
       { key: "today", title: t.orders.today, data: groups.today },
@@ -33,7 +47,7 @@ export default function OrdersScreen() {
   }, [data]);
 
   if (loading) return <Loading />;
-  if (!data) {
+  if (!data?.syncedAt) {
     return (
       <Centered>
         <Banner tone={error?.retryable ? "warning" : "danger"}>{loadErrorText(error)}</Banner>
@@ -53,7 +67,9 @@ export default function OrdersScreen() {
       stickySectionHeadersEnabled={false}
       ListHeaderComponent={
         error ? (
-          <Banner tone={error.retryable ? "warning" : "danger"}>{loadErrorText(error)}</Banner>
+          <Banner tone={error.retryable ? "warning" : "danger"}>
+            {staleText(error, data.syncedAt)}
+          </Banner>
         ) : undefined
       }
       ListEmptyComponent={
@@ -78,6 +94,15 @@ export default function OrdersScreen() {
       )}
     />
   );
+}
+
+/** The copy is shown while the orders cannot be brought up to date. */
+function staleText(error: Parameters<typeof problemOf>[0], syncedAt: string): string {
+  const time = formatDisplayDateTime(syncedAt, PROPERTY_TIME_ZONE);
+  const problem = problemOf(error);
+  if (problem === "connection") return interpolate(t.orders.offlineCopy, { time });
+  if (problem === "server") return interpolate(t.orders.serverCopy, { time });
+  return loadErrorText(error);
 }
 
 function OrderRow({ order, showDate }: { order: FieldOrderSummary; showDate: boolean }) {
