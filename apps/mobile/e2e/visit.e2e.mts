@@ -1,8 +1,9 @@
-// End-to-end check of the field app visit (PR 2) against the development project and a running
-// portal, as temporary users in the development tenant. The visit runs through the app's own code
-// (local store on node:sqlite, command executor, queue, service) with the real API client; only
-// the phone's file upload is replaced by fetch. Cleanup removes every row and Storage object it
-// made (audit rows stay: append-only). Prints no keys, secrets or tokens.
+// End-to-end check of the field app visit (PR 2) and the sync server (PR 3a) against the
+// development project and a running portal, as temporary users in the development tenant. The
+// visit runs through the app's own code (local store on node:sqlite, command executor, queue,
+// service) with the real API client; only the phone's file upload is replaced by fetch. Cleanup
+// removes every row and Storage object it made (audit rows stay: append-only). Prints no keys,
+// secrets or tokens.
 //
 // Run from the repo root: pnpm e2e:field-visit (APP_ENV=development in .env.local; the portal at
 // http://localhost:3000, or set E2E_PORTAL). See docs/runbook.md.
@@ -752,6 +753,434 @@ try {
     "the first technician's unsent data stays (blocks sign-out)",
     (await service.unsent()).pending + (await service.unsent()).failed > 0,
   );
+  // ===== Field app PR 3a: sync on the server ===================================================
+  // Every write through the single endpoint or the batch, the Idempotency-Key store, removing a
+  // photo, rejection reasons, and GET /sync.
+  const call = async (
+    token: string,
+    method: string,
+    path: string,
+    body?: unknown,
+    key: string | null = null,
+  ) => {
+    const headers: Record<string, string> = {
+      authorization: `Bearer ${token}`,
+      "content-type": "application/json",
+    };
+    if (key) headers["idempotency-key"] = key;
+    const res = await fetch(`${portal}/api/v1${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+    let json: any = null;
+    try {
+      json = await res.json();
+    } catch {
+      // no JSON body
+    }
+    return { status: res.status, json };
+  };
+  const uploaded = async (orderId: string) => {
+    const id = randomUUID();
+    const t = await raw(tech.token, "POST", "/uploads", { workOrderId: orderId, photoId: id });
+    if (t.json?.signedUrl) await upload(photoFile(id), t.json.signedUrl);
+    return id;
+  };
+  const photoBody = (id: string, itemId: string | null) => ({
+    photoId: id,
+    itemId,
+    roomId: null,
+    takenAt: null,
+    latitude: null,
+    longitude: null,
+  });
+  const newMeter = async (label: string) =>
+    must(
+      await d.sb
+        .from("meter")
+        .insert({
+          tenant_id: tenantId,
+          property_id: propertyId,
+          meter_type: "water",
+          label,
+          unit: "m3",
+        })
+        .select("id")
+        .single(),
+      "meter",
+    ).id as string;
+
+  // --- The same visit once through the single endpoints, once as one batch ---------------------
+  const door = randomUUID();
+  const parityItems = [{ id: door, text: "Provjeriti vrata", photoRequired: true, perRoom: false }];
+  const meterS = await newMeter(`E2E Voda S ${tag}`);
+  const meterB = await newMeter(`E2E Voda B ${tag}`);
+  const orderS = await order(parityItems);
+  const orderB = await order(parityItems);
+  // Start first (an upload needs the order in progress): one through its endpoint, one as a
+  // batch of one command; then the photos are uploaded, and the other writes follow the same way.
+  const startBody = { latitude: 45.1451, longitude: 17.2541 };
+  const startS = await call(
+    tech.token,
+    "POST",
+    `/work-orders/${orderS}/start`,
+    startBody,
+    randomUUID(),
+  );
+  const startB = await call(tech.token, "POST", "/sync", {
+    commands: [{ id: randomUUID(), type: "start", workOrderId: orderB, body: startBody }],
+  });
+  const photoS = await uploaded(orderS);
+  const photoB = await uploaded(orderB);
+  const meterPhotoS = await uploaded(orderS);
+  const meterPhotoB = await uploaded(orderB);
+  const readingS = randomUUID();
+  const readingB = randomUUID();
+  const steps = (o: string, photo: string, meterPhoto: string, meterId: string, reading: string) =>
+    [
+      [
+        "answers",
+        "PUT",
+        `/work-orders/${o}/answers`,
+        { answers: [{ itemId: door, roomId: null, result: "ok" }] },
+      ],
+      ["photo", "POST", `/work-orders/${o}/photos`, photoBody(photo, door)],
+      ["photo", "POST", `/work-orders/${o}/photos`, photoBody(meterPhoto, null)],
+      [
+        "meterReadings",
+        "PUT",
+        `/work-orders/${o}/meter-readings`,
+        { readings: [{ id: reading, meterId, value: 12.5, photoId: meterPhoto }] },
+      ],
+      ["submit", "POST", `/work-orders/${o}/submit`, { timeSpentMinutes: 30 }],
+    ] as const;
+  const singleKeys = steps(orderS, photoS, meterPhotoS, meterS, readingS).map(() => randomUUID());
+  const singleAnswers = [];
+  for (const [i, [, method, path, body]] of steps(
+    orderS,
+    photoS,
+    meterPhotoS,
+    meterS,
+    readingS,
+  ).entries()) {
+    singleAnswers.push(await call(tech.token, method, path, body, singleKeys[i]));
+  }
+  singleAnswers.unshift(startS);
+  const batch = await call(tech.token, "POST", "/sync", {
+    commands: steps(orderB, photoB, meterPhotoB, meterB, readingB).map(([type, , , body]) => ({
+      id: randomUUID(),
+      type,
+      workOrderId: orderB,
+      body,
+    })),
+  });
+  const same: Record<string, string> = {
+    [orderS]: "ORDER",
+    [orderB]: "ORDER",
+    [photoS]: "PHOTO",
+    [photoB]: "PHOTO",
+    [meterPhotoS]: "METER_PHOTO",
+    [meterPhotoB]: "METER_PHOTO",
+    [readingS]: "READING",
+    [readingB]: "READING",
+    [meterS]: "METER_OF_ORDER",
+    [meterB]: "METER_OF_ORDER",
+  };
+  // Server-made ids, times and signed links differ by nature; everything else must not.
+  const normalize = (value: unknown) =>
+    JSON.stringify(value, (_key, v) => {
+      if (typeof v !== "string") return v;
+      if (same[v]) return same[v];
+      if (/^https?:\/\//.test(v)) return "URL";
+      if (/^\d{4}-\d{2}-\d{2}T/.test(v)) return "TIME";
+      if (/^[0-9a-f]{8}-[0-9a-f]{4}-/.test(v)) return "ID";
+      if (v.includes(`Voda S ${tag}`) || v.includes(`Voda B ${tag}`)) return "METER_LABEL";
+      return v;
+    });
+  const batchResults: any[] = [...(startB.json?.results ?? []), ...(batch.json?.results ?? [])];
+  check(
+    "batch: every command accepted (200)",
+    startB.status === 200 &&
+      batch.status === 200 &&
+      batchResults.length === 6 &&
+      batchResults.every((r) => r.status === 200),
+    JSON.stringify(batchResults.map((r) => [r.status, r.body?.reason])),
+  );
+  check(
+    "batch vs single endpoints: the same answers, command by command",
+    singleAnswers.every(
+      (s, i) =>
+        s.status === batchResults[i]?.status &&
+        normalize(s.json) === normalize(batchResults[i]?.body),
+    ),
+    singleAnswers.map((s, i) => `${s.status}/${batchResults[i]?.status}`).join(" "),
+  );
+  const rowsOf = async (o: string) => ({
+    order: must(
+      await admin
+        .from("work_order")
+        .select(
+          "status, performed_by, entered_by, entered_via, start_latitude, start_longitude, time_spent_minutes, published_at",
+        )
+        .eq("id", o)
+        .single(),
+      "order row",
+    ),
+    answers: must(
+      await admin
+        .from("checklist_answer")
+        .select("item_id, room_id, result, note, urgency, resolved_on_site")
+        .eq("work_order_id", o),
+      "answer rows",
+    ),
+    photos: must(
+      await admin
+        .from("photo")
+        .select("id, answer_id, room_id, content_type, size_bytes, uploaded_by, deleted_at")
+        .eq("work_order_id", o)
+        .order("answer_id", { nullsFirst: true }),
+      "photo rows",
+    ).map((p: any) => ({ ...p, answer_id: p.answer_id ? "ANSWER" : null })),
+    readings: must(
+      await admin
+        .from("meter_reading")
+        .select("id, meter_id, value, photo_id, warning")
+        .eq("work_order_id", o),
+      "reading rows",
+    ),
+  });
+  const rowsS = await rowsOf(orderS);
+  const rowsB = await rowsOf(orderB);
+  check(
+    "batch vs single endpoints: the same rows",
+    rowsS.answers.length === 1 &&
+      rowsS.photos.length === 2 &&
+      rowsS.readings.length === 1 &&
+      normalize(rowsS) === normalize(rowsB),
+    normalize(rowsS) === normalize(rowsB) ? "" : `${normalize(rowsS)} vs ${normalize(rowsB)}`,
+  );
+
+  // --- The Idempotency-Key ---------------------------------------------------------------------
+  const [, answersMethod, answersPath, answersBody] = steps(
+    orderS,
+    photoS,
+    meterPhotoS,
+    meterS,
+    readingS,
+  )[0];
+  const replayed = await call(tech.token, answersMethod, answersPath, answersBody, singleKeys[0]);
+  check(
+    "key: the same request again gets the stored answer (even after submit)",
+    replayed.status === 200 &&
+      JSON.stringify(replayed.json) === JSON.stringify(singleAnswers[1].json),
+    `${replayed.status}`,
+  );
+  const reused = await call(
+    tech.token,
+    answersMethod,
+    answersPath,
+    { answers: [{ itemId: door, roomId: null, result: "issue", note: "Brava" }] },
+    singleKeys[0],
+  );
+  check(
+    "key: the same key with another body is refused (422, idempotency_key_reused)",
+    reused.status === 422 && reused.json?.reason === "idempotency_key_reused",
+    `${reused.status} ${reused.json?.reason}`,
+  );
+  const otherUsersKey = await call(
+    tech2.token,
+    answersMethod,
+    answersPath,
+    answersBody,
+    singleKeys[0],
+  );
+  check(
+    "key: another user's same key is theirs, not a replay (404: not their order)",
+    otherUsersKey.status === 404 && otherUsersKey.json?.reason === "work_order_not_found",
+    `${otherUsersKey.status} ${otherUsersKey.json?.reason}`,
+  );
+  const stored = await admin
+    .from("api_idempotency")
+    .select("key, status, expires_at, created_at")
+    .eq("user_id", tech.id);
+  const keptDays = stored.data?.length
+    ? (Date.parse(stored.data[0].expires_at) - Date.parse(stored.data[0].created_at)) / 86_400_000
+    : 0;
+  check(
+    "key store: the technician's successful writes, kept 30 days, refusals not stored",
+    (stored.data ?? []).length >= 12 &&
+      (stored.data ?? []).every((r: any) => r.status === 200) &&
+      Math.round(keptDays) === 30,
+    `${stored.data?.length} rows, ${keptDays.toFixed(2)} days`,
+  );
+
+  // --- Removing a wrong photo before submit ----------------------------------------------------
+  const lamp = randomUUID();
+  const removal = await order([
+    { id: lamp, text: "Provjeriti rasvjetu", photoRequired: false, perRoom: false },
+  ]);
+  const meterR = await newMeter(`E2E Voda R ${tag}`);
+  await call(tech.token, "POST", `/work-orders/${removal}/start`, {
+    latitude: null,
+    longitude: null,
+  });
+  await call(tech.token, "PUT", `/work-orders/${removal}/answers`, {
+    answers: [{ itemId: lamp, roomId: null, result: "ok" }],
+  });
+  const wrongPhoto = await uploaded(removal);
+  await call(tech.token, "POST", `/work-orders/${removal}/photos`, photoBody(wrongPhoto, null));
+  const readingR = randomUUID();
+  await call(tech.token, "PUT", `/work-orders/${removal}/meter-readings`, {
+    readings: [{ id: readingR, meterId: meterR, value: 3, photoId: wrongPhoto }],
+  });
+  const strangerRemoves = await call(
+    tech2.token,
+    "DELETE",
+    `/work-orders/${removal}/photos/${wrongPhoto}`,
+    undefined,
+    randomUUID(),
+  );
+  check(
+    "remove photo: another technician finds no order (404)",
+    strangerRemoves.status === 404 && strangerRemoves.json?.reason === "work_order_not_found",
+    `${strangerRemoves.status}`,
+  );
+  const removeKey = randomUUID();
+  const removed = await call(
+    tech.token,
+    "DELETE",
+    `/work-orders/${removal}/photos/${wrongPhoto}`,
+    undefined,
+    removeKey,
+  );
+  check(
+    "remove photo: 200, gone from the report, the reading has no photo now",
+    removed.status === 200 &&
+      !removed.json.photos.some((p: any) => p.id === wrongPhoto) &&
+      removed.json.readings[0]?.photoId === null,
+    `${removed.status} ${JSON.stringify(removed.json?.readings)}`,
+  );
+  const removedRow = must(
+    await admin.from("photo").select("deleted_at").eq("id", wrongPhoto).single(),
+    "removed photo",
+  );
+  const removalAudit = must(
+    await admin
+      .from("audit_log")
+      .select("action, actor_id")
+      .eq("object_type", "photo")
+      .eq("object_id", wrongPhoto),
+    "removal audit",
+  );
+  check(
+    "remove photo: soft delete (the row stays) and one audit row by the technician",
+    removedRow.deleted_at !== null &&
+      removalAudit.length === 1 &&
+      removalAudit[0].action === "delete" &&
+      removalAudit[0].actor_id === tech.id,
+    JSON.stringify(removalAudit),
+  );
+  const removedAgain = await call(
+    tech.token,
+    "DELETE",
+    `/work-orders/${removal}/photos/${wrongPhoto}`,
+    undefined,
+    randomUUID(),
+  );
+  check(
+    "remove photo: removing again is a no-op (200, still one audit row)",
+    removedAgain.status === 200 &&
+      must(
+        await admin
+          .from("audit_log")
+          .select("id")
+          .eq("object_type", "photo")
+          .eq("object_id", wrongPhoto),
+        "audit again",
+      ).length === 1,
+  );
+  const noMeterPhoto = await call(tech.token, "POST", `/work-orders/${removal}/submit`, {
+    timeSpentMinutes: 20,
+  });
+  check(
+    "remove photo: submit now asks for the meter photo (422)",
+    noMeterPhoto.status === 422 &&
+      noMeterPhoto.json?.reason === "incomplete" &&
+      noMeterPhoto.json?.details?.missingMeterPhotos?.[0]?.readingId === readingR,
+    `${noMeterPhoto.status} ${JSON.stringify(noMeterPhoto.json?.details)}`,
+  );
+
+  // --- Rejection reasons and the batch's skip rule ---------------------------------------------
+  const refusedBatch = await call(tech.token, "POST", "/sync", {
+    commands: [
+      {
+        id: randomUUID(),
+        type: "photo",
+        workOrderId: removal,
+        body: photoBody(await uploaded(removal), randomUUID()),
+      },
+      { id: randomUUID(), type: "submit", workOrderId: removal, body: { timeSpentMinutes: 20 } },
+    ],
+  });
+  const refusedResults: any[] = refusedBatch.json?.results ?? [];
+  check(
+    "batch: a refused command (reason code), then the rest of that order skipped (424)",
+    refusedResults[0]?.status === 400 &&
+      refusedResults[0]?.body?.reason === "item_not_on_checklist" &&
+      refusedResults[1]?.status === 424 &&
+      refusedResults[1]?.body?.reason === "earlier_command_failed",
+    JSON.stringify(refusedResults.map((r) => [r.status, r.body?.reason])),
+  );
+
+  // --- GET /sync ----------------------------------------------------------------------------
+  const cancelledOrder = await order([]);
+  const firstSync = await call(tech.token, "GET", "/sync");
+  const assignedIds = (firstSync.json?.assigned ?? []).map((a: any) => a.id);
+  const removalDetail = (firstSync.json?.changed ?? []).find((o: any) => o.id === removal);
+  check(
+    "sync: the technician's assigned orders with versions, changed ones in detail",
+    firstSync.status === 200 &&
+      assignedIds.includes(removal) &&
+      assignedIds.includes(cancelledOrder) &&
+      !assignedIds.includes(moved) &&
+      removalDetail?.status === "in_progress" &&
+      typeof firstSync.json.cursor === "string",
+    `${firstSync.status} ${assignedIds.length} assigned`,
+  );
+  check(
+    "sync: no access details in the detail, only whether they exist",
+    removalDetail !== undefined &&
+      "hasAccessDetails" in removalDetail &&
+      !/door|keyLocation|alarm|neighbo/i.test(JSON.stringify(firstSync.json)),
+  );
+  const newest = (firstSync.json?.assigned ?? [])
+    .map((a: any) => a.updatedAt)
+    .sort()
+    .at(-1);
+  const quiet = await call(tech.token, "GET", `/sync?since=${encodeURIComponent(newest)}`);
+  check(
+    "sync since the newest version: nothing changed",
+    quiet.status === 200 && quiet.json.changed.length === 0 && quiet.json.more === false,
+    `${quiet.status} ${quiet.json?.changed?.length}`,
+  );
+  must(
+    await d.sb
+      .from("work_order")
+      .update({ status: "cancelled", cancel_reason: "E2E otkazano" })
+      .eq("id", cancelledOrder),
+    "cancel order",
+  );
+  const afterCancel = await call(tech.token, "GET", `/sync?held=${cancelledOrder},${moved}`);
+  check(
+    "sync: a held order cancelled while assigned is named; a reassigned one is not",
+    afterCancel.status === 200 &&
+      JSON.stringify(afterCancel.json.cancelled) === JSON.stringify([cancelledOrder]) &&
+      !afterCancel.json.assigned.some((a: any) => a.id === cancelledOrder),
+    JSON.stringify(afterCancel.json?.cancelled),
+  );
+  const badQuery = await call(tech.token, "GET", "/sync?held=nope");
+  check("sync: an invalid query is 400", badQuery.status === 400, `${badQuery.status}`);
 } catch (error) {
   failures++;
   console.log(
@@ -829,6 +1258,11 @@ try {
         ? `cleanup FAILED for the customer: ${c.error.message}`
         : "cleanup: test customer and properties deleted",
     );
+  }
+  if (users.length) {
+    // The Idempotency-Key store keeps rows per user (field app PR 3a).
+    const k = await admin.from("api_idempotency").delete().in("user_id", users);
+    if (k.error) console.log(`cleanup FAILED for idempotency keys: ${k.error.message}`);
   }
   for (const id of users) {
     const r = await admin.auth.admin.deleteUser(id);

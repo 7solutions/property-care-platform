@@ -14,9 +14,11 @@ import type { ReportCaller } from "./service";
 // every read and write; these routes never use the service role (Storage aside, see
 // lib/reports/storage.ts).
 //
-// Idempotency-Key: accepted and not stored. Every write is idempotent by design (answers by
-// item and room, readings and photos by the client's id, steps return the current state), so
-// a retry returns the same success response; the key store comes with the field app's sync.
+// Idempotency-Key (rule 8, field app PR 3a): every write of a visit report runs through
+// lib/reports/commands.ts, which keeps its successful answer per user and key for 30 days
+// (public.save_idempotent_response, migration 0031) and gives it back for the same request;
+// the same key with another request is refused (422). The writes are also idempotent by design
+// (answers by item and room, readings and photos by the client's id, steps return the state).
 
 /** The calling user and a Supabase client acting as that user, for report staff. */
 export async function callerFrom(request: Request): Promise<ReportCaller> {
@@ -71,21 +73,28 @@ export function assertMayUseReportApi(session: Session) {
   }
 }
 
+/** The request body as JSON ({} when empty); 400 when it is not JSON. */
+export async function readJson(request: Request): Promise<unknown> {
+  const text = await request.text();
+  if (text.trim() === "") return {};
+  try {
+    return JSON.parse(text);
+  } catch {
+    throw new ReportError("invalid", "The body is not valid JSON");
+  }
+}
+
 /** The request body, parsed with the endpoint's schema; 400 with field errors otherwise. */
 export async function readBody<T extends z.ZodType>(
   request: Request,
   schema: T,
 ): Promise<z.output<T>> {
-  let raw: unknown = {};
-  const text = await request.text();
-  if (text.trim() !== "") {
-    try {
-      raw = JSON.parse(text);
-    } catch {
-      throw new ReportError("invalid", "The body is not valid JSON");
-    }
-  }
-  const parsed = schema.safeParse(raw);
+  return parseBody(await readJson(request), schema);
+}
+
+/** A body (already JSON) checked with the endpoint's schema; 400 with field errors otherwise. */
+export function parseBody<T extends z.ZodType>(raw: unknown, schema: T): z.output<T> {
+  const parsed = schema.safeParse(raw === undefined ? {} : raw);
   if (!parsed.success) {
     throw new ReportError("invalid", "The body is not valid", {
       fields: fieldErrors(parsed.error),
@@ -100,6 +109,13 @@ const uuid = z.uuid();
 export function orderId(value: string): string {
   const parsed = uuid.safeParse(value);
   if (!parsed.success) throw new ReportError("not_found", "Work order not found");
+  return parsed.data;
+}
+
+/** A photo id from the path; an invalid one is simply not found. */
+export function photoIdOf(value: string): string {
+  const parsed = uuid.safeParse(value);
+  if (!parsed.success) throw new ReportError("not_found", "Photo not found");
   return parsed.data;
 }
 

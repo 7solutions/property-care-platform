@@ -405,10 +405,12 @@ export const photo = pgTable(
       to: authenticatedRole,
       withCheck: sql`${inTenant} and (${isOffice} or ${workOrderOfTechnician})`,
     }),
+    // Technicians remove a photo only through public.remove_work_order_photo (soft delete,
+    // audited, migration 0031): what they record on site is evidence of the visit.
     pgPolicy("photo_delete", {
       for: "delete",
       to: authenticatedRole,
-      using: sql`${inTenant} and (${isOffice} or ${workOrderOfTechnician})`,
+      using: sql`${inTenant} and ${isOffice}`,
     }),
   ],
 );

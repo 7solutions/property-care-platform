@@ -101,7 +101,41 @@ describe("database errors as API errors", () => {
       code: "incomplete",
       message: "The report is incomplete",
       details: missing,
+      reason: "incomplete",
     });
+  });
+
+  it("refusals carry a reason code the field app translates", () => {
+    const reasonOf = (code: string, message: string) => fromDbError("test", { code, message });
+    expect(reasonOf("P0002", "Photo not found").toJSON()).toEqual({
+      code: "not_found",
+      message: "Photo not found",
+      details: null,
+      reason: "photo_not_found",
+    });
+    // Anything else not found is the order (the database never says more).
+    expect(reasonOf("P0002", "Room not found").toJSON()).toMatchObject({
+      message: "Work order not found",
+      reason: "work_order_not_found",
+    });
+    expect(reasonOf("42501", "Only your own photos can be removed").reason).toBe("not_own_photo");
+    expect(reasonOf("55000", "Answer the item before adding its photo").reason).toBe(
+      "answer_first",
+    );
+    expect(reasonOf("23514", "The item is not on this work order's checklist").reason).toBe(
+      "item_not_on_checklist",
+    );
+    expect(reasonOf("23514", "The room is not part of this property").reason).toBe(
+      "room_not_on_property",
+    );
+    // Without a known message: what the code alone says, or nothing.
+    expect(reasonOf("42501", "Only office staff can publish a report").reason).toBe("not_allowed");
+    expect(reasonOf("23505", "duplicate key value").reason).toBe("invalid_body");
+    expect(reasonOf("55000", "Only a submitted report can be published").reason).toBeNull();
+    expect(new ReportError("forbidden", "Two-factor login is required").reason).toBe(
+      "two_factor_required",
+    );
+    expect(new ReportError("unauthorized", "Not signed in").reason).toBe("not_signed_in");
   });
 
   it("internal messages never reach the response of a 500", async () => {
@@ -112,6 +146,7 @@ describe("database errors as API errors", () => {
       code: "unavailable",
       message: "The service is unavailable",
       details: null,
+      reason: "unavailable",
     });
   });
 });

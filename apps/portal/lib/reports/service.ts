@@ -179,6 +179,7 @@ export async function getReport(caller: ReportCaller, id: string): Promise<Repor
       .from("photo")
       .select("id, room_id, answer_id, taken_at, created_at, storage_path")
       .eq("work_order_id", id)
+      .is("deleted_at", null)
       .order("created_at")
       .order("id"),
     supabase
@@ -337,7 +338,6 @@ export async function saveReadings(
   return getReport(caller, id);
 }
 
-/** POST /submit: in progress → completed (or reviewed when published automatically, AP-45). */
 /**
  * POST /submit. With "publish clean reports at once" (AP-45) the order goes straight to reviewed,
  * which a technician no longer reads: the submit succeeded, so the answer is the order's state
@@ -362,6 +362,18 @@ export async function submitReport(
     }
     throw failure;
   }
+}
+
+/**
+ * DELETE /photos/{photoId}: a wrong photo removed before submit (field app PR 3a). The database
+ * checks the order (in progress), that a technician removes only their own photo, removes it
+ * softly, clears it from a meter reading (submit then asks for a new one) and audits it. The
+ * Storage object stays until the scheduled jobs module removes the objects of removed photos.
+ * Removing again returns the report.
+ */
+export async function removePhoto(caller: ReportCaller, id: string, photoId: string) {
+  await rpc(caller, "remove_work_order_photo", { p_id: id, p_photo_id: photoId });
+  return getReport(caller, id);
 }
 
 /** PUT /owner-note: office staff, until published. */
