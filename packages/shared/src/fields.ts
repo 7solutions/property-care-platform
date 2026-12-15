@@ -11,7 +11,8 @@ export type FieldErrorKey =
   | "invalidPhone"
   | "invalidNumber"
   | "outOfRange"
-  | "invalidDate";
+  | "invalidDate"
+  | "invalidTime";
 
 const keys: readonly string[] = [
   "required",
@@ -22,6 +23,7 @@ const keys: readonly string[] = [
   "invalidNumber",
   "outOfRange",
   "invalidDate",
+  "invalidTime",
 ] satisfies FieldErrorKey[];
 
 export const blankToNull = (value: unknown) => {
@@ -85,7 +87,7 @@ export const integer = (min: number, max: number) =>
       .refine((value) => value >= min && value <= max, { error: "outOfRange" }),
   );
 
-/** A calendar date (YYYY-MM-DD, as sent by a date input). */
+/** A calendar date (YYYY-MM-DD) in the API; portal forms use formDate (date-input.ts). */
 export const isoDate = z
   .string()
   .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, { error: "invalidDate" })

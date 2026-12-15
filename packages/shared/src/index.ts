@@ -1,5 +1,6 @@
 export * from "./contracts";
 export * from "./customers";
+export * from "./date-input";
 export * from "./field";
 export * from "./exif";
 export * from "./money";

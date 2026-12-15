@@ -1,10 +1,11 @@
 "use client";
 
 import { canSendInvite, staffRoles, type StaffRole, type StaffStatus } from "@pcp/shared";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/select";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import {
   changeRoleAction,
   removeStaffAction,
@@ -55,10 +56,13 @@ export function StaffRowActions({
   activeAdmins: number;
 }) {
   const idle: StaffActionState = { status: "idle" };
-  const [roleState, roleAction, rolePending] = useActionState(changeRoleAction, idle);
-  const [removeState, removeAction, removePending] = useActionState(removeStaffAction, idle);
-  const [inviteState, inviteAction, invitePending] = useActionState(resendInviteAction, idle);
-  const [passwordState, passwordAction, passwordPending] = useActionState(
+  const [roleState, roleAction, rolePending] = useGuardedActionState(changeRoleAction, idle);
+  const [removeState, removeAction, removePending] = useGuardedActionState(removeStaffAction, idle);
+  const [inviteState, inviteAction, invitePending] = useGuardedActionState(
+    resendInviteAction,
+    idle,
+  );
+  const [passwordState, passwordAction, passwordPending] = useGuardedActionState(
     sendPasswordLinkAction,
     idle,
   );

@@ -1,15 +1,15 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { startInspection, type InspectionActionState } from "./inspection/actions";
 
 const t = getMessages().properties.inspection;
 
 /** Starts the draft and opens the inspection page. */
 export function StartInspection({ propertyId }: { propertyId: string }) {
-  const [state, formAction, pending] = useActionState<InspectionActionState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<InspectionActionState>(
     startInspection,
     { status: "idle" },
   );

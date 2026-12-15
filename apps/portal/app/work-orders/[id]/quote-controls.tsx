@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useActionState, useId, useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import {
   evidenceContentTypes,
   evidenceMaxBytes,
@@ -12,11 +12,13 @@ import {
   type OfficeDecisionChannel,
 } from "@pcp/shared";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { cn } from "@/lib/utils";
 import {
   confirmEvidenceUpload,
@@ -39,7 +41,7 @@ const q = t.quotes;
 type Action = (state: QuoteActionState, formData: FormData) => Promise<QuoteActionState>;
 
 const useQuoteAction = (action: Action) =>
-  useActionState<QuoteActionState, FormData>(action, { status: "idle" });
+  useGuardedActionState<QuoteActionState>(action, { status: "idle" });
 
 function ErrorLine({ state }: { state: QuoteActionState }) {
   if (state.status !== "error") return null;
@@ -111,7 +113,7 @@ export function DraftDetailsForm({
           label={q.fields.proposedDate}
           error={fieldError(state, "proposedDate")}
         >
-          <Input type="date" defaultValue={proposedDate ?? ""} />
+          <DateInput defaultValue={proposedDate ?? ""} />
         </Field>
       </div>
       <Button type="submit" variant="secondary" disabled={pending} className="w-fit">
@@ -466,14 +468,24 @@ export function RecordDecisionControl({
                   ))}
                 </Select>
               </Field>
-              <Field
-                id={`decision-message-at-${quoteId}`}
-                name="messageAt"
-                label={q.record.messageAt}
-                error={fieldError(state, "messageAt")}
-              >
-                <Input type="datetime-local" />
-              </Field>
+              <div className="grid grid-cols-2 gap-2">
+                <Field
+                  id={`decision-message-date-${quoteId}`}
+                  name="messageDate"
+                  label={q.record.messageDate}
+                  error={fieldError(state, "messageDate")}
+                >
+                  <DateInput />
+                </Field>
+                <Field
+                  id={`decision-message-time-${quoteId}`}
+                  name="messageTime"
+                  label={q.record.messageTime}
+                  error={fieldError(state, "messageTime")}
+                >
+                  <TimeInput />
+                </Field>
+              </div>
             </>
           ) : null}
         </div>

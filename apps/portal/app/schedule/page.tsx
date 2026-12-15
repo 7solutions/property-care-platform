@@ -47,7 +47,7 @@ export default async function SchedulePage(props: PageProps<"/schedule">) {
   const nextMonth = nextMonthStart(today);
 
   const subtitle = [
-    format(s.week, { range: weekRangeLabel(weekStart, t) }),
+    format(s.week, { range: weekRangeLabel(weekStart) }),
     plural(s.orders, schedule.weekCount),
     plural(s.unassignedCount, schedule.unassigned.length),
   ].join(" · ");

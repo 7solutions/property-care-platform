@@ -1,14 +1,16 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { installationKinds, installationStates, meterTypes, roomConditions } from "@pcp/shared";
 import { Card } from "@/components/layout/card";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import {
   addAddendum,
   completeInspection,
@@ -62,7 +64,7 @@ function Feedback({ state }: { state: InspectionActionState }) {
 
 /** Date, installations, meters, risks and notes of a draft (AP-21). */
 export function GeneralForm({ ids, initial }: { ids: Ids; initial: Record<string, string> }) {
-  const [state, formAction, pending] = useActionState(saveInspection, idle);
+  const [state, formAction, pending] = useGuardedActionState(saveInspection, idle);
   const values = state.status === "error" && state.values ? state.values : initial;
   const error = useFieldErrors(state);
 
@@ -71,7 +73,7 @@ export function GeneralForm({ ids, initial }: { ids: Ids; initial: Record<string
       <Hidden {...ids} />
       <Card title={i.sections.general}>
         <Field name="inspectedOn" label={i.fields.inspectedOn} error={error("inspectedOn")}>
-          <Input type="date" defaultValue={values.inspectedOn} className="sm:w-56" />
+          <DateInput defaultValue={values.inspectedOn} className="sm:w-56" />
         </Field>
       </Card>
 
@@ -153,7 +155,7 @@ export function RoomEntryForm({
   condition: string;
   note: string;
 }) {
-  const [state, formAction, pending] = useActionState(saveRoomEntry, idle);
+  const [state, formAction, pending] = useGuardedActionState(saveRoomEntry, idle);
   const values = state.status === "error" && state.values ? state.values : { condition, note };
   const error = useFieldErrors(state);
 
@@ -199,7 +201,7 @@ export function RoomEntryForm({
 
 /** Removes a photo from the draft. */
 export function DeletePhotoButton({ ids, photoId }: { ids: Ids; photoId: string }) {
-  const [state, formAction, pending] = useActionState(deletePhoto, idle);
+  const [state, formAction, pending] = useGuardedActionState(deletePhoto, idle);
   return (
     <form action={formAction} className="flex flex-col gap-1">
       <Hidden {...ids} />
@@ -219,7 +221,7 @@ export function DeletePhotoButton({ ids, photoId }: { ids: Ids; photoId: string 
 /** "Zaključi pregled" with a confirmation step: afterwards nothing can be changed. */
 export function CompleteControl({ ids }: { ids: Ids }) {
   const [confirming, setConfirming] = useState(false);
-  const [state, formAction, pending] = useActionState(completeInspection, idle);
+  const [state, formAction, pending] = useGuardedActionState(completeInspection, idle);
 
   if (!confirming) {
     return (
@@ -260,7 +262,7 @@ export function CompleteControl({ ids }: { ids: Ids }) {
 
 /** An admin's correction below the completed inspection. */
 export function AddendumForm({ ids }: { ids: Ids }) {
-  const [state, formAction, pending] = useActionState(addAddendum, idle);
+  const [state, formAction, pending] = useGuardedActionState(addAddendum, idle);
   const values = state.status === "error" && state.values ? state.values : {};
   const error = useFieldErrors(state);
   return (

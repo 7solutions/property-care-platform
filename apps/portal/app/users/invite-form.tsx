@@ -1,12 +1,13 @@
 "use client";
 
 import { staffRoles } from "@pcp/shared";
-import { useActionState } from "react";
+
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { inviteStaffAction, type StaffActionState } from "./staff-actions";
 import { staffResultMessage } from "./staff-messages";
 
@@ -15,12 +16,9 @@ const t = messages.users;
 
 /** "Pozovi korisnika": name, email and role. Technicians get an account without access for now. */
 export function InviteForm() {
-  const [state, formAction, pending] = useActionState<StaffActionState, FormData>(
-    inviteStaffAction,
-    {
-      status: "idle",
-    },
-  );
+  const [state, formAction, pending] = useGuardedActionState<StaffActionState>(inviteStaffAction, {
+    status: "idle",
+  });
   const fields = state.status === "error" ? (state.fields ?? {}) : {};
   const values = state.status === "error" ? (state.values ?? {}) : {};
   const fieldError = (name: string) => {

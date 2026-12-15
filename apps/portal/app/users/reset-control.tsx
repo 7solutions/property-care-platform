@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { resetSecondFactor, type ResetState } from "./actions";
 
 const t = getMessages().users.reset;
@@ -10,7 +11,7 @@ const t = getMessages().users.reset;
 /** Reset button with an inline confirmation step. */
 export function ResetControl({ profileId, name }: { profileId: string; name: string }) {
   const [confirming, setConfirming] = useState(false);
-  const [state, formAction, pending] = useActionState<ResetState, FormData>(resetSecondFactor, {
+  const [state, formAction, pending] = useGuardedActionState<ResetState>(resetSecondFactor, {
     status: "idle",
   });
 

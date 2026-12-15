@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { maxChecklistItems, workOrderTypes } from "@pcp/shared";
 import { Card } from "@/components/layout/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { saveChecklistTemplate, type ChecklistFormState } from "./actions";
 
 const t = getMessages();
@@ -31,7 +32,7 @@ export function ChecklistForm({
   packages: { id: string; name: string }[];
   edit?: { id: string; updatedAt: string };
 }) {
-  const [state, formAction, pending] = useActionState<ChecklistFormState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<ChecklistFormState>(
     saveChecklistTemplate,
     { status: "idle" },
   );

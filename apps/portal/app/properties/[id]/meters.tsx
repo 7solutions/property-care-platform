@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { defaultMeterUnit, meterTypes, meterTypeUnits, type MeterType } from "@pcp/shared";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { getMessages } from "@/lib/i18n";
 import type { MeterRow } from "@/lib/properties/data";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { saveMeter, type MeterActionState } from "./meter-actions";
 
 const t = getMessages();
@@ -104,7 +105,7 @@ function MeterForm({
   const [type, setType] = useState<MeterType>(meter?.meter_type ?? "electricity");
   const [unit, setUnit] = useState(meter?.unit ?? defaultMeterUnit(type));
   const [active, setActive] = useState(meter?.active ?? true);
-  const [state, formAction, pending] = useActionState<MeterActionState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<MeterActionState>(
     async (previous, formData) => {
       const result = await saveMeter(previous, formData);
       if (result.status === "done") onDone();

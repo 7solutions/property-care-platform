@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { deleteCustomer, type ActionState } from "../actions";
 
 const t = getMessages().customers;
@@ -10,7 +11,7 @@ const t = getMessages().customers;
 /** Delete button with an inline confirmation step (admins only). */
 export function DeleteCustomerControl({ id, name }: { id: string; name: string }) {
   const [confirming, setConfirming] = useState(false);
-  const [state, formAction, pending] = useActionState<ActionState, FormData>(deleteCustomer, {
+  const [state, formAction, pending] = useGuardedActionState<ActionState>(deleteCustomer, {
     status: "idle",
   });
 

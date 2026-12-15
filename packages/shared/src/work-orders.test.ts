@@ -196,12 +196,45 @@ describe("workOrderInputSchema (AP-43)", () => {
     const errors = (input: Record<string, unknown>) =>
       fieldErrors(workOrderInputSchema.safeParse({ ...valid, ...input }).error!);
     expect(errors({ timeTo: "08:00" })).toEqual({ timeTo: "outOfRange" });
-    expect(errors({ timeFrom: "8.30" })).toEqual({ timeFrom: "invalid" });
-    expect(errors({ timeFrom: "25:00" })).toEqual({ timeFrom: "invalid" });
+    expect(errors({ timeFrom: "25:00" })).toEqual({ timeFrom: "invalidTime" });
+    expect(errors({ timeFrom: "2:26 PM" })).toEqual({ timeFrom: "invalidTime" });
     expect(errors({ date: "", timeFrom: "08:00" })).toEqual({ date: "required" });
     expect(errors({ date: "2026-02-30" })).toEqual({ date: "invalidDate" });
+    expect(errors({ date: "30.02.2026" })).toEqual({ date: "invalidDate" });
+    expect(errors({ date: "12/09/2026" })).toEqual({ date: "invalidDate" });
     expect(errors({ type: "party" })).toEqual({ type: "invalid" });
     expect(errors({ propertyId: "x" })).toEqual({ propertyId: "invalid" });
+  });
+
+  it("reads the portal's dd.mm.yyyy and 24-hour times regardless of the browser", () => {
+    expect(
+      workOrderInputSchema.parse({
+        ...valid,
+        date: "15.12.2026",
+        timeFrom: "14:26",
+        timeTo: "1600",
+      }),
+    ).toMatchObject({
+      windowFrom: "2026-12-15T13:26:00.000Z",
+      windowTo: "2026-12-15T15:00:00.000Z",
+    });
+    expect(
+      workOrderInputSchema.parse({ ...valid, date: "1.7.2027", timeFrom: "0:30", timeTo: "1.30" }),
+    ).toMatchObject({
+      windowFrom: "2027-06-30T22:30:00.000Z",
+      windowTo: "2027-06-30T23:30:00.000Z",
+    });
+  });
+
+  it("refuses a time skipped by the change to summer time", () => {
+    const errors = (input: Record<string, unknown>) =>
+      fieldErrors(workOrderInputSchema.safeParse({ ...valid, ...input }).error!);
+    expect(errors({ date: "28.03.2027", timeFrom: "02:30", timeTo: "04:00" })).toEqual({
+      timeFrom: "invalidTime",
+    });
+    expect(errors({ date: "28.03.2027", timeFrom: "01:00", timeTo: "02:15" })).toEqual({
+      timeTo: "invalidTime",
+    });
   });
 });
 

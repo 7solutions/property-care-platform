@@ -233,6 +233,11 @@
       "Dezember"
     ],
     "weekdaysShort": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
+    "datePlaceholder": "TT.MM.JJJJ",
+    "timePlaceholder": "hh:mm",
+    "pickDate": "Datum auswählen",
+    "pickTime": "Uhrzeit auswählen",
+    "timeList": "Uhrzeiten",
     "loadError": {
       "title": "Die Daten können gerade nicht geladen werden",
       "body": "Ein Teil der Daten für diese Seite wurde nicht geladen, deshalb wird sie nicht unvollständig angezeigt. Bitte versuchen Sie es gleich noch einmal. Wenn der Fehler bleibt, nennen Sie dem Administrator die Kennung unten.",
@@ -252,7 +257,8 @@
       "invalidPhone": "Bitte geben Sie eine gültige Telefonnummer ein, z. B. +49 170 1234567.",
       "invalidNumber": "Bitte geben Sie eine Zahl ein, z. B. 120 oder 85,5.",
       "outOfRange": "Der Wert liegt außerhalb des zulässigen Bereichs.",
-      "invalidDate": "Bitte geben Sie ein gültiges Datum ein."
+      "invalidDate": "Bitte geben Sie das Datum als TT.MM.JJJJ ein, z. B. 15.12.2026.",
+      "invalidTime": "Bitte geben Sie die Uhrzeit im 24-Stunden-Format ein, z. B. 14:30."
     }
   },
   "customers": {
@@ -1005,8 +1011,6 @@
   "schedule": {
     "title": "Einsatzplan",
     "week": "Woche {range}",
-    "weekSame": "{from}.–{to}. {month} {year}",
-    "weekSplit": "{from}. {fromMonth} – {to}. {toMonth} {year}",
     "orders": {
       "one": "{count} Auftrag",
       "few": "{count} Aufträge",
@@ -1037,7 +1041,7 @@
       "none": "Alle Besuche für {month} gibt es schon."
     },
     "technician": "Techniker",
-    "dayLabel": "{day} {date}.",
+    "dayLabel": "{day} {date}",
     "today": "heute",
     "ordersShort": {
       "one": "{count} Auftrag",
@@ -1383,7 +1387,8 @@
       "reason": "Grund",
       "reasonHint": "Pflicht bei Ablehnung und Notfallentscheidung.",
       "source": "Quelle der Nachricht",
-      "messageAt": "Zeitpunkt der Nachricht",
+      "messageDate": "Datum der Nachricht",
+      "messageTime": "Uhrzeit der Nachricht",
       "evidence": "Nachweis (Screenshot oder PDF)",
       "addEvidence": "Nachweis hinzufügen",
       "uploading": "Wird hochgeladen…",

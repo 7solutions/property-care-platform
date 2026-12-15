@@ -103,6 +103,16 @@ Photos and approval evidence live in private Storage buckets: `property-photos` 
 
 A lost phone: an admin resets the technician's two-factor login on Korisnici, and the technician sets it up again on the web (step 2, through the login page). Removing a technician ends their access at once, as for office staff.
 
+## Portal opened by the computer's LAN address (development)
+
+Next.js serves its scripts, the hot reload web socket (`/_next/hmr`) and other dev resources only to `localhost` unless a host is allowed. Opened at `http://192.168.88.253:3000` without that, the page itself loads but the browser console shows repeated `WebSocket connection to ws://…/_next/hmr failed`, and client-side code does not run: buttons such as "Dodaj brojilo" do nothing, and forms fall back to a plain browser submit without the "Čuvanje…" state, so a second click can save twice.
+
+1. In the root `.env.local`, set `DEV_ALLOWED_ORIGINS` to the host name or IP you open the portal with, without `http://` and without the port. Several are comma-separated: `DEV_ALLOWED_ORIGINS=192.168.88.253,my-pc.local`. Wildcards: `*.example.lan` (one label), `**.example.lan` (any depth). A bare `*` or `**` is ignored on purpose.
+2. Restart the portal dev server (Ctrl+C, `pnpm --filter @pcp/portal dev`): the list is read when it starts.
+3. The address changes with the network (see "Which IP address" below); update the value when it does.
+
+The setting is read in `apps/portal/next.config.ts` (`lib/dev-origins.ts`) only for the development server: `next build` and `APP_ENV=production` never use it.
+
 ## Field app against the development project (Expo Go, Android)
 
 The app runs in Expo Go: every native module it uses is part of Expo Go (location, camera, image resizing, files, SQLite included), so no development build is needed yet. Expo Go shows its own texts in the permission dialogs; ours (in `app.json`) appear only in a development or store build. It is a phone app only (`platforms` in `app.json` is iOS and Android); there is no web version to open at `localhost:8081`.
@@ -110,7 +120,7 @@ The app runs in Expo Go: every native module it uses is part of Expo Go (locatio
 **Which IP address:** the computer's address changes with the network (Wi-Fi or cable, home or office). Take it from the line Metro prints when it starts, `› Metro waiting on exp://192.168.88.18:8081`: the part between `exp://` and `:8081` is the address the phone already reaches. The portal and the app's `EXPO_PUBLIC_API_URL` must use that same address. Do not copy an address from these docs or from an earlier session.
 
 1. **Phone:** install Expo Go from the Play Store. The phone and the computer must be on the same Wi-Fi (or use the tunnel, step 5).
-2. **Portal on the network:** the app calls the portal's API, so start the portal on the computer with `pnpm --filter @pcp/portal dev`. Next.js listens on every network interface and prints a "Network" address, such as `http://192.168.1.20:3000`; it must have the same IP as Metro's `exp://` line (above) and port 3000 (if Next.js says port 3000 is in use and picks 3001, another portal is already running: use that one or stop it). On Windows, allow Node.js through the firewall for private networks when asked (or allow inbound TCP port 3000). Check from the phone's browser that `http://<that address>/login` opens.
+2. **Portal on the network:** the app calls the portal's API, so start the portal on the computer with `pnpm --filter @pcp/portal dev`. Next.js listens on every network interface and prints a "Network" address, such as `http://192.168.1.20:3000`; it must have the same IP as Metro's `exp://` line (above) and port 3000 (if Next.js says port 3000 is in use and picks 3001, another portal is already running: use that one or stop it). On Windows, allow Node.js through the firewall for private networks when asked (or allow inbound TCP port 3000). Check from the phone's browser that `http://<that address>/login` opens. To use the portal itself at that address (not only the app's API), set `DEV_ALLOWED_ORIGINS` ("Portal opened by the computer's LAN address", above).
 3. **App settings:** copy `apps/mobile/.env.example` to `apps/mobile/.env.local` and fill in:
    - `EXPO_PUBLIC_SUPABASE_URL` and `EXPO_PUBLIC_SUPABASE_ANON_KEY`: the same values as `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` in the root `.env.local` (public values; they end up in the app bundle).
    - `EXPO_PUBLIC_API_URL`: `http://<IP from Metro's exp:// line>:3000`, without a trailing slash.

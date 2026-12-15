@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { customerRoles, type CustomerRole } from "@pcp/shared";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import type { MemberRow } from "@/lib/customers/data";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import {
   addMember,
   removeMember,
@@ -60,11 +61,11 @@ function MemberItem({
   canManage: boolean;
 }) {
   const [confirmingRemove, setConfirmingRemove] = useState(false);
-  const [approvalState, approvalAction, approvalPending] = useActionState<
-    MemberActionState,
-    FormData
-  >(setMemberApproval, { status: "idle" });
-  const [removeState, removeAction, removePending] = useActionState<MemberActionState, FormData>(
+  const [approvalState, approvalAction, approvalPending] = useGuardedActionState<MemberActionState>(
+    setMemberApproval,
+    { status: "idle" },
+  );
+  const [removeState, removeAction, removePending] = useGuardedActionState<MemberActionState>(
     removeMember,
     { status: "idle" },
   );
@@ -149,7 +150,7 @@ function MemberItem({
 }
 
 function AddMemberForm({ customerId }: { customerId: string }) {
-  const [state, formAction, pending] = useActionState<AddMemberState, FormData>(addMember, {
+  const [state, formAction, pending] = useGuardedActionState<AddMemberState>(addMember, {
     status: "idle",
   });
   const values = state.status === "error" ? state.values : {};

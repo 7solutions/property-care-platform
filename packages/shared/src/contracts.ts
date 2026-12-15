@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { formDate } from "./date-input";
 import {
   blankToUndefined,
   checkbox,
   enumWithDefault,
   integer,
-  isoDate,
   optional,
   requiredText,
   text,
@@ -102,7 +102,7 @@ const requiredDate = z
   .string({ error: "required" })
   .trim()
   .min(1, { error: "required" })
-  .pipe(isoDate);
+  .pipe(formDate);
 
 const amount = centsField(0, maxAmountCents);
 

@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { publishAction, reopenAction, saveNoteAction, type ReportActionState } from "./actions";
 import { ErrorLine } from "./entry";
 
@@ -22,8 +23,8 @@ export function PublishForm({
   ownerNote: string | null;
   canPublish: boolean;
 }) {
-  const [noteState, noteAction, notePending] = useActionState(saveNoteAction, idle);
-  const [publishState, publish, publishPending] = useActionState(publishAction, idle);
+  const [noteState, noteAction, notePending] = useGuardedActionState(saveNoteAction, idle);
+  const [publishState, publish, publishPending] = useGuardedActionState(publishAction, idle);
   const pending = notePending || publishPending;
   return (
     <form action={noteAction} className="flex flex-col gap-4">
@@ -60,7 +61,7 @@ export function PublishForm({
 /** "Vrati na ispravku": back to entry with a reason, before publishing. */
 export function ReopenForm({ id }: { id: string }) {
   const [open, setOpen] = useState(false);
-  const [state, formAction, pending] = useActionState(reopenAction, idle);
+  const [state, formAction, pending] = useGuardedActionState(reopenAction, idle);
   if (!open) {
     return (
       <div>

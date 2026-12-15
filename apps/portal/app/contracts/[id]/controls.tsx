@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { formatMoney, type Currency } from "@pcp/shared";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import {
   activateContract,
   changeContractPackage,
@@ -21,7 +22,7 @@ const c = t.contracts;
 type Action = (state: ContractActionState, formData: FormData) => Promise<ContractActionState>;
 
 function useContractAction(action: Action) {
-  return useActionState<ContractActionState, FormData>(action, { status: "idle" });
+  return useGuardedActionState<ContractActionState>(action, { status: "idle" });
 }
 
 function ErrorLine({ state }: { state: ContractActionState }) {
@@ -143,7 +144,7 @@ export function EndControl({ id, defaultDate }: { id: string; defaultDate: strin
         hint={c.end.hint}
         error={fieldError(state, "endDate")}
       >
-        <Input type="date" defaultValue={defaultDate} className="sm:w-56" />
+        <DateInput defaultValue={defaultDate} className="sm:w-56" />
       </Field>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="secondary" disabled={pending} onClick={() => setOpen(false)}>
@@ -210,7 +211,7 @@ export function ChangePackageControl({
           label={c.changePackage.startDate}
           error={fieldError(state, "startDate")}
         >
-          <Input type="date" defaultValue={defaultDate} />
+          <DateInput defaultValue={defaultDate} />
         </Field>
       </div>
       <div className="flex flex-wrap gap-2">
