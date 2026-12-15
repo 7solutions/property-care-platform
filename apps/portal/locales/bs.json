@@ -233,6 +233,8 @@
       "decembar"
     ],
     "weekdaysShort": ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"],
+    "datePlaceholder": "dd.mm.gggg",
+    "timePlaceholder": "hh:mm",
     "loadError": {
       "title": "Podaci se trenutno ne mogu učitati",
       "body": "Dio podataka za ovu stranicu nije učitan, pa ona nije prikazana nepotpuna. Pokušajte ponovo za trenutak. Ako se greška ponavlja, javite administratoru oznaku ispod.",
@@ -252,7 +254,8 @@
       "invalidPhone": "Unesite ispravan broj telefona, npr. +49 170 1234567.",
       "invalidNumber": "Unesite broj, npr. 120 ili 85,5.",
       "outOfRange": "Vrijednost je izvan dozvoljenog raspona.",
-      "invalidDate": "Unesite ispravan datum."
+      "invalidDate": "Unesite datum kao dd.mm.gggg, npr. 15.12.2026.",
+      "invalidTime": "Unesite vrijeme u 24-satnom formatu, npr. 14:30."
     }
   },
   "customers": {
@@ -1005,8 +1008,6 @@
   "schedule": {
     "title": "Raspored",
     "week": "Sedmica {range}",
-    "weekSame": "{from}.–{to}. {month} {year}",
-    "weekSplit": "{from}. {fromMonth} – {to}. {toMonth} {year}",
     "orders": {
       "one": "{count} nalog",
       "few": "{count} naloga",
@@ -1037,7 +1038,7 @@
       "none": "Sve posjete za {month} već postoje."
     },
     "technician": "Tehničar",
-    "dayLabel": "{day} {date}.",
+    "dayLabel": "{day} {date}",
     "today": "danas",
     "ordersShort": {
       "one": "{count} nalog",
@@ -1383,7 +1384,8 @@
       "reason": "Razlog",
       "reasonHint": "Obavezan kod odbijanja i hitne odluke.",
       "source": "Izvor poruke",
-      "messageAt": "Vrijeme poruke vlasnika",
+      "messageDate": "Datum poruke vlasnika",
+      "messageTime": "Vrijeme poruke vlasnika",
       "evidence": "Dokaz (snimak ekrana ili PDF)",
       "addEvidence": "Dodaj dokaz",
       "uploading": "Otpremanje…",

@@ -1,15 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { workOrderPriorities, workOrderTypes, type WorkOrderType } from "@pcp/shared";
 import { Card } from "@/components/layout/card";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import {
   createWorkOrder,
   updateWorkOrder,
@@ -46,7 +47,7 @@ export function WorkOrderForm({
   edit?: { id: string; updatedAt: string };
   cancelHref: string;
 }) {
-  const [state, formAction, pending] = useActionState<WorkOrderFormState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<WorkOrderFormState>(
     edit ? updateWorkOrder : createWorkOrder,
     { status: "idle" },
   );
@@ -153,13 +154,13 @@ export function WorkOrderForm({
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
             <Field name="date" label={f.date} error={error("date")}>
-              <Input type="date" defaultValue={value("date")} />
+              <DateInput defaultValue={value("date")} />
             </Field>
             <Field name="timeFrom" label={f.timeFrom} error={error("timeFrom")}>
-              <Input type="time" defaultValue={value("timeFrom")} />
+              <TimeInput defaultValue={value("timeFrom")} />
             </Field>
             <Field name="timeTo" label={f.timeTo} error={error("timeTo")}>
-              <Input type="time" defaultValue={value("timeTo")} />
+              <TimeInput defaultValue={value("timeTo")} />
             </Field>
           </div>
           <p className="text-caption text-ink-muted">{f.timeHint}</p>

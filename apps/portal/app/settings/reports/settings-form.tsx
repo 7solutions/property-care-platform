@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { saveReportSettings, type ReportSettingsState } from "./actions";
 
 const s = getMessages().reportSettings;
@@ -14,7 +14,7 @@ export function ReportSettingsForm({
   autoPublish: boolean;
   canManage: boolean;
 }) {
-  const [state, formAction, pending] = useActionState<ReportSettingsState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<ReportSettingsState>(
     saveReportSettings,
     {
       status: "idle",

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+
 import { propertyFeatures, propertyStatuses, propertyTypes } from "@pcp/shared";
 import { Card } from "@/components/layout/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { createProperty, updateProperty, type FormValues, type PropertyFormState } from "./actions";
 
 const t = getMessages();
@@ -33,7 +34,7 @@ export function PropertyForm({
   edit?: { id: string; updatedAt: string; customerName: string };
   cancelHref: string;
 }) {
-  const [state, formAction, pending] = useActionState<PropertyFormState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<PropertyFormState>(
     edit ? updateProperty : createProperty,
     { status: "idle" },
   );

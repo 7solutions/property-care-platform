@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { checkbox, enumWithDefault, isoDate, optional, requiredText, text } from "./fields";
+import { formDate, formTime, localDateTimeToUtc, localToUtc, utcToLocal } from "./date-input";
+import { checkbox, enumWithDefault, optional, requiredText, text } from "./fields";
 
 /**
  * Work orders, the schedule and checklist templates (docs/fsd.md §4, §4.1, §5 E, §8). All field
@@ -64,51 +65,8 @@ export const canRestoreWorkOrder = (status: WorkOrderStatus) => status === "canc
 
 // --- Dates and times in the properties' time zone (rule 6) ------------------------------------
 
-const wallClock = (instant: number, timeZone: string) => {
-  const parts = new Intl.DateTimeFormat("en-CA", {
-    timeZone,
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(instant));
-  const get = (type: string) => parts.find((part) => part.type === type)!.value;
-  return {
-    date: `${get("year")}-${get("month")}-${get("day")}`,
-    time: `${get("hour")}:${get("minute")}`,
-    asUtc: Date.UTC(
-      Number(get("year")),
-      Number(get("month")) - 1,
-      Number(get("day")),
-      Number(get("hour")),
-      Number(get("minute")),
-      Number(get("second")),
-    ),
-  };
-};
-
-/** Offset of the zone from UTC at an instant, in milliseconds. */
-const offsetAt = (instant: number, timeZone: string) =>
-  wallClock(instant, timeZone).asUtc - Math.floor(instant / 1000) * 1000;
-
-/** A local date and time ("2026-12-08", "08:00") in a zone, as a UTC ISO string. */
-export function localToUtc(date: string, time: string, timeZone: string): string {
-  const [year, month, day] = date.split("-").map(Number) as [number, number, number];
-  const [hour, minute] = time.split(":").map(Number) as [number, number];
-  const wall = Date.UTC(year, month - 1, day, hour, minute);
-  const first = wall - offsetAt(wall, timeZone);
-  // Near a daylight saving change the offset at the result may differ from the first guess.
-  return new Date(wall - offsetAt(first, timeZone)).toISOString();
-}
-
-/** A UTC instant as the local date and time in a zone. */
-export function utcToLocal(iso: string, timeZone: string): { date: string; time: string } {
-  const { date, time } = wallClock(new Date(iso).getTime(), timeZone);
-  return { date, time };
-}
+// localToUtc and utcToLocal live with the form date fields (date-input.ts); kept here for callers.
+export { localToUtc, utcToLocal };
 
 export function addDays(date: string, days: number): string {
   const value = new Date(`${date}T00:00:00Z`);
@@ -159,16 +117,13 @@ export function moveWindow(
 // --- Form schemas -------------------------------------------------------------------------------
 
 const PROPERTY_ZONE = "Europe/Sarajevo";
-const timeOfDay = z
-  .string()
-  .trim()
-  .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, { error: "invalid" });
 const optionalUuid = optional(z.uuid({ error: "invalid" }));
 
+// Typed as dd.mm.yyyy and 24-hour HH:mm in every browser (date-input.ts).
 const windowFields = {
-  date: optional(isoDate),
-  timeFrom: optional(timeOfDay),
-  timeTo: optional(timeOfDay),
+  date: optional(formDate),
+  timeFrom: optional(formTime),
+  timeTo: optional(formTime),
 };
 
 type WindowIn = { date: string | null; timeFrom: string | null; timeTo: string | null };
@@ -179,10 +134,20 @@ function checkWindow(value: WindowIn, ctx: z.RefinementCtx) {
   }
   const from = value.timeFrom ?? defaultFrom;
   const to = value.timeTo ?? (value.timeFrom ? null : defaultTo);
-  // Zod still runs this check when a field failed; compare only well-formed times.
+  // Zod still runs this check when a field failed; compare only well-formed values.
   const wellFormed = (time: unknown) =>
-    typeof time === "string" && timeOfDay.safeParse(time).success;
+    typeof time === "string" && /^[0-9]{2}:[0-9]{2}$/.test(time);
   if (!wellFormed(from) || (to !== null && !wellFormed(to))) return;
+  if (value.date && /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(value.date)) {
+    // A time skipped by the change to summer time does not exist (28.03.2027 02:30).
+    for (const field of ["timeFrom", "timeTo"] as const) {
+      const time = value[field];
+      if (time && localDateTimeToUtc(value.date, time, PROPERTY_ZONE) === null) {
+        ctx.addIssue({ code: "custom", path: [field], message: "invalidTime" });
+        return;
+      }
+    }
+  }
   if (value.date && to !== null && to <= from) {
     ctx.addIssue({ code: "custom", path: ["timeTo"], message: "outOfRange" });
   }

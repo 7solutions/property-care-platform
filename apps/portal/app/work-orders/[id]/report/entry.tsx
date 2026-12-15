@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import {
   answerResults,
   findingUrgencies,
@@ -14,6 +14,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { format, getMessages } from "@/lib/i18n";
 import type { Report } from "@/lib/reports/service";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { cn } from "@/lib/utils";
 import {
   saveAnswersAction,
@@ -55,7 +56,7 @@ export function StartForm({
   technicians: { id: string; full_name: string }[];
   defaultTechnician: string | null;
 }) {
-  const [state, formAction, pending] = useActionState(startReportAction, idle);
+  const [state, formAction, pending] = useGuardedActionState(startReportAction, idle);
   return (
     <form action={formAction} className="flex flex-col gap-4">
       <input type="hidden" name="id" value={id} />
@@ -463,7 +464,7 @@ export function ReadingsForm({ report }: { report: Report }) {
 
 /** In progress → completed: time spent, then the database checks completeness (AP-44). */
 export function SubmitForm({ id, timeSpent }: { id: string; timeSpent: number | null }) {
-  const [state, formAction, pending] = useActionState(submitReportAction, idle);
+  const [state, formAction, pending] = useGuardedActionState(submitReportAction, idle);
   const timeError = state.status === "error" ? state.fields?.timeSpentMinutes : undefined;
   return (
     <form action={formAction} className="flex flex-col gap-4">

@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { fieldErrors } from "./fields";
 import { divideRounded } from "./money";
 import {
   approvalDecisionInputSchema,
@@ -6,6 +7,7 @@ import {
   maySelectAsApprover,
   needsReapproval,
   quantityField,
+  quoteInputSchema,
   quoteLineInputSchema,
   quoteReminderState,
   quoteRoute,
@@ -284,9 +286,46 @@ describe("form schemas", () => {
       decision: "approved",
       memberId: member,
       writtenSource: "whatsapp",
-      messageAt: "2030-01-09T10:15",
+      messageDate: "09.01.2030",
+      messageTime: "10:15",
     });
     expect(written.success).toBe(true);
+    expect(written.data!.messageAt).toBe("2030-01-09T09:15:00.000Z");
+  });
+
+  it("a quote's proposed date is typed as dd.mm.yyyy", () => {
+    expect(quoteInputSchema.parse({ proposedDate: "20.1.2027" }).proposedDate).toBe("2027-01-20");
+    expect(fieldErrors(quoteInputSchema.safeParse({ proposedDate: "01/20/2027" }).error!)).toEqual({
+      proposedDate: "invalidDate",
+    });
+  });
+
+  it("the time of a written message is a date and a 24-hour time in Sarajevo", () => {
+    const base = {
+      channel: "written",
+      decision: "approved",
+      memberId: "00000000-0000-4000-8000-000000000041",
+      writtenSource: "email",
+    };
+    const parse = (input: Record<string, unknown>) =>
+      approvalDecisionInputSchema.safeParse({ ...base, ...input });
+    expect(parse({ messageDate: "1.7.2027", messageTime: "0:30" }).data!.messageAt).toBe(
+      "2027-06-30T22:30:00.000Z",
+    );
+    const errors = (input: Record<string, unknown>) => fieldErrors(parse(input).error!);
+    expect(errors({ messageDate: "", messageTime: "" })).toEqual({
+      messageDate: "required",
+      messageTime: "required",
+    });
+    expect(errors({ messageDate: "09.01.2030", messageTime: "2:15 PM" })).toEqual({
+      messageTime: "invalidTime",
+    });
+    expect(errors({ messageDate: "01/09/2030", messageTime: "10:15" })).toEqual({
+      messageDate: "invalidDate",
+    });
+    expect(errors({ messageDate: "28.03.2027", messageTime: "02:30" })).toEqual({
+      messageTime: "invalidTime",
+    });
   });
 
   it("an emergency is an approval only", () => {

@@ -2,6 +2,43 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-15 – Portal: dates and times in one format, one submission per form, LAN address in development
+
+An order was scheduled at 02:26 instead of 14:26. The native `type="time"` input followed the Windows locale (12-hour, AM/PM). The same order was saved twice, 2.4 s apart. The portal had been opened at its LAN address, where the dev server blocked the page's scripts.
+
+- **One format in every language and browser:**
+  - Dates are dd.mm.yyyy and times are 24-hour HH:mm, both typed and shown.
+  - The inputs are text fields (`components/ui/date-time-input.tsx`): `DateInput` and `TimeInput` replace every native date, time and datetime-local input. This covers work orders (create, edit, "Rasporedi", the schedule), contracts (start, end, change of package), quotes (proposed date, time of a written approval), assets and the initial inspection.
+  - On leaving the field, a value that parses is rewritten in the standard form (8.3.2027 → 08.03.2027, 1426 → 14:26), so the office sees how it was read.
+  - The time of a written approval is now two fields (`messageDate`, `messageTime`).
+- **The server parses** (`formDate` and `formTime` in `@pcp/shared/date-input.ts`, used by the form schemas):
+  - Dates: dd.mm.yyyy with optional leading zeros, trailing dot and spaces ("8. 3. 2027."), or an ISO date.
+  - Refused dates: slashes (the browser's US order), two-digit years, impossible dates, years outside 1900–2100.
+  - Times: 14:26, 14.26, 1426, 9:05, 905, 9.
+  - Refused times: AM/PM (never guessed), 24:00, seconds.
+  - New error key `invalidTime`.
+  - The API (`/api/v1`) stays strictly ISO.
+- **Europe/Sarajevo:**
+  - Storage is unchanged: UTC instants, converted from local time in Europe/Sarajevo.
+  - A time skipped by the spring change does not exist (28.03.2027 02:30) and is refused.
+  - The hour that occurs twice in October is taken as winter time (the later one).
+- **Display:**
+  - `formatDate` and `formatDateTime` give "08.12.2026" and "08.12.2026 14:05" in bs, de and en. Previously they gave the long month name, and 12-hour times in English.
+  - The schedule header is "07.12.2026 – 13.12.2026" and day columns are "Pon 07.12.".
+- **No new dependency.** shadcn/ui's date picker needs `react-day-picker` and `date-fns`, and a picker still needs a typed field for fast entry. A calendar popup can be added on top of `DateInput` later if the office wants one.
+- **One submission per form:**
+  - `useGuardedActionState` (`lib/use-guarded-action-state.ts`, `lib/submit-guard.ts`) drops a submit while the previous one is still running. useActionState would otherwise queue it and run it after the first.
+  - All portal forms use it except the login steps and drag-and-drop in the schedule. Buttons stay disabled while saving.
+- **Idempotency of the portal's create actions: not now.**
+  - Browsers do not retry a POST on their own, and with scripts running the guard stops the second click.
+  - The duplicate came from the plain browser submit that a page falls back to when its scripts are blocked (the LAN case below).
+  - A server-side form token (one per form load, kept with the Idempotency-Key store) would also cover that case and the back button. It is worth it for work orders if duplicates appear in staging; noted in docs/open-questions.md.
+  - Rule 8 (mobile writes) is unchanged.
+- **LAN address in development:**
+  - `allowedDevOrigins` in `apps/portal/next.config.ts` is read from `DEV_ALLOWED_ORIGINS` (comma-separated host names) by `lib/dev-origins.ts`, for the development server phase only.
+  - It is empty when `NODE_ENV` or `APP_ENV` is production, and never `*` or `**`.
+  - Steps: docs/runbook.md, "Portal opened by the computer's LAN address".
+
 ## 2026-12-15 – Field app, PR 3a: offline sync on the server
 
 PR 3 (offline) is split in two (decided 2026-12-15): 3a is the server (this entry), 3b the app (offline repository, conflicts, sending when the connection returns, background, a development build). docs/fsd.md §7 and §9.

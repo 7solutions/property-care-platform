@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+
 import { customerSources, customerStatuses, languages, residenceCountries } from "@pcp/shared";
 import { Card } from "@/components/layout/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { countryName, languageName } from "@/lib/format";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { createCustomer, updateCustomer, type CustomerFormState } from "./actions";
 
 const t = getMessages();
@@ -26,7 +27,7 @@ export function CustomerForm({
   edit?: { id: string; updatedAt: string };
   cancelHref: string;
 }) {
-  const [state, formAction, pending] = useActionState<CustomerFormState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<CustomerFormState>(
     edit ? updateCustomer : createCustomer,
     { status: "idle" },
   );

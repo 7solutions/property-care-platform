@@ -1,12 +1,13 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { DateInput, TimeInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import {
   assignWorkOrder,
   cancelWorkOrder,
@@ -20,7 +21,7 @@ const w = t.workOrders;
 type Action = (state: WorkOrderActionState, formData: FormData) => Promise<WorkOrderActionState>;
 
 const useOrderAction = (action: Action) =>
-  useActionState<WorkOrderActionState, FormData>(action, { status: "idle" });
+  useGuardedActionState<WorkOrderActionState>(action, { status: "idle" });
 
 function ErrorLine({ state }: { state: WorkOrderActionState }) {
   if (state.status !== "error") return null;
@@ -83,7 +84,7 @@ export function AssignControl({
           </Select>
         </Field>
         <Field id="assign-date" name="date" label={w.fields.date} error={fieldError(state, "date")}>
-          <Input type="date" defaultValue={initial.date} />
+          <DateInput defaultValue={initial.date} />
         </Field>
         <Field
           id="assign-from"
@@ -91,7 +92,7 @@ export function AssignControl({
           label={w.fields.timeFrom}
           error={fieldError(state, "timeFrom")}
         >
-          <Input type="time" defaultValue={initial.timeFrom} />
+          <TimeInput defaultValue={initial.timeFrom} />
         </Field>
         <Field
           id="assign-to"
@@ -99,7 +100,7 @@ export function AssignControl({
           label={w.fields.timeTo}
           error={fieldError(state, "timeTo")}
         >
-          <Input type="time" defaultValue={initial.timeTo} />
+          <TimeInput defaultValue={initial.timeTo} />
         </Field>
       </div>
       <p className="text-caption text-ink-muted">{w.fields.timeHint}</p>

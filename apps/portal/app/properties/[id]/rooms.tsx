@@ -1,11 +1,12 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { format, getMessages } from "@/lib/i18n";
 import type { RoomRow } from "@/lib/properties/data";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { addRoom, moveRoom, removeRoom, renameRoom, type DetailActionState } from "../actions";
 
 const t = getMessages();
@@ -65,8 +66,8 @@ function RoomItem({
   canEdit: boolean;
 }) {
   const [mode, setMode] = useState<"view" | "rename" | "remove">("view");
-  const [moveState, moveAction, movePending] = useActionState(moveRoom, idle);
-  const [renameState, renameAction, renamePending] = useActionState<DetailActionState, FormData>(
+  const [moveState, moveAction, movePending] = useGuardedActionState(moveRoom, idle);
+  const [renameState, renameAction, renamePending] = useGuardedActionState<DetailActionState>(
     async (previous, formData) => {
       const result = await renameRoom(previous, formData);
       if (result.status === "done") setMode("view");
@@ -74,7 +75,7 @@ function RoomItem({
     },
     idle,
   );
-  const [removeState, removeAction, removePending] = useActionState(removeRoom, idle);
+  const [removeState, removeAction, removePending] = useGuardedActionState(removeRoom, idle);
   const error = errorText(moveState) ?? errorText(renameState) ?? errorText(removeState);
   const hidden = (
     <>
@@ -178,7 +179,7 @@ function RoomItem({
 }
 
 function AddRoomForm({ propertyId }: { propertyId: string }) {
-  const [state, formAction, pending] = useActionState(addRoom, idle);
+  const [state, formAction, pending] = useGuardedActionState(addRoom, idle);
   const values = state.status === "error" ? (state.values ?? {}) : {};
   const nameError =
     state.status === "error" && state.fields?.name ? t.form.errors[state.fields.name] : undefined;

@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { format, getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { deleteProperty, type SimpleActionState } from "../actions";
 
 const t = getMessages();
@@ -11,7 +12,7 @@ const p = t.properties;
 /** Delete button with an inline confirmation step (admins only). */
 export function DeletePropertyControl({ id, name }: { id: string; name: string }) {
   const [confirming, setConfirming] = useState(false);
-  const [state, formAction, pending] = useActionState<SimpleActionState, FormData>(deleteProperty, {
+  const [state, formAction, pending] = useGuardedActionState<SimpleActionState>(deleteProperty, {
     status: "idle",
   });
 

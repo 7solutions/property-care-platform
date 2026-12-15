@@ -233,6 +233,8 @@
       "December"
     ],
     "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    "datePlaceholder": "dd.mm.yyyy",
+    "timePlaceholder": "hh:mm",
     "loadError": {
       "title": "The data can’t be loaded right now",
       "body": "Part of the data for this page did not load, so the page is not shown incomplete. Please try again in a moment. If the error persists, give your administrator the reference below.",
@@ -252,7 +254,8 @@
       "invalidPhone": "Enter a valid phone number, e.g. +49 170 1234567.",
       "invalidNumber": "Enter a number, e.g. 120 or 85,5.",
       "outOfRange": "The value is outside the allowed range.",
-      "invalidDate": "Enter a valid date."
+      "invalidDate": "Enter the date as dd.mm.yyyy, e.g. 15.12.2026.",
+      "invalidTime": "Enter the time in 24-hour format, e.g. 14:30."
     }
   },
   "customers": {
@@ -1005,8 +1008,6 @@
   "schedule": {
     "title": "Schedule",
     "week": "Week {range}",
-    "weekSame": "{from}–{to} {month} {year}",
-    "weekSplit": "{from} {fromMonth} – {to} {toMonth} {year}",
     "orders": {
       "one": "{count} work order",
       "few": "{count} work orders",
@@ -1383,7 +1384,8 @@
       "reason": "Reason",
       "reasonHint": "Required for rejections and emergencies.",
       "source": "Source of the message",
-      "messageAt": "Time of the owner's message",
+      "messageDate": "Date of the owner's message",
+      "messageTime": "Time of the owner's message",
       "evidence": "Evidence (screenshot or PDF)",
       "addEvidence": "Add evidence",
       "uploading": "Uploading…",

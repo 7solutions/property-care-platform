@@ -1,15 +1,17 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+
 import { formatMoney, type Currency } from "@pcp/shared";
 import { Card } from "@/components/layout/card";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { createContract, updateContract, type ContractFormState, type FormValues } from "./actions";
 
 const t = getMessages();
@@ -40,7 +42,7 @@ export function ContractForm({
   canSetPrice: boolean;
   cancelHref: string;
 }) {
-  const [state, formAction, pending] = useActionState<ContractFormState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<ContractFormState>(
     edit ? updateContract : createContract,
     { status: "idle" },
   );
@@ -112,7 +114,7 @@ export function ContractForm({
                 </Field>
               ) : null}
               <Field name="startDate" label={f.startDate} error={error("startDate")}>
-                <Input type="date" defaultValue={value("startDate")} />
+                <DateInput defaultValue={value("startDate")} />
               </Field>
             </>
           )}

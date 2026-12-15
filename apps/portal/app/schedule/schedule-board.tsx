@@ -1,14 +1,16 @@
 "use client";
 
 import Link from "next/link";
+import { toDateInput } from "@pcp/shared";
 import { startTransition, useActionState, useState, type DragEvent } from "react";
 import { Card } from "@/components/layout/card";
 import { Button } from "@/components/ui/button";
+import { TimeInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { format, getMessages, plural } from "@/lib/i18n";
 import type { ScheduleCard, ScheduleRow } from "@/lib/schedule/grid";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { workOrderTypeCard, workOrderTypeText } from "@/lib/work-orders/display";
 import { cn } from "@/lib/utils";
 import {
@@ -60,10 +62,9 @@ export function ViewSwitch() {
 
 /** "Generiši posjete za <mjesec>": next month's package visits as drafts; safe to repeat. */
 export function GenerateVisitsButton({ month }: { month: string }) {
-  const [state, formAction, pending] = useActionState<WorkOrderActionState, FormData>(
-    generateVisits,
-    { status: "idle" },
-  );
+  const [state, formAction, pending] = useGuardedActionState<WorkOrderActionState>(generateVisits, {
+    status: "idle",
+  });
   return (
     <form action={formAction} className="flex flex-col items-end gap-1">
       <Button type="submit" disabled={pending}>
@@ -338,7 +339,7 @@ function AssignForm({
   technicians: { id: string; full_name: string }[];
   days: Day[];
 }) {
-  const [state, formAction, pending] = useActionState<WorkOrderActionState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<WorkOrderActionState>(
     assignWorkOrder,
     { status: "idle" },
   );
@@ -347,7 +348,11 @@ function AssignForm({
     return key ? t.form.errors[key] : undefined;
   };
   const label = (card: ScheduleCard) =>
-    [w.type[card.type], card.propertyName, card.time ? `${card.date} ${card.time}` : null]
+    [
+      w.type[card.type],
+      card.propertyName,
+      card.time && card.date ? `${toDateInput(card.date)} ${card.time}` : null,
+    ]
       .filter(Boolean)
       .join(" · ");
   return (
@@ -400,7 +405,7 @@ function AssignForm({
               label={w.fields.timeFrom}
               error={fieldError("timeFrom")}
             >
-              <Input type="time" defaultValue="08:00" />
+              <TimeInput defaultValue="08:00" />
             </Field>
             <Field
               id="assign-to"
@@ -408,7 +413,7 @@ function AssignForm({
               label={w.fields.timeTo}
               error={fieldError("timeTo")}
             >
-              <Input type="time" defaultValue="10:00" />
+              <TimeInput defaultValue="10:00" />
             </Field>
           </div>
         </div>

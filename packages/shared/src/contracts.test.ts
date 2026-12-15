@@ -201,6 +201,13 @@ describe("contractInputSchema (AP-30)", () => {
       fieldErrors(contractInputSchema.safeParse({ ...valid, ...input }).error!);
     expect(errors({ startDate: "" })).toEqual({ startDate: "required" });
     expect(errors({ startDate: "2027-02-30" })).toEqual({ startDate: "invalidDate" });
+    expect(errors({ startDate: "02/01/2027" })).toEqual({ startDate: "invalidDate" });
+    expect(contractInputSchema.parse({ ...valid, startDate: "1.2.2027" }).startDate).toBe(
+      "2027-02-01",
+    );
+    expect(endContractInputSchema.parse({ endDate: "31.03.2027." })).toEqual({
+      endDate: "2027-03-31",
+    });
     expect(errors({ limitWithoutApproval: "-5" })).toEqual({
       limitWithoutApproval: "invalidNumber",
     });

@@ -1,10 +1,10 @@
 import { z } from "zod";
+import { formDate } from "./date-input";
 import {
   blankToNull,
   decimal,
   enumWithDefault,
   integer,
-  isoDate,
   optional,
   phone,
   requiredText,
@@ -142,8 +142,8 @@ export const assetInputSchema = z.object({
   type: z.enum(assetTypes, { error: "invalid" }),
   makeModel: optional(text(120)),
   installedYear: optional(integer(1900, 2100)),
-  warrantyUntil: optional(isoDate),
-  lastServiceOn: optional(isoDate),
+  warrantyUntil: optional(formDate),
+  lastServiceOn: optional(formDate),
   notes: optional(text(1000)),
 });
 export type AssetInput = z.output<typeof assetInputSchema>;
@@ -156,7 +156,7 @@ const meterNumber = optional(text(50));
 /** General part of the initial inspection (AP-21). A draft may be saved incomplete. */
 export const inspectionInputSchema = z
   .object({
-    inspectedOn: optional(isoDate),
+    inspectedOn: optional(formDate),
     electricityState: installationState,
     electricityNote: note,
     waterState: installationState,

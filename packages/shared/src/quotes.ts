@@ -2,7 +2,7 @@ import { z } from "zod";
 import { centsField, maxAmountCents, serviceUnits } from "./contracts";
 import { optional, requiredText, text } from "./fields";
 import { divideRounded } from "./money";
-import { localToUtc } from "./work-orders";
+import { formDate, formTime, localDateTimeToUtc } from "./date-input";
 
 /**
  * Quotes and approvals (docs/fsd.md §4.2, §8; decided 2026-12-09). The office prepares a quote
@@ -174,9 +174,7 @@ const optionalUuid = optional(z.uuid({ error: "invalid" }));
 /** A quote's own fields (draft). */
 export const quoteInputSchema = z.object({
   description: optional(text(2000)),
-  proposedDate: optional(
-    z.string().regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/, { error: "invalidDate" }),
-  ),
+  proposedDate: optional(formDate),
 });
 export type QuoteInput = z.output<typeof quoteInputSchema>;
 
@@ -225,11 +223,6 @@ export const quoteLineInputSchema = z
 export type QuoteLineInput = z.output<typeof quoteLineInputSchema>;
 
 const PROPERTY_ZONE = "Europe/Sarajevo";
-const localDateTime = z
-  .string()
-  .trim()
-  .regex(/^[0-9]{4}-[0-9]{2}-[0-9]{2}T([01][0-9]|2[0-3]):[0-5][0-9]$/, { error: "invalidDate" })
-  .transform((value) => localToUtc(value.slice(0, 10), value.slice(11, 16), PROPERTY_ZONE));
 
 /**
  * A decision the office records (decided 2026-12-09): phone (owner's side named, approvals up to
@@ -248,7 +241,11 @@ export const approvalDecisionInputSchema = z
     writtenSource: optional(z.enum(writtenSources, { error: "invalid" }))
       .optional()
       .transform((value) => value ?? null),
-    messageAt: optional(localDateTime)
+    // The time of the owner's message: dd.mm.yyyy and a 24-hour time in Sarajevo.
+    messageDate: optional(formDate)
+      .optional()
+      .transform((value) => value ?? null),
+    messageTime: optional(formTime)
       .optional()
       .transform((value) => value ?? null),
   })
@@ -266,9 +263,25 @@ export const approvalDecisionInputSchema = z
     if (value.decision === "rejected" && value.reason === null) need("reason");
     if (value.channel === "written") {
       if (value.writtenSource === null) need("writtenSource");
-      if (value.messageAt === null) need("messageAt");
+      if (value.messageDate === null) need("messageDate");
+      if (value.messageTime === null) need("messageTime");
+      if (
+        typeof value.messageDate === "string" &&
+        typeof value.messageTime === "string" &&
+        localDateTimeToUtc(value.messageDate, value.messageTime, PROPERTY_ZONE) === null
+      ) {
+        // A time skipped by the change to summer time does not exist.
+        ctx.addIssue({ code: "custom", path: ["messageTime"], message: "invalidTime" });
+      }
     }
-  });
+  })
+  .transform(({ messageDate, messageTime, ...rest }) => ({
+    ...rest,
+    messageAt:
+      rest.channel === "written" && messageDate !== null && messageTime !== null
+        ? localDateTimeToUtc(messageDate, messageTime, PROPERTY_ZONE)
+        : null,
+  }));
 export type ApprovalDecisionInput = z.output<typeof approvalDecisionInputSchema>;
 
 /** The actual cost recorded after the work, in the quote's currency. */

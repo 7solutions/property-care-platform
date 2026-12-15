@@ -169,7 +169,7 @@ describe("assetInputSchema (AP-22)", () => {
           type: "",
           installedYear: "1850",
           warrantyUntil: "2027-02-30",
-          lastServiceOn: "02.10.2026",
+          lastServiceOn: "10/02/2026",
         }),
       ),
     ).toEqual({
@@ -220,6 +220,15 @@ describe("inspectionInputSchema (AP-21)", () => {
 
   it("allows saving an empty draft", () => {
     expect(inspectionInputSchema.parse({}).inspectedOn).toBeNull();
+  });
+
+  it("reads the portal's dd.mm.yyyy dates", () => {
+    expect(inspectionInputSchema.parse({ inspectedOn: "7.12.2026" }).inspectedOn).toBe(
+      "2026-12-07",
+    );
+    expect(assetInputSchema.parse({ type: "boiler", warrantyUntil: "31.05.2027" })).toMatchObject({
+      warrantyUntil: "2027-05-31",
+    });
   });
 
   it("reports invalid states, readings and dates", () => {

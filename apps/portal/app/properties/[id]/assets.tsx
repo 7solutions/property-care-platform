@@ -1,8 +1,9 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { assetTypes } from "@pcp/shared";
 import { Button } from "@/components/ui/button";
+import { DateInput } from "@/components/ui/date-time-input";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
@@ -10,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { formatDate } from "@/lib/format";
 import { format, getMessages } from "@/lib/i18n";
 import type { AssetRow } from "@/lib/properties/data";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { removeAsset, saveAsset, type DetailActionState } from "../actions";
 
 const t = getMessages();
@@ -69,7 +71,7 @@ function AssetItem({
   canEdit: boolean;
 }) {
   const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
-  const [removeState, removeAction, removePending] = useActionState(removeAsset, idle);
+  const [removeState, removeAction, removePending] = useGuardedActionState(removeAsset, idle);
   const facts = [
     asset.installed_year ? format(a.installed, { year: String(asset.installed_year) }) : null,
     asset.warranty_until ? format(a.warranty, { date: formatDate(asset.warranty_until) }) : null,
@@ -145,7 +147,7 @@ function AssetForm({
   asset?: AssetRow;
   onDone: () => void;
 }) {
-  const [state, formAction, pending] = useActionState<DetailActionState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<DetailActionState>(
     async (previous, formData) => {
       const result = await saveAsset(previous, formData);
       if (result.status === "done") onDone();
@@ -208,7 +210,7 @@ function AssetForm({
           label={a.warrantyUntil}
           error={error("warrantyUntil")}
         >
-          <Input type="date" defaultValue={values.warrantyUntil} />
+          <DateInput defaultValue={values.warrantyUntil} />
         </Field>
         <Field
           id={`${prefix}-lastServiceOn`}
@@ -216,7 +218,7 @@ function AssetForm({
           label={a.lastServiceOn}
           error={error("lastServiceOn")}
         >
-          <Input type="date" defaultValue={values.lastServiceOn} />
+          <DateInput defaultValue={values.lastServiceOn} />
         </Field>
       </div>
       <Field id={`${prefix}-notes`} name="notes" label={a.notes} error={error("notes")}>

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+
 import { serviceUnits } from "@pcp/shared";
 import { Card } from "@/components/layout/card";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Select } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { saveCatalogItem, type SettingsFormState } from "../actions";
 
 const t = getMessages();
@@ -26,10 +27,9 @@ export function CatalogItemForm({
   areas: { id: string; name: string }[];
   edit?: { id: string; updatedAt: string };
 }) {
-  const [state, formAction, pending] = useActionState<SettingsFormState, FormData>(
-    saveCatalogItem,
-    { status: "idle" },
-  );
+  const [state, formAction, pending] = useGuardedActionState<SettingsFormState>(saveCatalogItem, {
+    status: "idle",
+  });
   const values = state.status === "error" ? state.values : initial;
   const fields = state.status === "error" ? (state.fields ?? {}) : {};
   const error = (name: string) => {

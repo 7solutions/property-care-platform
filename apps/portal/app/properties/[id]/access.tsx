@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useState } from "react";
 import { Detail } from "@/components/layout/card";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { getMessages } from "@/lib/i18n";
 import type { AccessRow } from "@/lib/properties/data";
+import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { saveAccess, type DetailActionState } from "../actions";
 
 const t = getMessages();
@@ -25,7 +26,7 @@ export function AccessDetails({
 }) {
   const [editing, setEditing] = useState(false);
   const [showCodes, setShowCodes] = useState(false);
-  const [state, formAction, pending] = useActionState<DetailActionState, FormData>(
+  const [state, formAction, pending] = useGuardedActionState<DetailActionState>(
     async (previous, formData) => {
       const result = await saveAccess(previous, formData);
       if (result.status === "done") setEditing(false);
