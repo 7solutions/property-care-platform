@@ -28,7 +28,7 @@ The app side of PR 3 (the server was 3a, below). Commands still go one by one th
   - A held order no longer assigned is blocked "unassigned". Its data and queue stay on the phone, and there is no discard button.
   - When the order is assigned back, sync unblocks it and puts its failed commands back in the queue, which is sent at once.
   - A held order the server reports as cancelled is blocked "cancelled". Only then does "Odbaci lokalne podatke" appear, with a confirmation; it deletes the draft, its commands and its photo files (`store.discard`, refused otherwise).
-- **Removing one's own photo before submit (FA-23):**
+- **Removing one's own photo before submit (decided 2026-12-14, docs/open-questions.md):**
   - The photo is hidden at once, taken off its meter reading (as the server does) and `DELETE /work-orders/{id}/photos/{photoId}` is queued after the photo's own upload.
   - The local row and file stay (`visit_photo.removed_at`) until the visit is finished or discarded.
   - A meter reading without a photo is listed again under "Završi posjetu".
