@@ -225,6 +225,13 @@
       "when": 1797316381985,
       "tag": "0031_field_sync",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797354085191,
+      "tag": "0032_field_completion",
+      "breakpoints": true
     }
   ]
 }

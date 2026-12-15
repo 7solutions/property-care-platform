@@ -34,6 +34,7 @@ describe("the commands of the sync batch", () => {
       "photo",
       "removePhoto",
       "submit",
+      "urgentCall",
     ]);
     expect(commandRoute({ type: "start", workOrderId: order })).toEqual({
       method: "POST",
@@ -58,6 +59,10 @@ describe("the commands of the sync batch", () => {
     expect(commandRoute({ type: "submit", workOrderId: order })).toEqual({
       method: "POST",
       path: `/api/v1/work-orders/${order}/submit`,
+    });
+    expect(commandRoute({ type: "urgentCall", workOrderId: order })).toEqual({
+      method: "POST",
+      path: `/api/v1/work-orders/${order}/urgent-call`,
     });
   });
 

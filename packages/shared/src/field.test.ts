@@ -6,7 +6,10 @@ import {
   fieldOrderListSchema,
   groupFieldOrders,
   localDate,
+  fieldHistorySchema,
   meSchema,
+  phoneNumberSchema,
+  urgentCallBodySchema,
   type FieldOrderSummary,
 } from "./field";
 
@@ -211,5 +214,84 @@ describe("response schemas (the app validates every response)", () => {
       fieldOrderListSchema.safeParse({ orders: [{ ...order(null), status: "lost" }] }).success,
     ).toBe(false);
     expect(fieldOrderDetailSchema.safeParse({ ...detail, rooms: "Kuhinja" }).success).toBe(false);
+  });
+});
+
+describe("field app PR 4", () => {
+  const id = "7b1d2c3e-4f50-4a6b-8c7d-9e0f1a2b3c4d";
+
+  it("me carries the office's phone numbers; a copy saved before PR 4 reads as none", () => {
+    const base = { id, fullName: "T", email: null, role: "technician", tenantId: id };
+    expect(meSchema.parse({ ...base, phones: { office: "+387 51 123 456" } }).phones).toEqual({
+      office: "+387 51 123 456",
+    });
+    expect(meSchema.parse(base).phones).toEqual({ office: null });
+    expect(meSchema.parse({ ...base, phones: {} }).phones).toEqual({ office: null });
+  });
+
+  it("a phone number: 6–15 digits, may start with +, spaces ( ) / - allowed; trimmed", () => {
+    for (const [input, output] of [
+      ["  +387 51 123-456 ", "+387 51 123-456"],
+      ["051/123 456", "051/123 456"],
+      ["(051) 123 456", "(051) 123 456"],
+    ]) {
+      expect(phoneNumberSchema.parse(input)).toBe(output);
+    }
+    for (const bad of [
+      "123",
+      "telefon",
+      "+387 51 123 456 789 012 345 678",
+      "<b>051 123</b>",
+      "+-051",
+    ]) {
+      expect(phoneNumberSchema.safeParse(bad).success, bad).toBe(false);
+    }
+  });
+
+  it("recent visits: findings and readings only", () => {
+    const visit = {
+      id,
+      type: "visit",
+      completedAt: "2029-12-10T08:00:00+00:00",
+      findings: [
+        {
+          itemLabel: "Provjeriti vlagu",
+          roomName: "Kuhinja",
+          result: "issue",
+          note: "Vlaga",
+          urgency: "high",
+          resolvedOnSite: false,
+        },
+      ],
+      readings: [
+        {
+          meterId: id,
+          label: "Voda",
+          meterType: "water",
+          unit: "m3",
+          value: 110,
+          readAt: "2029-12-10T08:00:00+00:00",
+          warning: null,
+        },
+      ],
+    };
+    const parsed = fieldHistorySchema.parse({ visits: [{ ...visit, ownerNote: "x", price: 1 }] });
+    expect(Object.keys(parsed.visits[0]!).sort()).toEqual([
+      "completedAt",
+      "findings",
+      "id",
+      "readings",
+      "type",
+    ]);
+    expect(fieldHistorySchema.safeParse({ visits: [visit, visit, visit, visit] }).success).toBe(
+      false,
+    );
+  });
+
+  it("the urgent call: which answer, and when the technician tapped call", () => {
+    expect(
+      urgentCallBodySchema.parse({ itemId: id, roomId: null, calledAt: "2030-01-10T07:42:00Z" }),
+    ).toEqual({ itemId: id, roomId: null, calledAt: "2030-01-10T07:42:00Z" });
+    expect(urgentCallBodySchema.safeParse({ itemId: id, calledAt: "jučer" }).success).toBe(false);
   });
 });

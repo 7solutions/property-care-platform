@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { isoDate } from "./fields";
 import { meterTypes, propertyFeatures, propertyTypes } from "./properties";
+import { answerResults, findingUrgencies, meterWarnings } from "./reports";
 import { staffRoles } from "./roles";
 import { PROPERTY_TIME_ZONE } from "./time";
 import {
@@ -20,6 +21,29 @@ const uuid = z.uuid();
 const instant = z.iso.datetime({ offset: true });
 const nullableText = z.string().nullable();
 
+/**
+ * A phone number as people write it: 6–15 digits, may start with + or (, and may contain spaces,
+ * ( ), / and -; trimmed. The same rule as public.set_tenant_phone (migration 0032).
+ */
+export const phoneNumberSchema = z
+  .string()
+  .trim()
+  .max(30)
+  .regex(/^\+?[0-9(][0-9 ()/-]*[0-9]$/)
+  .refine((value) => {
+    const digits = value.replace(/[^0-9]/g, "").length;
+    return digits >= 6 && digits <= 15;
+  });
+
+/**
+ * The tenant's phone numbers (settings "phones"): the office's for the pilot; another kind
+ * (an on-call number) can be added later as one more optional key.
+ */
+export const tenantPhonesSchema = z.object({
+  office: phoneNumberSchema.nullable().catch(null).default(null),
+});
+export type TenantPhones = z.infer<typeof tenantPhonesSchema>;
+
 /** GET /api/v1/me */
 export const meSchema = z.object({
   id: uuid,
@@ -27,6 +51,8 @@ export const meSchema = z.object({
   email: z.string().nullable(),
   role: z.enum(staffRoles).nullable(),
   tenantId: uuid.nullable(),
+  /** "Pozovi kancelariju" (field app PR 4); a copy saved before PR 4 reads as none. */
+  phones: tenantPhonesSchema.default({ office: null }),
 });
 export type Me = z.infer<typeof meSchema>;
 
@@ -102,6 +128,60 @@ export const fieldAccessSchema = z.object({
   notes: nullableText,
 });
 export type FieldAccess = z.infer<typeof fieldAccessSchema>;
+
+/**
+ * GET /api/v1/work-orders/{id}/history: the property's last published visits (at most 3, newest
+ * first) as the technician needs them on site: what was found and the meter readings. No prices,
+ * internal or owner notes, or technician (decided 2026-12-15).
+ */
+export const fieldHistorySchema = z.object({
+  visits: z
+    .array(
+      z.object({
+        id: uuid,
+        type: z.enum(workOrderTypes),
+        completedAt: instant.nullable(),
+        findings: z.array(
+          z.object({
+            itemLabel: nullableText,
+            roomName: nullableText,
+            result: z.enum(answerResults),
+            note: nullableText,
+            urgency: z.enum(findingUrgencies).nullable(),
+            resolvedOnSite: z.boolean(),
+          }),
+        ),
+        readings: z.array(
+          z.object({
+            meterId: uuid,
+            label: nullableText,
+            meterType: z.enum(meterTypes),
+            unit: z.string(),
+            value: z.number(),
+            readAt: instant,
+            warning: z.enum(meterWarnings).nullable(),
+          }),
+        ),
+      }),
+    )
+    .max(3),
+});
+export type FieldHistory = z.infer<typeof fieldHistorySchema>;
+export type FieldVisit = FieldHistory["visits"][number];
+
+/**
+ * POST /api/v1/work-orders/{id}/urgent-call: the technician tapped "Pozovi kancelariju" in the
+ * prompt after an urgent finding (FA-32). Recorded on the finding's alert, first tap only.
+ */
+export const urgentCallBodySchema = z.object({
+  itemId: uuid,
+  roomId: uuid.nullable(),
+  calledAt: instant,
+});
+export type UrgentCallBody = z.infer<typeof urgentCallBodySchema>;
+
+/** The answer: when the call was recorded, or null when the finding raised no alert. */
+export const urgentCallResultSchema = z.object({ calledOfficeAt: instant.nullable() });
 
 /** Days shown after today in "Moji nalozi" (FA-01). */
 export const upcomingDays = 7;
