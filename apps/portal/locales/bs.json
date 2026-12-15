@@ -235,6 +235,9 @@
     "weekdaysShort": ["Pon", "Uto", "Sri", "Čet", "Pet", "Sub", "Ned"],
     "datePlaceholder": "dd.mm.gggg",
     "timePlaceholder": "hh:mm",
+    "pickDate": "Odaberi datum",
+    "pickTime": "Odaberi vrijeme",
+    "timeList": "Vremena",
     "loadError": {
       "title": "Podaci se trenutno ne mogu učitati",
       "body": "Dio podataka za ovu stranicu nije učitan, pa ona nije prikazana nepotpuna. Pokušajte ponovo za trenutak. Ako se greška ponavlja, javite administratoru oznaku ispod.",

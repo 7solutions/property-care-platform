@@ -235,6 +235,9 @@
     "weekdaysShort": ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
     "datePlaceholder": "dd.mm.yyyy",
     "timePlaceholder": "hh:mm",
+    "pickDate": "Pick a date",
+    "pickTime": "Pick a time",
+    "timeList": "Times",
     "loadError": {
       "title": "The data can’t be loaded right now",
       "body": "Part of the data for this page did not load, so the page is not shown incomplete. Please try again in a moment. If the error persists, give your administrator the reference below.",

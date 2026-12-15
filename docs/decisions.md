@@ -25,7 +25,15 @@ An order was scheduled at 02:26 instead of 14:26. The native `type="time"` input
 - **Display:**
   - `formatDate` and `formatDateTime` give "08.12.2026" and "08.12.2026 14:05" in bs, de and en. Previously they gave the long month name, and 12-hour times in English.
   - The schedule header is "07.12.2026 – 13.12.2026" and day columns are "Pon 07.12.".
-- **No new dependency.** shadcn/ui's date picker needs `react-day-picker` and `date-fns`, and a picker still needs a typed field for fast entry. A calendar popup can be added on top of `DateInput` later if the office wants one.
+- **Pickers next to the fields** (added on request before merging):
+  - **Dates:** a calendar button opens shadcn/ui's Calendar in a Popover (`components/ui/calendar.tsx`, `popover.tsx`, restyled with design tokens).
+    - Weeks start on Monday. Month and day names follow the UI language (bs, de, en-GB).
+    - Today is marked as today in Europe/Sarajevo, not in the browser's zone.
+    - The picked day is written into the field as dd.mm.yyyy. Typing keeps working.
+    - The day is read from the Date's local year, month and day, and the calendar is opened at noon. This makes the written day the day shown in any browser zone, including days where midnight does not exist (`lib/date-picker.ts`).
+  - **Times:** a clock button opens a list from 00:00 to 23:45 in 15-minute steps. It opens on the typed time's step; other minutes can still be typed.
+  - **Keyboard:** the calendar's arrow keys come from react-day-picker. The time list takes arrows, Page Up/Down, Home and End. Escape closes and returns the focus to the button; a pick returns it to the field.
+  - **New dependencies:** `react-day-picker` (^10) and `date-fns` (^4), the standard dependencies of shadcn/ui's Calendar. date-fns also provides the calendar's month and day names. Popover is Base UI, already in the portal.
 - **One submission per form:**
   - `useGuardedActionState` (`lib/use-guarded-action-state.ts`, `lib/submit-guard.ts`) drops a submit while the previous one is still running. useActionState would otherwise queue it and run it after the first.
   - All portal forms use it except the login steps and drag-and-drop in the schedule. Buttons stay disabled while saving.

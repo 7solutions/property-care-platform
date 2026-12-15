@@ -235,6 +235,9 @@
     "weekdaysShort": ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"],
     "datePlaceholder": "TT.MM.JJJJ",
     "timePlaceholder": "hh:mm",
+    "pickDate": "Datum auswählen",
+    "pickTime": "Uhrzeit auswählen",
+    "timeList": "Uhrzeiten",
     "loadError": {
       "title": "Die Daten können gerade nicht geladen werden",
       "body": "Ein Teil der Daten für diese Seite wurde nicht geladen, deshalb wird sie nicht unvollständig angezeigt. Bitte versuchen Sie es gleich noch einmal. Wenn der Fehler bleibt, nennen Sie dem Administrator die Kennung unten.",
