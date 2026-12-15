@@ -1,6 +1,6 @@
-// End-to-end check of the field app visit (PR 2) and the sync server (PR 3a) against the
-// development project and a running portal, as temporary users in the development tenant. The
-// visit runs through the app's own code (local store on node:sqlite, command executor, queue,
+// End-to-end check of the field app visit (PR 2), the sync server (PR 3a) and the app's order
+// sync, photo removal, blocking and discard (PR 3b) against the development project and a
+// running portal, as temporary users in the development tenant. The visit runs through the app's own code (local store on node:sqlite, command executor, queue,
 // service) with the real API client; only the phone's file upload is replaced by fetch. Cleanup
 // removes every row and Storage object it made (audit rows stay: append-only). Prints no keys,
 // secrets or tokens.
@@ -16,6 +16,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ApiError, createApiClient } from "../lib/api/client";
+import { createOrderCache } from "../lib/offline/orders";
+import { syncOrders, type SyncOrdersResult } from "../lib/offline/sync";
 import { createCommandExecutor, LocalFileError } from "../lib/visit/executor";
 import { createVisitService } from "../lib/visit/service";
 import type { SqlDb } from "../lib/visit/sql";
@@ -1181,6 +1183,204 @@ try {
   );
   const badQuery = await call(tech.token, "GET", "/sync?held=nope");
   check("sync: an invalid query is 400", badQuery.status === 400, `${badQuery.status}`);
+
+  // ===== Field app PR 3b: the phone's copy of the orders and what happens to held orders ======
+  // The app's own sync (lib/offline/sync.ts) and visit service on a fresh local database.
+  const db3b = await createTestLocalDb();
+  try {
+    const api3b = createApiClient({
+      baseUrl: portal,
+      getAccessToken: async () => tech.token,
+      timeoutMs: 60_000,
+    });
+    const store3b = createVisitStore(db3b, tech.id);
+    const cache = createOrderCache(db3b, tech.id);
+    const heard: SyncOrdersResult[] = [];
+    const app = createVisitService({
+      store: store3b,
+      execute: createCommandExecutor({ api: api3b, upload }),
+      deleteFile: async (uri: string) => rmSync(uri, { force: true }),
+      newId: randomUUID,
+      now: () => new Date(),
+      pullOrders: () => syncOrders({ api: api3b, cache, store: store3b }),
+      onOrders: (result) => void heard.push(result),
+    });
+    const heating = randomUUID();
+    const copyOrder = await order([
+      { id: heating, text: "Provjeriti grijanje", photoRequired: false, perRoom: false },
+    ]);
+    await app.sync();
+    check(
+      "3b: the first sync fills the phone's copy, without access details",
+      (await cache.get(copyOrder))?.id === copyOrder &&
+        (await cache.syncedAt()) !== null &&
+        app.ordersError() === null &&
+        !/door|keyLocation|alarm|neighbo/i.test(JSON.stringify(await cache.list())),
+      String(app.ordersError()?.message ?? ""),
+    );
+    check(
+      "3b: the first fill reports no office changes",
+      heard.every((r) => r.officeChanges.length === 0),
+    );
+
+    must(
+      await d.sb
+        .from("work_order")
+        .update({ description: `E2E ${tag} kancelarija promijenila` })
+        .eq("id", copyOrder),
+      "office change",
+    );
+    heard.length = 0;
+    await app.sync();
+    const notice = heard.flatMap((r) => r.officeChanges).find((c) => c.orderId === copyOrder);
+    check(
+      "3b: the office's change is noticed and kept for the banner",
+      notice?.fields.includes("description") === true &&
+        (await cache.officeChange(copyOrder))?.includes("description") === true &&
+        (await cache.get(copyOrder))?.description === `E2E ${tag} kancelarija promijenila`,
+      JSON.stringify(notice),
+    );
+
+    // Removing one's own photos before submit, a meter photo included.
+    await app.start(copyOrder, { latitude: 45.1451, longitude: 17.2541 });
+    await app.answer(copyOrder, {
+      itemId: heating,
+      roomId: null,
+      result: "ok",
+      note: null,
+      urgency: null,
+      resolvedOnSite: false,
+    });
+    const itemPhoto = randomUUID();
+    await app.addPhoto(copyOrder, {
+      id: itemPhoto,
+      itemId: heating,
+      roomId: null,
+      meterId: null,
+      fileUri: photoFile(itemPhoto),
+      takenAt: daysAgo(0),
+      latitude: null,
+      longitude: null,
+    });
+    const readingPhoto = randomUUID();
+    await app.addPhoto(copyOrder, {
+      id: readingPhoto,
+      itemId: null,
+      roomId: null,
+      meterId: meter,
+      fileUri: photoFile(readingPhoto),
+      takenAt: daysAgo(0),
+      latitude: null,
+      longitude: null,
+    });
+    const copyMeter = (await cache.get(copyOrder))!.meters.find((m) => m.id === meter)!;
+    await app.saveReading(copyOrder, copyMeter, 2000, readingPhoto);
+    await app.idle();
+    await app.removePhoto(copyOrder, itemPhoto);
+    await app.removePhoto(copyOrder, readingPhoto);
+    await app.idle();
+    const removedRows = must(
+      await admin.from("photo").select("id, deleted_at").in("id", [itemPhoto, readingPhoto]),
+      "removed photos",
+    );
+    const copyReading = must(
+      await admin.from("meter_reading").select("photo_id").eq("work_order_id", copyOrder).single(),
+      "reading",
+    );
+    const copyDraft = await app.get(copyOrder);
+    check(
+      "3b: removed photos are soft-deleted on the server and the reading loses its photo",
+      removedRows.length === 2 &&
+        removedRows.every((p: any) => p.deleted_at !== null) &&
+        copyReading.photo_id === null &&
+        copyDraft?.photos.length === 0 &&
+        copyDraft?.readings[0]?.photoId === null &&
+        (await app.unsent(copyOrder)).pending === 0,
+      JSON.stringify({ removedRows, copyReading, unsent: await app.unsent(copyOrder) }),
+    );
+
+    // Taken away before the start reached the server: blocked, kept; assigned back: sent.
+    const awayOrder = await order([]);
+    await app.sync();
+    must(
+      await d.sb.from("work_order").update({ technician_id: tech2.id }).eq("id", awayOrder),
+      "reassign",
+    );
+    await store3b.start(awayOrder, randomUUID(), {
+      startedAt: new Date().toISOString(),
+      latitude: null,
+      longitude: null,
+    });
+    await app.sync();
+    const awayDraft = await app.get(awayOrder);
+    check(
+      "3b: taken away: blocked as unassigned, the start kept, the order gone from the copy",
+      awayDraft?.blocked === "unassigned" &&
+        (await app.unsent(awayOrder)).pending + (await app.unsent(awayOrder)).failed === 1 &&
+        (await cache.get(awayOrder)) === null,
+      JSON.stringify({ blocked: awayDraft?.blocked, unsent: await app.unsent(awayOrder) }),
+    );
+    must(
+      await d.sb.from("work_order").update({ technician_id: tech.id }).eq("id", awayOrder),
+      "assign back",
+    );
+    heard.length = 0;
+    await app.sync();
+    await app.idle();
+    const awayStatus = must(
+      await admin.from("work_order").select("status").eq("id", awayOrder).single(),
+      "status",
+    ).status;
+    check(
+      "3b: assigned back: unblocked by sync and the start sent",
+      heard.some((r) => r.reassigned.includes(awayOrder)) &&
+        (await app.get(awayOrder))?.blocked === null &&
+        (await app.unsent(awayOrder)).pending === 0 &&
+        awayStatus === "in_progress",
+      JSON.stringify({ awayStatus, unsent: await app.unsent(awayOrder) }),
+    );
+
+    // Cancelled while the phone held data: blocked as cancelled; only then may it be discarded.
+    const goneOrder = await order([]);
+    await app.sync();
+    must(
+      await d.sb
+        .from("work_order")
+        .update({ status: "cancelled", cancel_reason: "E2E otkazano" })
+        .eq("id", goneOrder),
+      "cancel",
+    );
+    await store3b.start(goneOrder, randomUUID(), {
+      startedAt: new Date().toISOString(),
+      latitude: null,
+      longitude: null,
+    });
+    check(
+      "3b: discard is refused before the order is known as cancelled",
+      !(await app.discard(goneOrder)),
+    );
+    await app.sync();
+    const goneDraft = await app.get(goneOrder);
+    const goneStart = (await app.commands(goneOrder))[0];
+    check(
+      "3b: cancelled: blocked as cancelled, a refused start carries a reason code",
+      goneDraft?.blocked === "cancelled" &&
+        (goneStart?.state !== "failed" || typeof goneStart.error?.reason === "string"),
+      JSON.stringify({
+        blocked: goneDraft?.blocked,
+        start: goneStart?.state,
+        error: goneStart?.error,
+      }),
+    );
+    check(
+      "3b: 'Odbaci lokalne podatke' removes the cancelled order's data from the phone",
+      (await app.discard(goneOrder)) &&
+        (await app.get(goneOrder)) === null &&
+        (await app.unsent(goneOrder)).pending + (await app.unsent(goneOrder)).failed === 0,
+    );
+  } finally {
+    db3b.close();
+  }
 } catch (error) {
   failures++;
   console.log(

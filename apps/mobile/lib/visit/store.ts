@@ -640,23 +640,18 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       error: CommandError,
       delayMs?: (attempts: number) => number,
     ): Promise<void> {
-      await db.transaction(async (tx) => {
-        await tx.run(
-          "UPDATE command SET attempts = attempts + 1, error = ?, updated_at = ? WHERE user_id = ? AND id = ?",
-          [JSON.stringify(error), stamp(), userId, commandId],
-        );
-        if (!delayMs) return;
-        const row = await tx.first<{ attempts: number }>(
-          "SELECT attempts FROM command WHERE user_id = ? AND id = ?",
-          [userId, commandId],
-        );
-        const next = new Date(now().getTime() + delayMs(row?.attempts ?? 1)).toISOString();
-        await tx.run("UPDATE command SET next_attempt_at = ? WHERE user_id = ? AND id = ?", [
-          next,
-          userId,
-          commandId,
-        ]);
-      });
+      // One statement, no transaction: a screen may be writing in its own one meanwhile. Only
+      // the queue (one run at a time) changes attempts, so reading it first is safe.
+      const row = await db.first<{ attempts: number }>(
+        "SELECT attempts FROM command WHERE user_id = ? AND id = ?",
+        [userId, commandId],
+      );
+      const attempts = (row?.attempts ?? 0) + 1;
+      const next = delayMs ? new Date(now().getTime() + delayMs(attempts)).toISOString() : null;
+      await db.run(
+        "UPDATE command SET attempts = ?, error = ?, next_attempt_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+        [attempts, JSON.stringify(error), next, stamp(), userId, commandId],
+      );
     },
 
     async setBlocked(orderId: string, blocked: Blocked | null): Promise<void> {
