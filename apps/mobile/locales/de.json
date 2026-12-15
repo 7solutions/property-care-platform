@@ -37,7 +37,10 @@
     "offline": "Keine Verbindung. Die angezeigten Daten sind möglicherweise nicht aktuell.",
     "serverError": "Der Server funktioniert gerade nicht richtig. Die angezeigten Daten sind möglicherweise nicht aktuell.",
     "loadError": "Die Aufträge konnten nicht geladen werden.",
-    "retry": "Erneut versuchen"
+    "retry": "Erneut versuchen",
+    "offlineCopy": "Keine Verbindung. Angezeigt werden die auf dem Telefon gespeicherten Aufträge (Stand {time}).",
+    "serverCopy": "Der Server funktioniert gerade nicht richtig. Angezeigt werden die auf dem Telefon gespeicherten Aufträge (Stand {time}).",
+    "syncedAt": "Stand {time}"
   },
   "order": {
     "title": "Auftrag",
@@ -69,7 +72,17 @@
       "notes": "Hinweise",
       "unavailable": "Zugangsdaten sind nur verfügbar, solange der Auftrag geplant oder in Arbeit ist.",
       "error": "Die Zugangsdaten konnten nicht geladen werden."
-    }
+    },
+    "officeChange": {
+      "title": "Das Büro hat den Auftrag geändert",
+      "notificationTitle": "Das Büro hat den Auftrag geändert: {property}",
+      "changed": "Geändert:",
+      "window": "Termin",
+      "description": "Beschreibung",
+      "priority": "Priorität",
+      "dismiss": "OK"
+    },
+    "offlineCopy": "Keine Verbindung. Angezeigt wird der auf dem Telefon gespeicherte Auftrag."
   },
   "profile": {
     "title": "Profil",
@@ -203,7 +216,51 @@
       "answer": "Antwort",
       "reading": "Zählerstand",
       "photo": "Foto",
-      "submit": "Bericht senden"
+      "submit": "Bericht senden",
+      "removePhoto": "Foto entfernen"
+    },
+    "cancelled": "Der Auftrag wurde storniert. Die Daten dieses Besuchs bleiben auf dem Telefon, bis Sie sie verwerfen.",
+    "discard": "Lokale Daten verwerfen",
+    "discardTitle": "Lokale Daten verwerfen?",
+    "discardMessage": "Antworten, Zählerstände und Fotos dieses Besuchs werden endgültig vom Telefon gelöscht. Das kann nicht rückgängig gemacht werden.",
+    "discardConfirm": "Verwerfen",
+    "removePhotoLabel": "Foto entfernen",
+    "removePhotoTitle": "Foto entfernen?",
+    "removePhotoMessage": "Das Foto wird aus dem Bericht entfernt. Gehörte es zu einem Zählerstand, braucht dieser ein neues Foto.",
+    "removePhotoConfirm": "Entfernen",
+    "rejection": {
+      "general": "Der Server hat die Änderung abgelehnt. Rufen Sie das Büro an, wenn es wieder passiert.",
+      "file": "Das Foto ist nicht mehr auf dem Telefon. Bitte neu aufnehmen.",
+      "not_signed_in": "Sie sind nicht angemeldet. Bitte erneut anmelden.",
+      "not_allowed": "Sie haben keine Berechtigung für diesen Auftrag.",
+      "two_factor_required": "Eine Anmeldung mit Code ist erforderlich.",
+      "invalid_body": "Die Daten sind ungültig. Bitte die App aktualisieren.",
+      "invalid_idempotency_key": "Fehler in der App. Bitte die App aktualisieren.",
+      "idempotency_key_reused": "Fehler in der App. Bitte die App aktualisieren.",
+      "earlier_command_failed": "Eine frühere Änderung wurde nicht angenommen; diese wartet darauf.",
+      "unavailable": "Der Server ist gerade nicht erreichbar.",
+      "work_order_not_found": "Auftrag nicht gefunden oder Ihnen nicht mehr zugewiesen.",
+      "not_scheduled": "Ein Besuch kann nur für einen geplanten Auftrag begonnen werden.",
+      "not_in_progress": "Der Auftrag ist nicht mehr in Bearbeitung.",
+      "position_invalid": "Der Standort ist ungültig.",
+      "item_not_on_checklist": "Der Punkt steht nicht mehr auf der Checkliste.",
+      "item_per_room": "Dieser Punkt wird für jeden Raum beantwortet.",
+      "item_not_per_room": "Dieser Punkt wird nicht pro Raum beantwortet.",
+      "room_not_on_property": "Der Raum existiert im Objekt nicht mehr.",
+      "answer_first": "Beantworten Sie zuerst den Punkt, dann fügen Sie das Foto hinzu.",
+      "answer_other_order": "Die Antwort gehört zu einem anderen Auftrag.",
+      "meter_inactive": "Der Zähler ist nicht mehr aktiv.",
+      "reading_id_taken": "Der Zählerstand ist bereits unter einem anderen Auftrag gespeichert.",
+      "photo_id_taken": "Das Foto ist bereits unter einem anderen Auftrag gespeichert.",
+      "photo_not_uploaded": "Das Foto ist nicht auf dem Server angekommen. Bitte erneut senden.",
+      "photo_rejected": "Der Server hat das Foto nicht angenommen (Format oder Größe). Bitte neu aufnehmen.",
+      "photo_not_found": "Das Foto wurde auf dem Server nicht gefunden.",
+      "not_own_photo": "Sie können nur Ihre eigenen Fotos entfernen.",
+      "time_spent_invalid": "Die aufgewendete Zeit ist ungültig.",
+      "incomplete": "Der Bericht ist nicht vollständig."
     }
+  },
+  "notifications": {
+    "channel": "Aufträge"
   }
 }

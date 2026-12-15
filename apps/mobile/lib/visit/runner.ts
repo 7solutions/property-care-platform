@@ -3,11 +3,19 @@ import { LocalFileError } from "./executor";
 import type { Command, CommandError, VisitStore } from "./store";
 
 export type RunOutcome = {
-  /** Why the run stopped early: no connection (or server trouble), or a refused session. */
-  stopped: null | "connection" | "unauthorized";
+  /**
+   * Why the run stopped early: no connection (or server trouble), a refused session, or the
+   * next command's waiting time after a failed try is not over (only when not forced).
+   */
+  stopped: null | "connection" | "unauthorized" | "waiting";
   /** Orders whose submit the server accepted in this run. */
   submitted: string[];
 };
+
+/** How long the timer waits after the n-th failed try: 30 s, doubling, at most 15 min. */
+export function retryDelayMs(attempts: number): number {
+  return Math.min(30_000 * 2 ** Math.max(0, attempts - 1), 15 * 60_000);
+}
 
 const errorOf = (error: unknown): CommandError => {
   if (error instanceof ApiError) {
@@ -44,7 +52,10 @@ const errorOf = (error: unknown): CommandError => {
  * Sends the pending commands in the order they were made (field app PR 2: while the app is in
  * the foreground; PR 3 adds sending in the background and sync).
  *
- * - No connection, a timeout or server trouble: stop; the command stays pending.
+ * - No connection, a timeout or server trouble: stop; the command stays pending and waits
+ *   longer after every failed try (retryDelayMs). Only the timer honours the wait (force:
+ *   false); a change, the connection coming back, the app coming to the front or "try again"
+ *   send at once.
  * - A refused session (401): stop.
  * - 403/404: the order was reassigned, cancelled or removed. Its queue stops and the visit is
  *   marked "unassigned"; its draft and commands are kept (never deleted automatically in PR 2;
@@ -55,17 +66,23 @@ const errorOf = (error: unknown): CommandError => {
 export async function runQueue(
   store: VisitStore,
   execute: (command: Command) => Promise<void>,
+  options: { force?: boolean } = {},
 ): Promise<RunOutcome> {
   const blocked = await store.blockedOrders();
   const submitted: string[] = [];
+  let first = true;
   for (const command of await store.pendingCommands()) {
     if (blocked.has(command.orderId)) continue;
+    if (first && options.force === false && (await store.waiting(command.id))) {
+      return { stopped: "waiting", submitted };
+    }
+    first = false;
     try {
       await execute(command);
     } catch (error) {
       const reason = errorOf(error);
       if (error instanceof ApiError && error.retryable) {
-        await store.markAttempt(command.id, reason);
+        await store.markAttempt(command.id, reason, retryDelayMs);
         return { stopped: "connection", submitted };
       }
       if (error instanceof ApiError && error.kind === "unauthorized") {

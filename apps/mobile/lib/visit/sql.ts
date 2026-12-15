@@ -99,7 +99,8 @@ const steps: string[] = [
   CREATE INDEX command_queue ON command (user_id, state, seq);
   `,
   // Field app PR 3b: the copy of the assigned orders (FA-04), the sync cursor, the office's
-  // changes the technician has not dismissed yet, and when a waiting command is tried next.
+  // changes the technician has not dismissed yet, when a waiting command is tried next, and
+  // photos removed before submit (the row stays until the DELETE is sent, for its file).
   // Order details never contain access details (they are not part of the detail).
   `
   CREATE TABLE order_cache (
@@ -123,6 +124,7 @@ const steps: string[] = [
     PRIMARY KEY (user_id, order_id)
   );
   ALTER TABLE command ADD COLUMN next_attempt_at TEXT;
+  ALTER TABLE visit_photo ADD COLUMN removed_at TEXT;
   `,
 ];
 

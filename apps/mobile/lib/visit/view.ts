@@ -1,6 +1,6 @@
 import { meterValue, missingForSubmit, type FieldOrderDetail } from "@pcp/shared";
 import { z } from "zod";
-import type { AnswerDraft, Command, CommandError, PhotoDraft, VisitDraft } from "./store";
+import type { AnswerDraft, Command, CommandError, PhotoDraft, VisitDraft, Blocked } from "./store";
 
 // What the visit screens show, worked out from the order and the local draft. Pure, so it is
 // tested without a phone.
@@ -136,8 +136,11 @@ function describeMissing(
 export type SyncState = {
   pending: number;
   failed: Command[];
-  /** The server no longer lets this technician work on the order (403/404). */
-  blocked: boolean;
+  /**
+   * The order is not the technician's any more ("unassigned": taken away, 403/404) or was
+   * cancelled (only then may its data be discarded); null: it is.
+   */
+  blocked: Blocked | null;
   /** The last submit was accepted; the draft goes once nothing else waits. */
   submitted: boolean;
 };
@@ -146,7 +149,7 @@ export function syncState(draft: VisitDraft | null, commands: readonly Command[]
   return {
     pending: commands.filter((c) => c.state === "pending").length,
     failed: commands.filter((c) => c.state === "failed"),
-    blocked: draft?.blocked === "unassigned",
+    blocked: draft?.blocked ?? null,
     submitted: draft?.submittedAt != null,
   };
 }

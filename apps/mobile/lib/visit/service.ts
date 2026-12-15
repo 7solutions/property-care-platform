@@ -1,4 +1,6 @@
 import { meterWarning, type MeterWarning } from "@pcp/shared";
+import { ApiError } from "../api/client";
+import type { SyncOrdersResult } from "../offline/sync";
 import { runQueue, type RunOutcome } from "./runner";
 import type {
   AnswerDraft,
@@ -15,8 +17,10 @@ import type { FieldReport } from "./report";
 
 /**
  * What the visit screens call (field app PR 2). Every action is written to the phone first
- * (draft and command in one transaction), then the queue is sent while the app is in the
- * foreground. The screens never call the network themselves.
+ * (draft and command in one transaction), then the queue is sent. The screens never call the
+ * network themselves. Field app PR 3b: every sync also brings the phone's copy of the orders
+ * up to date (pullOrders, after the queue, so the server already has this phone's changes);
+ * onOrders hears what the office changed, for the notification.
  */
 export function createVisitService(ports: {
   store: VisitStore;
@@ -24,12 +28,16 @@ export function createVisitService(ports: {
   deleteFile: (uri: string) => Promise<void>;
   newId: () => string;
   now: () => Date;
+  pullOrders?: () => Promise<SyncOrdersResult>;
+  onOrders?: (result: SyncOrdersResult) => void | Promise<void>;
 }) {
   const { store } = ports;
   const listeners = new Set<() => void>();
   let running: Promise<RunOutcome> | null = null;
   let again = false;
   let lastOutcome: RunOutcome = { stopped: null, submitted: [] };
+  let force = true;
+  let ordersError: ApiError | null = null;
 
   const notify = () => {
     for (const listener of listeners) {
@@ -41,22 +49,56 @@ export function createVisitService(ports: {
     }
   };
 
-  async function runOnce(): Promise<RunOutcome> {
-    const outcome = await runQueue(store, ports.execute);
-    for (const orderId of outcome.submitted) {
-      for (const file of await store.finish(orderId)) {
-        try {
-          await ports.deleteFile(file);
-        } catch {
-          // an undeletable file only costs space
-        }
+  async function deleteFiles(files: string[]) {
+    for (const file of files) {
+      try {
+        await ports.deleteFile(file);
+      } catch {
+        // an undeletable file only costs space
       }
     }
+  }
+
+  async function runOnce(): Promise<RunOutcome> {
+    const forced = force;
+    force = false;
+    const outcome = await runQueue(store, ports.execute, { force: forced });
+    for (const orderId of outcome.submitted) await deleteFiles(await store.finish(orderId));
     return outcome;
   }
 
-  /** Sends the queue; one run at a time (a call during a run makes it run once more). */
-  function sync(): Promise<RunOutcome> {
+  /** The orders' copy; an order assigned back has its queue sent at once. */
+  async function pull(outcome: RunOutcome): Promise<RunOutcome> {
+    if (!ports.pullOrders || outcome.stopped === "unauthorized") return outcome;
+    let result: SyncOrdersResult;
+    try {
+      result = await ports.pullOrders();
+      ordersError = null;
+    } catch (error) {
+      ordersError =
+        error instanceof ApiError
+          ? error
+          : new ApiError("invalidResponse", null, error instanceof Error ? error.message : "Error");
+      return ordersError.kind === "unauthorized" ? { ...outcome, stopped: "unauthorized" } : outcome;
+    }
+    try {
+      await ports.onOrders?.(result);
+    } catch {
+      // a notification that cannot be shown must not stop the sync
+    }
+    if (result.reassigned.length === 0) return outcome;
+    force = true;
+    const again = await runOnce();
+    return { ...again, submitted: [...outcome.submitted, ...again.submitted] };
+  }
+
+  /**
+   * Sends the queue, then brings the orders up to date; one run at a time (a call during a run
+   * makes it run once more). Only the retry timer passes force: false, so a command that has
+   * just failed a try waits (runner.ts, retryDelayMs); every other caller sends at once.
+   */
+  function sync(options: { force?: boolean } = {}): Promise<RunOutcome> {
+    if (options.force !== false) force = true;
     if (running) {
       again = true;
       return running;
@@ -67,6 +109,7 @@ export function createVisitService(ports: {
         again = false;
         outcome = await runOnce();
       } while (again && outcome.stopped === null);
+      outcome = await pull(outcome);
       lastOutcome = outcome;
       return outcome;
     })().finally(() => {
@@ -91,6 +134,9 @@ export function createVisitService(ports: {
     },
 
     lastOutcome: () => lastOutcome,
+
+    /** Why the orders could not be brought up to date in the last sync (null: they were). */
+    ordersError: () => ordersError,
 
     subscribe(listener: () => void): () => void {
       listeners.add(listener);
@@ -193,6 +239,24 @@ export function createVisitService(ports: {
     async setTimeSpent(orderId: string, minutes: number): Promise<void> {
       await store.setTimeSpent(orderId, minutes);
       notify();
+    },
+
+    /** Removes one of the technician's photos before submit (FA-23). */
+    async removePhoto(orderId: string, photoId: string): Promise<void> {
+      await store.removePhoto(orderId, ports.newId(), photoId);
+      await changed();
+    },
+
+    /**
+     * "Odbaci lokalne podatke": only for an order the server reported cancelled; false when
+     * refused. The photo files go with the draft.
+     */
+    async discard(orderId: string): Promise<boolean> {
+      const files = await store.discard(orderId);
+      if (!files) return false;
+      await deleteFiles(files);
+      notify();
+      return true;
     },
 
     async submit(orderId: string, timeSpentMinutes: number): Promise<void> {

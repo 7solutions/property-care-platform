@@ -89,6 +89,14 @@ export function createCommandExecutor(ports: { api: ApiClient; upload: PhotoUplo
       case "photo":
         await sendPhoto(command);
         return;
+      case "removePhoto":
+        await api.send(
+          "DELETE",
+          `${path}/photos/${encodeURIComponent(command.payload.photoId)}`,
+          reportAck,
+          key,
+        );
+        return;
       case "submit":
         await api.send("POST", `${path}/submit`, reportAck, { ...key, body: command.payload });
         return;

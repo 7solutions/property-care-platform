@@ -221,9 +221,9 @@ describe("sending state", () => {
     ]);
     expect(state.pending).toBe(2);
     expect(state.failed.map((c) => c.id)).toEqual(["b"]);
-    expect(state.blocked).toBe(true);
+    expect(state.blocked).toBe("unassigned");
     expect(state.submitted).toBe(false);
-    expect(syncState(null, []).blocked).toBe(false);
+    expect(syncState(null, []).blocked).toBeNull();
   });
 
   it("counts the order's meters read on this phone", () => {

@@ -37,7 +37,10 @@
     "offline": "No connection. The data shown may be out of date.",
     "serverError": "The server is not working properly right now. The data shown may be out of date.",
     "loadError": "The orders could not be loaded.",
-    "retry": "Try again"
+    "retry": "Try again",
+    "offlineCopy": "No connection. Showing the orders saved on the phone (updated {time}).",
+    "serverCopy": "The server is not working properly right now. Showing the orders saved on the phone (updated {time}).",
+    "syncedAt": "Updated {time}"
   },
   "order": {
     "title": "Order",
@@ -69,7 +72,17 @@
       "notes": "Notes",
       "unavailable": "Access details are available only while the order is scheduled or in progress.",
       "error": "The access details could not be loaded."
-    }
+    },
+    "officeChange": {
+      "title": "The office changed the order",
+      "notificationTitle": "The office changed the order: {property}",
+      "changed": "Changed:",
+      "window": "time window",
+      "description": "description",
+      "priority": "priority",
+      "dismiss": "OK"
+    },
+    "offlineCopy": "No connection. Showing the order saved on the phone."
   },
   "profile": {
     "title": "Profile",
@@ -203,7 +216,51 @@
       "answer": "Answer",
       "reading": "Reading",
       "photo": "Photo",
-      "submit": "Sending the report"
+      "submit": "Sending the report",
+      "removePhoto": "Photo removal"
+    },
+    "cancelled": "The order was cancelled. This visit's data stays on the phone until you discard it.",
+    "discard": "Discard local data",
+    "discardTitle": "Discard local data?",
+    "discardMessage": "This visit's answers, readings and photos will be deleted from the phone for good. This cannot be undone.",
+    "discardConfirm": "Discard",
+    "removePhotoLabel": "Remove photo",
+    "removePhotoTitle": "Remove the photo?",
+    "removePhotoMessage": "The photo is removed from the report. If it belonged to a meter reading, the reading will need a new photo.",
+    "removePhotoConfirm": "Remove",
+    "rejection": {
+      "general": "The server refused the change. Call the office if it happens again.",
+      "file": "The photo is no longer on the phone. Please take it again.",
+      "not_signed_in": "You are not signed in. Please sign in again.",
+      "not_allowed": "You are not allowed to change this order.",
+      "two_factor_required": "Signing in with a code is required.",
+      "invalid_body": "The data is not valid. Please update the app.",
+      "invalid_idempotency_key": "App error. Please update the app.",
+      "idempotency_key_reused": "App error. Please update the app.",
+      "earlier_command_failed": "An earlier change was not accepted; this one waits for it.",
+      "unavailable": "The server is not available right now.",
+      "work_order_not_found": "The order was not found or is no longer assigned to you.",
+      "not_scheduled": "A visit can only be started for a scheduled order.",
+      "not_in_progress": "The order is no longer in progress.",
+      "position_invalid": "The location is not valid.",
+      "item_not_on_checklist": "The item is no longer on the checklist.",
+      "item_per_room": "This item is answered for every room.",
+      "item_not_per_room": "This item is not answered per room.",
+      "room_not_on_property": "The room no longer exists in the property.",
+      "answer_first": "Answer the item first, then add the photo.",
+      "answer_other_order": "The answer belongs to another order.",
+      "meter_inactive": "The meter is no longer active.",
+      "reading_id_taken": "The reading is already saved under another order.",
+      "photo_id_taken": "The photo is already saved under another order.",
+      "photo_not_uploaded": "The photo did not reach the server. Please send again.",
+      "photo_rejected": "The server did not accept the photo (format or size). Please take it again.",
+      "photo_not_found": "The photo was not found on the server.",
+      "not_own_photo": "You can only remove your own photos.",
+      "time_spent_invalid": "The time spent is not valid.",
+      "incomplete": "The report is not complete."
     }
+  },
+  "notifications": {
+    "channel": "Orders"
   }
 }

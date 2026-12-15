@@ -59,7 +59,7 @@ export type VisitDraft = {
 
 export type Blocked = "unassigned" | "cancelled";
 
-export type CommandType = "start" | "answer" | "reading" | "photo" | "submit";
+export type CommandType = "start" | "answer" | "reading" | "photo" | "removePhoto" | "submit";
 /** "superseded": a failed command replaced by a newer one for the same thing (closed). */
 export type CommandState = "pending" | "done" | "failed" | "superseded";
 
@@ -85,12 +85,14 @@ export type AnswerPayload = AnswerDraft;
 export type ReadingPayload = Omit<ReadingDraft, "warning">;
 export type PhotoPayload = Omit<PhotoDraft, "createdAt" | "fileUri"> & { fileUri: string };
 export type SubmitPayload = { timeSpentMinutes: number };
+export type RemovePhotoPayload = { photoId: string };
 
 type Payloads = {
   start: StartPayload;
   answer: AnswerPayload;
   reading: ReadingPayload;
   photo: PhotoPayload;
+  removePhoto: RemovePhotoPayload;
   submit: SubmitPayload;
 };
 
@@ -191,6 +193,18 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
     ]);
   }
 
+  /** Deletes the draft and its commands; returns its photo files (removed ones included). */
+  async function removeVisit(tx: SqlDb, orderId: string): Promise<string[]> {
+    const files = await tx.all<{ file_uri: string }>(
+      "SELECT file_uri FROM visit_photo WHERE user_id = ? AND order_id = ? AND file_uri IS NOT NULL",
+      [userId, orderId],
+    );
+    for (const table of ["command", "visit_photo", "visit_reading", "visit_answer", "visit"]) {
+      await tx.run(`DELETE FROM ${table} WHERE user_id = ? AND order_id = ?`, [userId, orderId]);
+    }
+    return files.map((f) => f.file_uri);
+  }
+
   async function requireVisit(tx: SqlDb, orderId: string) {
     const row = await tx.first<{ order_id: string }>(
       "SELECT order_id FROM visit WHERE user_id = ? AND order_id = ?",
@@ -246,7 +260,7 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
         longitude: number | null;
         created_at: string;
       }>(
-        "SELECT * FROM visit_photo WHERE user_id = ? AND order_id = ? ORDER BY created_at, id",
+        "SELECT * FROM visit_photo WHERE user_id = ? AND order_id = ? AND removed_at IS NULL ORDER BY created_at, id",
         params,
       );
       return {
@@ -439,6 +453,27 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       });
     },
 
+    /**
+     * Removes one of the technician's photos before submit: hidden at once, taken off its
+     * meter reading (as the server does), and DELETE is queued after the photo's own upload.
+     * The row and its file stay until the visit is finished or discarded.
+     */
+    async removePhoto(orderId: string, commandId: string, photoId: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        await requireVisit(tx, orderId);
+        await tx.run(
+          "UPDATE visit_photo SET removed_at = ? WHERE user_id = ? AND order_id = ? AND id = ? AND removed_at IS NULL",
+          [stamp(), userId, orderId, photoId],
+        );
+        await tx.run(
+          "UPDATE visit_reading SET photo_id = NULL, updated_at = ? WHERE user_id = ? AND order_id = ? AND photo_id = ?",
+          [stamp(), userId, orderId, photoId],
+        );
+        await enqueue(tx, orderId, commandId, "removePhoto", { photoId });
+        await touch(tx, orderId);
+      });
+    },
+
     /** One reading per meter and visit: saving again keeps the reading's id. */
     async saveReading(orderId: string, commandId: string, reading: ReadingDraft): Promise<void> {
       await db.transaction(async (tx) => {
@@ -565,6 +600,15 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       return rows.map(toCommand);
     },
 
+    /** The command failed a try a moment ago and its waiting time is not over yet. */
+    async waiting(commandId: string): Promise<boolean> {
+      const row = await db.first<{ next_attempt_at: string | null }>(
+        "SELECT next_attempt_at FROM command WHERE user_id = ? AND id = ?",
+        [userId, commandId],
+      );
+      return row?.next_attempt_at != null && row.next_attempt_at > stamp();
+    },
+
     async commandsOf(orderId: string): Promise<Command[]> {
       const rows = await db.all<CommandRow>(
         "SELECT * FROM command WHERE user_id = ? AND order_id = ? ORDER BY seq",
@@ -575,7 +619,7 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
 
     async markDone(commandId: string): Promise<void> {
       await db.run(
-        "UPDATE command SET state = 'done', error = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
+        "UPDATE command SET state = 'done', error = NULL, next_attempt_at = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
         [stamp(), userId, commandId],
       );
     },
@@ -587,12 +631,28 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       );
     },
 
-    /** A try that may succeed later (offline, server trouble): stays pending. */
-    async markAttempt(commandId: string, error: CommandError): Promise<void> {
-      await db.run(
-        "UPDATE command SET attempts = attempts + 1, error = ?, updated_at = ? WHERE user_id = ? AND id = ?",
-        [JSON.stringify(error), stamp(), userId, commandId],
-      );
+    /**
+     * A try that may succeed later (offline, server trouble): stays pending. With a delay, the
+     * timer leaves it alone until then (runner.ts, retryDelayMs).
+     */
+    async markAttempt(commandId: string, error: CommandError, delayMs?: (attempts: number) => number): Promise<void> {
+      await db.transaction(async (tx) => {
+        await tx.run(
+          "UPDATE command SET attempts = attempts + 1, error = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+          [JSON.stringify(error), stamp(), userId, commandId],
+        );
+        if (!delayMs) return;
+        const row = await tx.first<{ attempts: number }>(
+          "SELECT attempts FROM command WHERE user_id = ? AND id = ?",
+          [userId, commandId],
+        );
+        const next = new Date(now().getTime() + delayMs(row?.attempts ?? 1)).toISOString();
+        await tx.run("UPDATE command SET next_attempt_at = ? WHERE user_id = ? AND id = ?", [
+          next,
+          userId,
+          commandId,
+        ]);
+      });
     },
 
     async setBlocked(orderId: string, blocked: Blocked | null): Promise<void> {
@@ -659,6 +719,21 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
     },
 
     /**
+     * "Odbaci lokalne podatke": only for an order the server reported cancelled. Removes the
+     * draft and its commands and returns the photo files to delete; null when refused.
+     */
+    async discard(orderId: string): Promise<string[] | null> {
+      return db.transaction(async (tx) => {
+        const visit = await tx.first<{ blocked: string | null }>(
+          "SELECT blocked FROM visit WHERE user_id = ? AND order_id = ?",
+          [userId, orderId],
+        );
+        if (visit?.blocked !== "cancelled") return null;
+        return removeVisit(tx, orderId);
+      });
+    },
+
+    /**
      * After the server accepted the submit and every command of the order is done: the draft
      * and its commands are removed; returns the photo files to delete. Refuses otherwise.
      */
@@ -673,17 +748,7 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
           [userId, orderId],
         );
         if (!visit?.submitted_at || (open?.n ?? 0) > 0) return [];
-        const files = await tx.all<{ file_uri: string }>(
-          "SELECT file_uri FROM visit_photo WHERE user_id = ? AND order_id = ? AND file_uri IS NOT NULL",
-          [userId, orderId],
-        );
-        for (const table of ["command", "visit_photo", "visit_reading", "visit_answer", "visit"]) {
-          await tx.run(`DELETE FROM ${table} WHERE user_id = ? AND order_id = ?`, [
-            userId,
-            orderId,
-          ]);
-        }
-        return files.map((f) => f.file_uri);
+        return removeVisit(tx, orderId);
       });
     },
   };
