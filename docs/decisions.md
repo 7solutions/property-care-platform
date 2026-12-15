@@ -2,6 +2,49 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-15 – Field app, PR 3b: offline orders, conflicts and sending in the background
+
+The app side of PR 3 (the server was 3a, below). Commands still go one by one through the single endpoints; the batch endpoint can wait (decided by the user, 2026-12-15).
+
+- **The phone's copy of the orders (FA-04):**
+  - New local tables `order_cache`, `sync_state` and `office_change`, per user id (`lib/visit/sql.ts`, step 2). Access details are not part of an order detail, so they are never stored.
+  - `syncOrders` (`lib/offline/sync.ts`) calls `GET /api/v1/sync?since=&held=` page by page. It keeps the changed details, drops orders no longer assigned, and fetches an assigned order the copy lacks or has an older version of.
+  - Held orders (those the phone holds a visit of, at most 200) are named once per sync, so the server can say which were cancelled.
+  - Screens read through `createOfflineRepository` (`lib/data/offline.ts`). "Moji nalozi" and the order detail come from the copy and are read again after every sync. Without a connection they say how old the copy is, by the server's clock (the cursor). The profile (`me`) is kept for offline use. Access details and the server's report are always fresh requests.
+- **One sync for both directions:** the visit service sends the queue, then brings the orders up to date, so the server already has this phone's changes. It runs:
+  - at start and when the app comes back to the front;
+  - when the connection returns (`expo-network`'s listener);
+  - after every change;
+  - from the timer: every 30 s while something waits, every 5 min otherwise;
+  - in the background (`expo-background-task`, at least 15 min apart on Android; iOS decides).
+  The screens and the background task share one service per user (`src/field.ts`), so they never send the same queue at once.
+- **Waiting after a failed try:** a command that fails for want of a connection or with server trouble waits 30 s, then 1, 2, 4 and 8 min, at most 15 min (`retryDelayMs`, column `command.next_attempt_at`). Only the timer honours the wait. A change, the connection coming back, the app coming to the front and "Pošalji ponovo" send at once.
+- **The office's changes (fsd §7: office data wins):**
+  - A changed time window, description or priority of an order already on the phone is kept for a banner on the order detail ("Kancelarija je promijenila nalog", dismissible).
+  - It also gives a local notification (`expo-notifications`, "Kancelarija je promijenila nalog: <objekat>"); tapping it opens the order.
+  - Android gets a notification channel before the permission is asked (Android 13 asks only once a channel exists). Refused or unavailable notifications leave the banner.
+  - The first fill of the copy reports nothing. A change nobody sees (only `updatedAt`) reports nothing either.
+- **Blocking (the PR 3 decision):**
+  - A held order no longer assigned is blocked "unassigned". Its data and queue stay on the phone, and there is no discard button.
+  - When the order is assigned back, sync unblocks it and puts its failed commands back in the queue, which is sent at once.
+  - A held order the server reports as cancelled is blocked "cancelled". Only then does "Odbaci lokalne podatke" appear, with a confirmation; it deletes the draft, its commands and its photo files (`store.discard`, refused otherwise).
+- **Removing one's own photo before submit (FA-23):**
+  - The photo is hidden at once, taken off its meter reading (as the server does) and `DELETE /work-orders/{id}/photos/{photoId}` is queued after the photo's own upload.
+  - The local row and file stay (`visit_photo.removed_at`) until the visit is finished or discarded.
+  - A meter reading without a photo is listed again under "Završi posjetu".
+- **Rejection reasons in the technician's language:**
+  - The app keeps the server's `reason` with a failed command (`CommandError.reason`; errors stored before 3b read as null).
+  - It shows `visit.rejection.<reason>` from `locales/{bs,de,en}.json` (`lib/visit/rejection.ts`). An unknown or missing reason gets a general text; a photo file gone from the phone has its own text. The server's English message is never shown.
+  - A test checks that every reason in `rejectionReasons` has a text in all three languages.
+- **New dependencies (all Expo modules, installed with `expo install`):**
+  - `expo-network`: the connection listener.
+  - `expo-notifications`: local notifications only, no push.
+  - `expo-background-task` and `expo-task-manager`: the background sync. The task is defined in global scope (`src/background.ts`, imported by the root layout). It is registered only where the system says background tasks are available, so it does nothing harmful in Expo Go.
+  - `expo-dev-client`: for the development build.
+- **Development build:**
+  - `apps/mobile/eas.json` has a `development` profile (development client, internal distribution, Android APK), plus `preview` and `production`.
+  - The Expo account, `eas init` and the Android package name are the owner's steps (docs/runbook.md, "Field app development build (EAS)"). Expo Go still runs the app; the background task is tested in the development build, since Expo Go is not a reliable place for it.
+
 ## 2026-12-15 – Portal: dates and times in one format, one submission per form, LAN address in development
 
 An order was scheduled at 02:26 instead of 14:26. The native `type="time"` input followed the Windows locale (12-hour, AM/PM). The same order was saved twice, 2.4 s apart. The portal had been opened at its LAN address, where the dev server blocked the page's scripts.

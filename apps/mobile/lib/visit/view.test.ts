@@ -174,6 +174,7 @@ describe("what keeps the report from being sent (FA-21)", () => {
   it("reads the server's list from a refused submit", () => {
     const error = {
       kind: "badRequest" as const,
+      reason: null,
       status: 422,
       code: "incomplete",
       message: "The report is incomplete",
@@ -220,9 +221,9 @@ describe("sending state", () => {
     ]);
     expect(state.pending).toBe(2);
     expect(state.failed.map((c) => c.id)).toEqual(["b"]);
-    expect(state.blocked).toBe(true);
+    expect(state.blocked).toBe("unassigned");
     expect(state.submitted).toBe(false);
-    expect(syncState(null, []).blocked).toBe(false);
+    expect(syncState(null, []).blocked).toBeNull();
   });
 
   it("counts the order's meters read on this phone", () => {

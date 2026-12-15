@@ -37,7 +37,10 @@
     "offline": "Nema veze. Prikazani podaci možda nisu ažurni.",
     "serverError": "Server trenutno ne radi ispravno. Prikazani podaci možda nisu ažurni.",
     "loadError": "Nalozi se nisu mogli učitati.",
-    "retry": "Pokušaj ponovo"
+    "retry": "Pokušaj ponovo",
+    "offlineCopy": "Nema veze. Prikazani su nalozi sačuvani na telefonu (ažurirano {time}).",
+    "serverCopy": "Server trenutno ne radi ispravno. Prikazani su nalozi sačuvani na telefonu (ažurirano {time}).",
+    "syncedAt": "Ažurirano {time}"
   },
   "order": {
     "title": "Nalog",
@@ -69,7 +72,17 @@
       "notes": "Napomene",
       "unavailable": "Podaci za pristup dostupni su samo dok je nalog zakazan ili u toku.",
       "error": "Podaci za pristup se nisu mogli učitati."
-    }
+    },
+    "officeChange": {
+      "title": "Kancelarija je promijenila nalog",
+      "notificationTitle": "Kancelarija je promijenila nalog: {property}",
+      "changed": "Promijenjeno:",
+      "window": "termin",
+      "description": "opis",
+      "priority": "prioritet",
+      "dismiss": "U redu"
+    },
+    "offlineCopy": "Nema veze. Prikazan je nalog sačuvan na telefonu."
   },
   "profile": {
     "title": "Profil",
@@ -203,7 +216,51 @@
       "answer": "Odgovor",
       "reading": "Očitanje",
       "photo": "Fotografija",
-      "submit": "Slanje izvještaja"
+      "submit": "Slanje izvještaja",
+      "removePhoto": "Uklanjanje fotografije"
+    },
+    "cancelled": "Nalog je otkazan. Podaci ove posjete ostaju na telefonu dok ih ne odbacite.",
+    "discard": "Odbaci lokalne podatke",
+    "discardTitle": "Odbaciti lokalne podatke?",
+    "discardMessage": "Odgovori, očitanja i fotografije ove posjete bit će trajno obrisani s telefona. Ovo se ne može poništiti.",
+    "discardConfirm": "Odbaci",
+    "removePhotoLabel": "Ukloni fotografiju",
+    "removePhotoTitle": "Ukloniti fotografiju?",
+    "removePhotoMessage": "Fotografija se uklanja iz izvještaja. Ako je bila uz očitanje brojila, očitanju će trebati nova fotografija.",
+    "removePhotoConfirm": "Ukloni",
+    "rejection": {
+      "general": "Server je odbio promjenu. Pozovite kancelariju ako se ponovi.",
+      "file": "Fotografija više nije na telefonu. Snimite je ponovo.",
+      "not_signed_in": "Niste prijavljeni. Prijavite se ponovo.",
+      "not_allowed": "Nemate pravo na ovaj nalog.",
+      "two_factor_required": "Potrebna je prijava s kodom.",
+      "invalid_body": "Podaci nisu ispravni. Ažurirajte aplikaciju.",
+      "invalid_idempotency_key": "Greška u aplikaciji. Ažurirajte aplikaciju.",
+      "idempotency_key_reused": "Greška u aplikaciji. Ažurirajte aplikaciju.",
+      "earlier_command_failed": "Prethodna promjena nije prihvaćena; ova čeka na nju.",
+      "unavailable": "Server trenutno nije dostupan.",
+      "work_order_not_found": "Nalog nije pronađen ili više nije dodijeljen vama.",
+      "not_scheduled": "Posjeta se može započeti samo za zakazan nalog.",
+      "not_in_progress": "Nalog više nije u toku.",
+      "position_invalid": "Lokacija nije ispravna.",
+      "item_not_on_checklist": "Stavka više nije na kontrolnoj listi.",
+      "item_per_room": "Ova stavka se odgovara za svaku prostoriju.",
+      "item_not_per_room": "Ova stavka se ne odgovara po prostorijama.",
+      "room_not_on_property": "Prostorija više ne postoji u objektu.",
+      "answer_first": "Najprije odgovorite na stavku, pa dodajte fotografiju.",
+      "answer_other_order": "Odgovor pripada drugom nalogu.",
+      "meter_inactive": "Brojilo više nije aktivno.",
+      "reading_id_taken": "Očitanje je već sačuvano pod drugim nalogom.",
+      "photo_id_taken": "Fotografija je već sačuvana pod drugim nalogom.",
+      "photo_not_uploaded": "Fotografija nije stigla na server. Pošaljite ponovo.",
+      "photo_rejected": "Server nije prihvatio fotografiju (format ili veličina). Snimite je ponovo.",
+      "photo_not_found": "Fotografija nije pronađena na serveru.",
+      "not_own_photo": "Možete ukloniti samo svoje fotografije.",
+      "time_spent_invalid": "Utrošeno vrijeme nije ispravno.",
+      "incomplete": "Izvještaj nije potpun."
     }
+  },
+  "notifications": {
+    "channel": "Nalozi"
   }
 }

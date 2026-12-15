@@ -45,14 +45,21 @@ export type VisitDraft = {
   startLongitude: number | null;
   timeSpentMinutes: number | null;
   submittedAt: string | null;
-  /** "unassigned": the server refused the order (403/404); the queue for it is stopped. */
-  blocked: "unassigned" | null;
+  /**
+   * The queue for the order is stopped: "unassigned" (the server refused it with 403/404, or
+   * sync no longer lists it) or "cancelled" (sync says the office cancelled it). The data is
+   * kept; it is sent when the order is assigned back. Only a cancelled order's data may be
+   * discarded, by the technician, after a confirmation.
+   */
+  blocked: Blocked | null;
   answers: AnswerDraft[];
   readings: ReadingDraft[];
   photos: PhotoDraft[];
 };
 
-export type CommandType = "start" | "answer" | "reading" | "photo" | "submit";
+export type Blocked = "unassigned" | "cancelled";
+
+export type CommandType = "start" | "answer" | "reading" | "photo" | "removePhoto" | "submit";
 /** "superseded": a failed command replaced by a newer one for the same thing (closed). */
 export type CommandState = "pending" | "done" | "failed" | "superseded";
 
@@ -61,8 +68,16 @@ export type CommandError = {
   kind: ApiErrorKind | "file";
   status: number | null;
   code: string | null;
+  /** The server's rejection reason (rejectionReasons in @pcp/shared), translated on screen. */
+  reason: string | null;
   message: string;
   details: unknown;
+};
+
+/** Errors stored before field app PR 3b have no reason. */
+const storedError = (json: string): CommandError => {
+  const parsed = JSON.parse(json) as Omit<CommandError, "reason"> & { reason?: string | null };
+  return { ...parsed, reason: parsed.reason ?? null };
 };
 
 export type StartPayload = { latitude: number | null; longitude: number | null };
@@ -70,12 +85,14 @@ export type AnswerPayload = AnswerDraft;
 export type ReadingPayload = Omit<ReadingDraft, "warning">;
 export type PhotoPayload = Omit<PhotoDraft, "createdAt" | "fileUri"> & { fileUri: string };
 export type SubmitPayload = { timeSpentMinutes: number };
+export type RemovePhotoPayload = { photoId: string };
 
 type Payloads = {
   start: StartPayload;
   answer: AnswerPayload;
   reading: ReadingPayload;
   photo: PhotoPayload;
+  removePhoto: RemovePhotoPayload;
   submit: SubmitPayload;
 };
 
@@ -123,7 +140,7 @@ const toCommand = (row: CommandRow): Command =>
     payload: JSON.parse(row.payload),
     state: row.state,
     attempts: row.attempts,
-    error: row.error ? (JSON.parse(row.error) as CommandError) : null,
+    error: row.error ? storedError(row.error) : null,
   }) as Command;
 
 const room = (roomId: string | null) => roomId ?? "";
@@ -174,6 +191,18 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       userId,
       orderId,
     ]);
+  }
+
+  /** Deletes the draft and its commands; returns its photo files (removed ones included). */
+  async function removeVisit(tx: SqlDb, orderId: string): Promise<string[]> {
+    const files = await tx.all<{ file_uri: string }>(
+      "SELECT file_uri FROM visit_photo WHERE user_id = ? AND order_id = ? AND file_uri IS NOT NULL",
+      [userId, orderId],
+    );
+    for (const table of ["command", "visit_photo", "visit_reading", "visit_answer", "visit"]) {
+      await tx.run(`DELETE FROM ${table} WHERE user_id = ? AND order_id = ?`, [userId, orderId]);
+    }
+    return files.map((f) => f.file_uri);
   }
 
   async function requireVisit(tx: SqlDb, orderId: string) {
@@ -231,7 +260,7 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
         longitude: number | null;
         created_at: string;
       }>(
-        "SELECT * FROM visit_photo WHERE user_id = ? AND order_id = ? ORDER BY created_at, id",
+        "SELECT * FROM visit_photo WHERE user_id = ? AND order_id = ? AND removed_at IS NULL ORDER BY created_at, id",
         params,
       );
       return {
@@ -241,7 +270,8 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
         startLongitude: visit.start_longitude,
         timeSpentMinutes: visit.time_spent_minutes,
         submittedAt: visit.submitted_at,
-        blocked: visit.blocked === "unassigned" ? "unassigned" : null,
+        blocked:
+          visit.blocked === "unassigned" || visit.blocked === "cancelled" ? visit.blocked : null,
         answers: answers.map((a) => ({
           itemId: a.item_id,
           roomId: fromRoom(a.room_id),
@@ -423,6 +453,27 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       });
     },
 
+    /**
+     * Removes one of the technician's photos before submit: hidden at once, taken off its
+     * meter reading (as the server does), and DELETE is queued after the photo's own upload.
+     * The row and its file stay until the visit is finished or discarded.
+     */
+    async removePhoto(orderId: string, commandId: string, photoId: string): Promise<void> {
+      await db.transaction(async (tx) => {
+        await requireVisit(tx, orderId);
+        await tx.run(
+          "UPDATE visit_photo SET removed_at = ? WHERE user_id = ? AND order_id = ? AND id = ? AND removed_at IS NULL",
+          [stamp(), userId, orderId, photoId],
+        );
+        await tx.run(
+          "UPDATE visit_reading SET photo_id = NULL, updated_at = ? WHERE user_id = ? AND order_id = ? AND photo_id = ?",
+          [stamp(), userId, orderId, photoId],
+        );
+        await enqueue(tx, orderId, commandId, "removePhoto", { photoId });
+        await touch(tx, orderId);
+      });
+    },
+
     /** One reading per meter and visit: saving again keeps the reading's id. */
     async saveReading(orderId: string, commandId: string, reading: ReadingDraft): Promise<void> {
       await db.transaction(async (tx) => {
@@ -549,6 +600,15 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       return rows.map(toCommand);
     },
 
+    /** The command failed a try a moment ago and its waiting time is not over yet. */
+    async waiting(commandId: string): Promise<boolean> {
+      const row = await db.first<{ next_attempt_at: string | null }>(
+        "SELECT next_attempt_at FROM command WHERE user_id = ? AND id = ?",
+        [userId, commandId],
+      );
+      return row?.next_attempt_at != null && row.next_attempt_at > stamp();
+    },
+
     async commandsOf(orderId: string): Promise<Command[]> {
       const rows = await db.all<CommandRow>(
         "SELECT * FROM command WHERE user_id = ? AND order_id = ? ORDER BY seq",
@@ -559,7 +619,7 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
 
     async markDone(commandId: string): Promise<void> {
       await db.run(
-        "UPDATE command SET state = 'done', error = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
+        "UPDATE command SET state = 'done', error = NULL, next_attempt_at = NULL, updated_at = ? WHERE user_id = ? AND id = ?",
         [stamp(), userId, commandId],
       );
     },
@@ -571,19 +631,46 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
       );
     },
 
-    /** A try that may succeed later (offline, server trouble): stays pending. */
-    async markAttempt(commandId: string, error: CommandError): Promise<void> {
+    /**
+     * A try that may succeed later (offline, server trouble): stays pending. With a delay, the
+     * timer leaves it alone until then (runner.ts, retryDelayMs).
+     */
+    async markAttempt(
+      commandId: string,
+      error: CommandError,
+      delayMs?: (attempts: number) => number,
+    ): Promise<void> {
+      // One statement, no transaction: a screen may be writing in its own one meanwhile. Only
+      // the queue (one run at a time) changes attempts, so reading it first is safe.
+      const row = await db.first<{ attempts: number }>(
+        "SELECT attempts FROM command WHERE user_id = ? AND id = ?",
+        [userId, commandId],
+      );
+      const attempts = (row?.attempts ?? 0) + 1;
+      const next = delayMs ? new Date(now().getTime() + delayMs(attempts)).toISOString() : null;
       await db.run(
-        "UPDATE command SET attempts = attempts + 1, error = ?, updated_at = ? WHERE user_id = ? AND id = ?",
-        [JSON.stringify(error), stamp(), userId, commandId],
+        "UPDATE command SET attempts = ?, error = ?, next_attempt_at = ?, updated_at = ? WHERE user_id = ? AND id = ?",
+        [attempts, JSON.stringify(error), next, stamp(), userId, commandId],
       );
     },
 
-    async setBlocked(orderId: string, blocked: "unassigned" | null): Promise<void> {
+    async setBlocked(orderId: string, blocked: Blocked | null): Promise<void> {
       await db.run(
         "UPDATE visit SET blocked = ?, updated_at = ? WHERE user_id = ? AND order_id = ?",
         [blocked, stamp(), userId, orderId],
       );
+    },
+
+    /** Orders this phone holds a visit of (sent or not): sync asks the server about them. */
+    async heldOrders(): Promise<{ orderId: string; blocked: Blocked | null }[]> {
+      const rows = await db.all<{ order_id: string; blocked: string | null }>(
+        "SELECT order_id, blocked FROM visit WHERE user_id = ? ORDER BY updated_at DESC",
+        [userId],
+      );
+      return rows.map((row) => ({
+        orderId: row.order_id,
+        blocked: row.blocked === "unassigned" || row.blocked === "cancelled" ? row.blocked : null,
+      }));
     },
 
     async blockedOrders(): Promise<Set<string>> {
@@ -631,6 +718,21 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
     },
 
     /**
+     * "Odbaci lokalne podatke": only for an order the server reported cancelled. Removes the
+     * draft and its commands and returns the photo files to delete; null when refused.
+     */
+    async discard(orderId: string): Promise<string[] | null> {
+      return db.transaction(async (tx) => {
+        const visit = await tx.first<{ blocked: string | null }>(
+          "SELECT blocked FROM visit WHERE user_id = ? AND order_id = ?",
+          [userId, orderId],
+        );
+        if (visit?.blocked !== "cancelled") return null;
+        return removeVisit(tx, orderId);
+      });
+    },
+
+    /**
      * After the server accepted the submit and every command of the order is done: the draft
      * and its commands are removed; returns the photo files to delete. Refuses otherwise.
      */
@@ -645,17 +747,7 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
           [userId, orderId],
         );
         if (!visit?.submitted_at || (open?.n ?? 0) > 0) return [];
-        const files = await tx.all<{ file_uri: string }>(
-          "SELECT file_uri FROM visit_photo WHERE user_id = ? AND order_id = ? AND file_uri IS NOT NULL",
-          [userId, orderId],
-        );
-        for (const table of ["command", "visit_photo", "visit_reading", "visit_answer", "visit"]) {
-          await tx.run(`DELETE FROM ${table} WHERE user_id = ? AND order_id = ?`, [
-            userId,
-            orderId,
-          ]);
-        }
-        return files.map((f) => f.file_uri);
+        return removeVisit(tx, orderId);
       });
     },
   };

@@ -16,7 +16,7 @@ export class LocalFileError extends Error {
  */
 export type PhotoUploader = (fileUri: string, signedUrl: string) => Promise<{ status: number }>;
 
-// Every write returns the whole report; the app needs nothing from it yet (PR 3 syncs).
+// Every write returns the whole report; the app needs nothing from it (the order sync reads).
 const reportAck = z.object({ workOrder: z.object({ id: z.string(), status: z.string() }) });
 const uploadTicket = z.object({ signedUrl: z.string().nullable(), confirmed: z.boolean() });
 
@@ -88,6 +88,14 @@ export function createCommandExecutor(ports: { api: ApiClient; upload: PhotoUplo
         return;
       case "photo":
         await sendPhoto(command);
+        return;
+      case "removePhoto":
+        await api.send(
+          "DELETE",
+          `${path}/photos/${encodeURIComponent(command.payload.photoId)}`,
+          reportAck,
+          key,
+        );
         return;
       case "submit":
         await api.send("POST", `${path}/submit`, reportAck, { ...key, body: command.payload });

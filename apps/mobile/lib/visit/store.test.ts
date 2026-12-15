@@ -140,6 +140,7 @@ describe("what is not sent yet", () => {
     await store.markDone(`start-${order}`);
     await store.markFailed("a1", {
       kind: "badRequest",
+      reason: null,
       status: 400,
       code: "invalid",
       message: "x",
@@ -154,6 +155,7 @@ describe("what is not sent yet", () => {
     await store.saveAnswer(order, "a1", answer);
     await store.markFailed(`start-${order}`, {
       kind: "server",
+      reason: null,
       status: 500,
       code: null,
       message: "x",
@@ -169,6 +171,7 @@ describe("what is not sent yet", () => {
 describe("a failed command replaced by a newer one for the same thing", () => {
   const failure = {
     kind: "badRequest" as const,
+    reason: null,
     status: 422,
     code: "incomplete",
     message: "x",

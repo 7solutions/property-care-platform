@@ -23,7 +23,7 @@ const safeKey = (key: string) => key.replace(/[^A-Za-z0-9._-]/g, "_");
 /**
  * The Supabase session in the device's keychain/keystore (expo-secure-store), split into
  * chunks: `<key>` holds the number of chunks, `<key>.0`, `<key>.1`, … the parts. The session
- * is the only thing stored this way; work data goes to SQLite (field app PR 3).
+ * is the only thing stored this way; work data goes to SQLite (lib/visit/sql.ts).
  */
 export function createChunkedStorage(store: SecureStoreLike): AsyncStorageLike {
   async function count(key: string): Promise<number> {
