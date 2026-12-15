@@ -43,7 +43,7 @@ The app side of PR 3 (the server was 3a, below). Commands still go one by one th
   - `expo-dev-client`: for the development build.
 - **Development build:**
   - `apps/mobile/eas.json` has a `development` profile (development client, internal distribution, Android APK), plus `preview` and `production`.
-  - The Expo account, `eas init` and the Android package name are the owner's steps (docs/runbook.md, "Field app development build (EAS)"). Expo Go still runs the app; the background task is tested in the development build, since Expo Go is not a reliable place for it.
+  - The Expo account and `eas init` are the owner's steps. The Android package name is `com.sevensolutions.pcp.field` (answered 2026-12-15). Steps: docs/runbook.md, "Field app development build (EAS)". Expo Go still runs the app; the background task is tested in the development build, since Expo Go is not a reliable place for it.
 
 ## 2026-12-15 – Portal: dates and times in one format, one submission per form, LAN address in development
 
