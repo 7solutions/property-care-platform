@@ -2,6 +2,26 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-15 – Field app, PR 4: urgent findings, office phone, last visits, access details
+
+Decided with the user on 2026-12-15 (answers to the PR 4 plan).
+
+- **Urgent finding (FA-32):** only urgency "Hitno" (`urgent`) on an issue raises an alert.
+  - Table `field_alert` (migration 0032), one row per answer. Written only by the trigger `app.raise_field_alert`, and only when a technician at aal2 saves the answer (the office entering a report raises none). Audited (`insert`).
+  - The app shows a prompt "Hitan nalaz – odmah pozovite kancelariju" with a call button at the moment the technician picks "Hitno", and a red banner with the button on the item while it stays urgent. Nobody watches the portal at night, so the alert alone is not enough.
+  - Tapping call queues a new command `urgentCall` (`POST /api/v1/work-orders/{id}/urgent-call`, idempotent, also in `POST /api/v1/sync`). It runs after the answer that raised the alert. `public.record_urgent_call` stores the first tap's time (capped to now) on the alert and audits it; it returns null when the finding has no alert. After submit the call is not recorded (the order is closed and the server would answer 404).
+  - The portal polls `GET /api/v1/field-alerts` (office staff, RLS) every 30 s: a list "Hitni nalazi" on the dashboard with "Preuzeto" (`public.acknowledge_field_alert`, first one counts, audited), and a banner with the count on every other page. "Preuzeto" is a server action, not a cookie-authenticated POST route. Push and email come with the notifications module.
+- **Office phone:** `tenant.settings.phones` is a map by kind; the pilot has `office` only, so an on-call number can be added later.
+  - Set by admins in Postavke > Teren through `public.set_tenant_phone` (6–15 digits, +, spaces, ( ) / -; audited).
+  - Read by staff through `public.tenant_phones`, and sent to the app in `GET /api/v1/me` (`phones`).
+  - The app keeps the profile and fetches it again at most every 30 minutes after a sync, so a changed number arrives without signing in again. "Pozovi kancelariju" is on the order detail, the profile and the urgent prompt.
+- **Last visits:** `GET /api/v1/work-orders/{id}/history` (`public.field_recent_visits`), for the technician of an open order only.
+  - It returns the property's last 3 published reports (reviewed or invoiced), newest first: type, completion time, findings (item, room, result, note, urgency, resolved on site) and meter readings. No prices, internal or owner notes, or names.
+  - The app keeps them in a new local table `order_history` (step 3). They are fetched after each order sync when missing or older than 6 hours (at most 10 per sync), and removed with the order or once it is no longer open. Photos of the last visit (FA-12) are later (`docs/open-questions.md`).
+- **Access details:** still memory only. They are now hidden after 10 minutes, as soon as the app leaves the front (`background` or `inactive`), when the order is no longer open, and on sign-out (the screen unmounts) (`lib/visit/access.ts`).
+- **Fix in the visit service:** a change saved while the orders were being pulled was left for the next trigger; the run now loops until nothing is left.
+- Mutation set `0032-field-completion` (26 mutations, all detected). The E2E run (`pnpm e2e:field-visit`) covers the phone, the history, the alert with the recorded call and "Preuzeto".
+
 ## 2026-12-15 – Field app, PR 3b: offline orders, conflicts and sending in the background
 
 The app side of PR 3 (the server was 3a, below). Commands still go one by one through the single endpoints; the batch endpoint can wait (decided by the user, 2026-12-15).
