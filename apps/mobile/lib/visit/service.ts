@@ -243,7 +243,7 @@ export function createVisitService(ports: {
       notify();
     },
 
-    /** Removes one of the technician's photos before submit (FA-23). */
+    /** Removes one of the technician's photos before submit (decided 2026-12-14, docs/open-questions.md). */
     async removePhoto(orderId: string, photoId: string): Promise<void> {
       await store.removePhoto(orderId, ports.newId(), photoId);
       await changed();

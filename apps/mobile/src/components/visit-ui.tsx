@@ -56,7 +56,7 @@ export function Choice<T extends string>({
 
 /**
  * Thumbnails of the photos kept on this phone; photos only on the server show as a tile. With
- * onRemove (before submit), each photo can be removed after a confirmation (FA-23).
+ * onRemove (before submit), each photo can be removed after a confirmation (decided 2026-12-14).
  */
 export function PhotoStrip({
   photos,

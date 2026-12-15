@@ -28,7 +28,7 @@ The app side of PR 3 (the server was 3a, below). Commands still go one by one th
   - A held order no longer assigned is blocked "unassigned". Its data and queue stay on the phone, and there is no discard button.
   - When the order is assigned back, sync unblocks it and puts its failed commands back in the queue, which is sent at once.
   - A held order the server reports as cancelled is blocked "cancelled". Only then does "Odbaci lokalne podatke" appear, with a confirmation; it deletes the draft, its commands and its photo files (`store.discard`, refused otherwise).
-- **Removing one's own photo before submit (FA-23):**
+- **Removing one's own photo before submit (decided 2026-12-14, docs/open-questions.md):**
   - The photo is hidden at once, taken off its meter reading (as the server does) and `DELETE /work-orders/{id}/photos/{photoId}` is queued after the photo's own upload.
   - The local row and file stay (`visit_photo.removed_at`) until the visit is finished or discarded.
   - A meter reading without a photo is listed again under "Završi posjetu".
@@ -43,7 +43,7 @@ The app side of PR 3 (the server was 3a, below). Commands still go one by one th
   - `expo-dev-client`: for the development build.
 - **Development build:**
   - `apps/mobile/eas.json` has a `development` profile (development client, internal distribution, Android APK), plus `preview` and `production`.
-  - The Expo account, `eas init` and the Android package name are the owner's steps (docs/runbook.md, "Field app development build (EAS)"). Expo Go still runs the app; the background task is tested in the development build, since Expo Go is not a reliable place for it.
+  - The Expo account and `eas init` are the owner's steps. The Android package name is `com.sevensolutions.pcp.field` (answered 2026-12-15). Steps: docs/runbook.md, "Field app development build (EAS)". Expo Go still runs the app; the background task is tested in the development build, since Expo Go is not a reliable place for it.
 
 ## 2026-12-15 – Portal: dates and times in one format, one submission per form, LAN address in development
 

@@ -16,7 +16,7 @@ Run from `apps/mobile` (or use `pnpm --filter @pcp/mobile <script>` from the rep
 pnpm exec expo install <package>  # ALWAYS use instead of pnpm add — resolves SDK-compatible versions
 pnpm dev                          # start the dev server (expo start)
 pnpm typecheck                    # tsc --noEmit
-pnpm doctor                       # expo-doctor: dependency and config issues
+pnpm run doctor                   # expo-doctor: dependency and config issues (`run`: `pnpm doctor` is pnpm's own command)
 pnpm exec expo install --fix      # fix incompatible package versions
 ```
 
