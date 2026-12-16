@@ -2,6 +2,19 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-16 – Field app: urgent finding test on dev, "Hitno" made distinct, history for open orders
+
+Field test of PR #21: an issue the technician meant as urgent raised no alert and no prompt, and the order detail said the earlier visits were not loaded.
+
+- **What the data showed** (order of "Stan broj 17", 16.12.2026). Both issues are stored with urgency `high` and no `field_alert` exists. The answers' Idempotency-Key responses show the phone sent `normal`, then one change to `high`, and never `urgent`. The alert, the prompt and the portal behaved as decided ("only Hitno"); the middle choice ("Visoko"/"High") was taken for the urgent one.
+- **Change:**
+  - "Hitno" is now a red choice, with a line under the urgency row that says what each level does: Hitno alerts the office and asks for a call; Visoko is to be fixed soon, without a call.
+  - The card's answer logic and the prompt rule moved to `lib/visit/answer.ts`, with tests that choosing Hitno saves `urgent` and asks for the call.
+- **History:**
+  - The server gives it only while the order is open, so a completed order showed "not loaded yet" for ever. The section is now shown for open orders only.
+  - An open order without a copy fetches it at once (and keeps it) instead of waiting for the next sync.
+  - Checked on dev: `field_recent_visits` for the technician's open order on that property returns 2 visits that the app's schema accepts.
+
 ## 2026-12-16 – Field app: one local database connection and one write queue
 
 Bug found testing PR #21 in Expo Go: tapping "U redu" on several checklist items quickly showed "Uncaught (in promise) Error: database is locked". The answers were stored, but a save could have failed for real.

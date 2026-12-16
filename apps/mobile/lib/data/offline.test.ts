@@ -74,6 +74,11 @@ const online: FieldRepository = {
     calls.push("report");
     throw offline();
   },
+  async getHistory(id) {
+    calls.push(`history ${id}`);
+    if (fail) throw fail;
+    return { visits: [] };
+  },
 };
 
 beforeEach(async () => {
@@ -119,15 +124,36 @@ describe("offline repository (FA-04)", () => {
     await expect(repo.getReport(A)).rejects.toMatchObject({ kind: "offline" });
   });
 
-  it("the office phone and the last visits come from the phone's copy only", async () => {
+  it("the office phone and a kept history come from the phone's copy", async () => {
     const repo = createOfflineRepository({ online, cache, history });
     expect(await repo.officePhone()).toBeNull();
-    expect(await repo.history(A)).toBeNull();
     await cache.saveMe(me);
     await history.put(A, { visits: [] });
     fail = offline();
     expect(await repo.officePhone()).toBe("+387 51 123 456");
-    expect((await repo.history(A))?.visits).toEqual([]);
+    expect((await repo.history(A, "scheduled"))?.visits).toEqual([]);
+    expect(calls).toEqual([]);
+  });
+
+  it("an open order without a copy: the history is fetched at once and kept", async () => {
+    const repo = createOfflineRepository({ online, cache, history });
+    expect((await repo.history(A, "in_progress"))?.visits).toEqual([]);
+    expect(calls).toEqual([`history ${A}`]);
+    expect(await history.get(A)).not.toBeNull();
+    expect(await repo.history(A, "in_progress")).not.toBeNull();
+    expect(calls).toHaveLength(1);
+  });
+
+  it("without a connection: no copy yet (null), never an error", async () => {
+    const repo = createOfflineRepository({ online, cache, history });
+    fail = offline();
+    expect(await repo.history(A, "scheduled")).toBeNull();
+  });
+
+  it("a closed order has no history (the server shows it for open orders only)", async () => {
+    const repo = createOfflineRepository({ online, cache, history });
+    await history.put(A, { visits: [] });
+    expect(await repo.history(A, "completed")).toBeNull();
     expect(calls).toEqual([]);
   });
 });

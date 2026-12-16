@@ -1,3 +1,5 @@
+import { isOrderOpen } from "./answer";
+
 // Access details (key location, door and alarm codes, neighbour) are fetched on request, each
 // read audited on the server, and kept in the screen's memory only, never on disk (decided
 // 2026-12-09). Field app PR 4 (decided 2026-12-15) limits how long they stay shown: 10 minutes,
@@ -7,8 +9,6 @@
 export const accessVisibleMs = 10 * 60_000;
 
 export type AccessHideReason = "expired" | "background" | "closed";
-
-const openStatuses: ReadonlySet<string> = new Set(["scheduled", "in_progress"]);
 
 /** Why shown access details must be hidden now, or null while they may stay. */
 export function accessHideReason({
@@ -23,7 +23,7 @@ export function accessHideReason({
   appState: string | null | undefined;
   status: string;
 }): AccessHideReason | null {
-  if (!openStatuses.has(status)) return "closed";
+  if (!isOrderOpen(status)) return "closed";
   if (appState === "background" || appState === "inactive") return "background";
   if (now - shownAt >= accessVisibleMs) return "expired";
   return null;

@@ -16,6 +16,7 @@ import { officeFieldsText } from "../../../../../lib/offline/notice";
 import type { OfficeField } from "../../../../../lib/offline/orders";
 import { useTheme } from "../../../../../lib/use-theme";
 import { accessHideReason, accessTimeLeftMs } from "../../../../../lib/visit/access";
+import { isOrderOpen } from "../../../../../lib/visit/answer";
 import {
   Badge,
   Banner,
@@ -80,7 +81,7 @@ export default function OrderScreen() {
       </Section>
       {order.hasAccessDetails ? <AccessDetails orderId={order.id} status={order.status} /> : null}
       <PropertyDetails order={order} />
-      <History orderId={order.id} />
+      {isOrderOpen(order.status) ? <History orderId={order.id} status={order.status} /> : null}
       <Section title={t.order.checklist}>
         <Card>
           {order.checklist.length === 0 ? <Text color="inkMuted">{t.order.none}</Text> : null}
@@ -450,7 +451,7 @@ function AccessLine({ label, value }: { label: string; value: string | null }) {
  * The property's last published visits (field app PR 4): findings and meter readings from the
  * phone's copy, so they show without a connection. No prices, notes or names.
  */
-function History({ orderId }: { orderId: string }) {
+function History({ orderId, status }: { orderId: string; status: string }) {
   const theme = useTheme();
   const { repository } = useVisitService();
   const tick = useSyncTick();
@@ -458,13 +459,13 @@ function History({ orderId }: { orderId: string }) {
 
   useEffect(() => {
     let active = true;
-    quietly(repository.history(orderId), (value) => {
+    quietly(repository.history(orderId, status), (value) => {
       if (active) setHistory(value);
     });
     return () => {
       active = false;
     };
-  }, [repository, orderId, tick]);
+  }, [repository, orderId, status, tick]);
 
   if (history === undefined) return null;
   return (

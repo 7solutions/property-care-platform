@@ -150,6 +150,7 @@ The app runs in Expo Go: every native module it uses is part of Expo Go (locatio
 11. **Urgent findings, office phone, last visits, access details (field app PR 4):**
    - **Office phone:** as an admin, set it in the portal under Postavke > Teren (a wrong number is refused; a dispatcher sees it without the save button). In the app, "Pozovi kancelariju" on the order detail and the profile opens the dialer with it (a changed number arrives within 30 minutes, or after signing in again). Without a number, the app says so.
    - **Urgent finding:** in a visit, mark an issue "Hitno". The prompt "Hitan nalaz – odmah pozovite kancelariju" appears; "Pozovi kancelariju" opens the dialer. The item keeps a red banner with the button. In the portal, within 30 s, a red banner on every page counts the open urgent findings, and the dashboard lists it under "Hitni nalazi" with the time of the technician's call. "Preuzeto" removes it. "Visoko" or "Normalno" raise nothing.
+   - **Urgency levels:** "Hitno" is the red choice (the third); "Visoko" raises no alert and no prompt (as decided). The line under the choices says so.
    - **Last visits:** the order detail of an open order shows "Prethodne posjete" of the property (published reports only, findings and readings, no prices or names), also in airplane mode once loaded.
    - **Access details:** after "Prikaži podatke za pristup", they are hidden again after 10 minutes, when the app goes to the background (home button, app switcher), and when the order is no longer open; the app then says so.
 

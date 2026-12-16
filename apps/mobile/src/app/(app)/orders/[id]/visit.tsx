@@ -10,6 +10,7 @@ import { useState } from "react";
 import { ScrollView, Switch, View } from "react-native";
 import { interpolate } from "../../../../../lib/format";
 import { useTheme } from "../../../../../lib/use-theme";
+import { asksForUrgentCall, nextAnswer } from "../../../../../lib/visit/answer";
 import type { AnswerDraft, VisitDraft } from "../../../../../lib/visit/store";
 import {
   answerOf,
@@ -41,6 +42,7 @@ const resultOptions = answerResults.map((value) => ({ value, label: t.visit.resu
 const urgencyOptions = findingUrgencies.map((value) => ({
   value,
   label: t.visit.urgencyLevel[value],
+  tone: value === "urgent" ? ("danger" as const) : undefined,
 }));
 
 /**
@@ -148,22 +150,8 @@ function ItemCard({
   }
 
   const save = (change: Partial<AnswerDraft>) => {
-    const next: AnswerDraft = {
-      itemId: item.id,
-      roomId,
-      result: result ?? "ok",
-      note: note.trim() || null,
-      urgency: saved?.urgency ?? null,
-      resolvedOnSite: saved?.resolvedOnSite ?? false,
-      ...change,
-    };
-    if (next.result === "issue") {
-      if (!next.note) return;
-      next.urgency = next.urgency ?? "normal";
-    } else {
-      next.urgency = null;
-      next.resolvedOnSite = false;
-    }
+    const next = nextAnswer({ itemId: item.id, roomId, result, note, saved }, change);
+    if (!next) return;
     // Not stored: the card shows the stored answer again unless the technician retries.
     void runSave(
       () => service.answer(orderId, next),
@@ -179,7 +167,7 @@ function ItemCard({
 
   const chooseUrgency = (urgency: FindingUrgency) => {
     save({ urgency });
-    if (urgency === "urgent" && saved?.urgency !== "urgent") {
+    if (asksForUrgentCall(saved, urgency)) {
       promptUrgentCall(officePhone, recordCall);
     }
   };
@@ -237,6 +225,9 @@ function ItemCard({
             onChange={chooseUrgency}
             disabled={locked}
           />
+          <Text variant="caption" color="inkMuted">
+            {t.visit.urgencyHint}
+          </Text>
           {saved.urgency === "urgent" ? (
             <View style={{ gap: theme.space[2] }}>
               <Banner tone="danger">{t.office.urgentBanner}</Banner>

@@ -274,7 +274,8 @@
       "title": "Änderung nicht gespeichert",
       "message": "Die Änderung wurde nicht auf dem Telefon gespeichert. Bitte erneut versuchen. Wenn es sich wiederholt, die App schließen und neu öffnen; gespeicherte Daten bleiben erhalten.",
       "retry": "Erneut versuchen"
-    }
+    },
+    "urgencyHint": "Dringend: das Büro wird sofort gewarnt, und Sie rufen es an. Hoch: bald zu beheben, ohne Anruf."
   },
   "notifications": {
     "channel": "Aufträge"

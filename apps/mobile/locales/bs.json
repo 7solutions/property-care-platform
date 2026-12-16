@@ -274,7 +274,8 @@
       "title": "Promjena nije sačuvana",
       "message": "Promjena nije sačuvana na telefonu. Pokušajte ponovo. Ako se ponavlja, zatvorite i ponovo otvorite aplikaciju; sačuvani podaci ostaju.",
       "retry": "Pokušaj ponovo"
-    }
+    },
+    "urgencyHint": "Hitno: kancelarija odmah dobija upozorenje, a vi je pozovite. Visoko: problem treba riješiti uskoro, bez poziva."
   },
   "notifications": {
     "channel": "Nalozi"

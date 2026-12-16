@@ -1,5 +1,6 @@
 import { fieldHistorySchema, type FieldHistory, type FieldVisit } from "@pcp/shared";
 import { ApiError, type ApiClient } from "../api/client";
+import { isOrderOpen } from "../visit/answer";
 import type { SqlDb } from "../visit/sql";
 import type { OrderCache } from "./orders";
 
@@ -13,8 +14,6 @@ import type { OrderCache } from "./orders";
 export const historyMaxAgeMs = 6 * 60 * 60_000;
 /** At most this many fetches per sync, so a first sync with many orders stays short. */
 export const historyFetchesPerSync = 10;
-
-const openStatuses: ReadonlySet<string> = new Set(["scheduled", "in_progress"]);
 
 export type CachedHistory = { visits: FieldVisit[]; fetchedAt: string };
 
@@ -75,7 +74,7 @@ export async function refreshHistories({
 }): Promise<void> {
   const orders = await cache.list();
   const open = orders
-    .filter((order) => openStatuses.has(order.status))
+    .filter((order) => isOrderOpen(order.status))
     .sort((a, b) => (a.windowFrom ?? "").localeCompare(b.windowFrom ?? ""));
   const openIds = new Set(open.map((order) => order.id));
   const fetched = await history.fetchedAt();
