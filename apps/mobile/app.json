@@ -47,6 +47,12 @@
     ],
     "experiments": {
       "typedRoutes": true
+    },
+    "owner": "mladen1978",
+    "extra": {
+      "eas": {
+        "projectId": "1b09aa90-15b8-4044-aab2-3aaa55d109fd"
+      }
     }
   }
 }
