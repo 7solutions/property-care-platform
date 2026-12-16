@@ -153,6 +153,8 @@ The app runs in Expo Go: every native module it uses is part of Expo Go (locatio
    - **Last visits:** the order detail of an open order shows "Prethodne posjete" of the property (published reports only, findings and readings, no prices or names), also in airplane mode once loaded.
    - **Access details:** after "Prikaži podatke za pristup", they are hidden again after 10 minutes, when the app goes to the background (home button, app switcher), and when the order is no longer open; the app then says so.
 
+12. **Quick saves (fix of 2026-12-16, "database is locked"):** on an order with many checklist items, tap "U redu" on item after item as fast as you can, also with pull to refresh at the same time, and then in airplane mode. No red toast appears; after closing and reopening the visit, every answer is there, and "Čeka na slanje" goes away once online. If a save ever fails, the app says "Promjena nije sačuvana" with "Pokušaj ponovo".
+
 ## Field app development build (EAS)
 
 A development build is the app with its own native code and our texts in the permission dialogs, installed like a normal app; Metro still serves the JavaScript, as with Expo Go. It is needed to test sending in the background, and later for store builds. The profiles are in `apps/mobile/eas.json` (`development`: development client, internal distribution, an APK for Android). Run the commands in `apps/mobile`.

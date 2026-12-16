@@ -10,7 +10,10 @@ export type SqlDb = {
   run(sql: string, params?: SqlValue[]): Promise<void>;
   all<T>(sql: string, params?: SqlValue[]): Promise<T[]>;
   first<T>(sql: string, params?: SqlValue[]): Promise<T | null>;
-  /** Runs `fn` in one exclusive transaction: all of it is stored, or none. */
+  /**
+   * Runs `fn` in one write transaction: all of it is stored, or none. Inside, use only `tx`
+   * (lib/visit/serial-db.ts).
+   */
   transaction<T>(fn: (tx: SqlDb) => Promise<T>): Promise<T>;
 };
 

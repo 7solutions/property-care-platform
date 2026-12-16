@@ -30,6 +30,7 @@ import { SyncBanner } from "../../../../components/visit-ui";
 import { currentPosition, type Position } from "../../../../device";
 import { loadErrorText } from "../../../../error-text";
 import { CallOfficeButton, useOfficePhone } from "../../../../office";
+import { quietly, useSave } from "../../../../save";
 import { locale, t, useServices } from "../../../../services";
 import { useOrderDetail, useSyncTick } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
@@ -134,6 +135,7 @@ function VisitPanel({ order }: { order: FieldOrderDetail }) {
   const { repository } = useServices();
   const { service } = useVisitService();
   const { draft, loading } = useVisit(order.id);
+  const runSave = useSave();
   const [busy, setBusy] = useState<"locating" | "loading" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const visitPath = `/orders/${order.id}/visit` as const;
@@ -149,7 +151,7 @@ function VisitPanel({ order }: { order: FieldOrderDetail }) {
   function confirm(title: string, message: string, position: Position | null) {
     Alert.alert(title, message, [
       { text: t.visit.cancel, style: "cancel" },
-      { text: t.visit.startAnyway, onPress: () => void begin(position) },
+      { text: t.visit.startAnyway, onPress: () => void runSave(() => begin(position)) },
     ]);
   }
 
@@ -168,7 +170,7 @@ function VisitPanel({ order }: { order: FieldOrderDetail }) {
         );
         confirm(t.visit.farTitle, interpolate(t.visit.farMessage, { distance }), position);
       } else {
-        await begin(position);
+        await runSave(() => begin(position));
       }
     } finally {
       setBusy(null);
@@ -225,7 +227,7 @@ function OfficeChangeBanner({ orderId }: { orderId: string }) {
 
   useEffect(() => {
     let active = true;
-    void repository.officeChange(orderId).then((value) => {
+    quietly(repository.officeChange(orderId), (value) => {
       if (active) setFields(value);
     });
     return () => {
@@ -236,7 +238,7 @@ function OfficeChangeBanner({ orderId }: { orderId: string }) {
   if (!fields) return null;
   const dismiss = () => {
     setFields(null);
-    void repository.dismissOfficeChange(orderId);
+    quietly(repository.dismissOfficeChange(orderId), () => {});
   };
   return (
     <View style={{ gap: theme.space[2] }}>
@@ -456,7 +458,7 @@ function History({ orderId }: { orderId: string }) {
 
   useEffect(() => {
     let active = true;
-    void repository.history(orderId).then((value) => {
+    quietly(repository.history(orderId), (value) => {
       if (active) setHistory(value);
     });
     return () => {

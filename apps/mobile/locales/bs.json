@@ -269,6 +269,11 @@
       "not_own_photo": "Možete ukloniti samo svoje fotografije.",
       "time_spent_invalid": "Utrošeno vrijeme nije ispravno.",
       "incomplete": "Izvještaj nije potpun."
+    },
+    "saveFailed": {
+      "title": "Promjena nije sačuvana",
+      "message": "Promjena nije sačuvana na telefonu. Pokušajte ponovo. Ako se ponavlja, zatvorite i ponovo otvorite aplikaciju; sačuvani podaci ostaju.",
+      "retry": "Pokušaj ponovo"
     }
   },
   "notifications": {

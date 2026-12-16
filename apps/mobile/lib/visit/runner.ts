@@ -4,10 +4,11 @@ import type { Command, CommandError, VisitStore } from "./store";
 
 export type RunOutcome = {
   /**
-   * Why the run stopped early: no connection (or server trouble), a refused session, or the
-   * next command's waiting time after a failed try is not over (only when not forced).
+   * Why the run stopped early: no connection (or server trouble), a refused session, the next
+   * command's waiting time after a failed try is not over (only when not forced), or the phone's
+   * database failed (nothing is lost; the next sync tries again).
    */
-  stopped: null | "connection" | "unauthorized" | "waiting";
+  stopped: null | "connection" | "unauthorized" | "waiting" | "storage";
   /** Orders whose submit the server accepted in this run. */
   submitted: string[];
 };

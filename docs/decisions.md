@@ -2,6 +2,18 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-16 – Field app: one local database connection and one write queue
+
+Bug found testing PR #21 in Expo Go: tapping "U redu" on several checklist items quickly showed "Uncaught (in promise) Error: database is locked". The answers were stored, but a save could have failed for real.
+
+- **Cause:** every visit-store transaction used expo-sqlite's `withExclusiveTransactionAsync`, which opens a **second connection** for the transaction. Any write on the main connection meanwhile (the queue marking commands done, the order sync writing its copy, another answer's transaction) failed at once with `database is locked`, because no busy timeout was set. The screens fired the saves without handling the rejection, so it surfaced as a red toast.
+- **Fix:**
+  - One connection per JavaScript runtime (`src/local-db.ts`), shared by the screens, the queue, the order sync and the background task (all through `src/field.ts`). It opens with `PRAGMA journal_mode = WAL` and `busy_timeout = 5000`, so a second runtime (a background task started while the app is not running) waits instead of failing.
+  - Every statement and transaction goes through one FIFO queue (`lib/visit/serial-db.ts`). Transactions are `BEGIN IMMEDIATE … COMMIT` on the same connection, so no statement lands inside another caller's transaction and a user action simply waits a few milliseconds for the sync's write. A failed write rolls back alone; the queue goes on. Inside a transaction only its `tx` handle may be used (the outer one would wait for the transaction itself).
+  - The tests use the same queue over node:sqlite, with every statement yielding to the event loop. `lib/visit/concurrency.test.ts` runs 60 answer saves at the same time as the queue sending and the order sync writing, and checks that every answer and command is stored and sent once, in order. Without the queue, 4 of its 5 tests fail.
+  - `service.sync()` never rejects: a failure of the phone's database stops the run (`stopped: "storage"`, shown like "waiting to send") and the next sync tries again.
+  - Screens start saves through `useSave` (`src/save.ts`, `lib/visit/save.ts`). A failure shows "Promjena nije sačuvana" with "Pokušaj ponovo" (the same save again, safe because a failed save stored nothing) or "Odustani" (the card shows the stored answer again). Reads that screens show use `quietly`, which keeps what is shown. No promise from a screen is left unhandled.
+
 ## 2026-12-15 – Field app, PR 4: urgent findings, office phone, last visits, access details
 
 Decided with the user on 2026-12-15 (answers to the PR 4 plan).

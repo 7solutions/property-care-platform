@@ -6,6 +6,7 @@ import { rejectionText } from "../../lib/visit/rejection";
 import type { PhotoDraft } from "../../lib/visit/store";
 import { syncState } from "../../lib/visit/view";
 import { t } from "../services";
+import { useSave } from "../save";
 import { useVisit, useVisitService } from "../visit";
 import { Banner, Button, Text } from "./ui";
 
@@ -141,13 +142,14 @@ function PhotoTile({
 export function SyncBanner({ orderId }: { orderId: string }) {
   const theme = useTheme();
   const { service } = useVisitService();
+  const runSave = useSave();
   const { draft, commands } = useVisit(orderId);
   const [busy, setBusy] = useState(false);
   const state = syncState(draft, commands);
 
   const retry = () => {
     setBusy(true);
-    void service.retry(orderId).finally(() => setBusy(false));
+    void runSave(() => service.retry(orderId)).finally(() => setBusy(false));
   };
   const retryButton = (
     <Button label={t.visit.sync.retry} variant="secondary" busy={busy} onPress={retry} />
@@ -159,7 +161,7 @@ export function SyncBanner({ orderId }: { orderId: string }) {
       {
         text: t.visit.discardConfirm,
         style: "destructive",
-        onPress: () => void service.discard(orderId),
+        onPress: () => void runSave(() => service.discard(orderId)),
       },
     ]);
 
@@ -196,7 +198,7 @@ export function SyncBanner({ orderId }: { orderId: string }) {
   }
   if (state.pending > 0) {
     const stopped = service.lastOutcome().stopped;
-    const waiting = stopped === "connection" || stopped === "waiting";
+    const waiting = stopped === "connection" || stopped === "waiting" || stopped === "storage";
     return (
       <Banner tone={waiting ? "warning" : "info"}>
         {[

@@ -37,15 +37,18 @@ export function useVisitCamera(orderId: string) {
     if (checked.current) return;
     checked.current = true;
     void (async () => {
-      const target = await service.cameraTarget();
-      if (!target || target.orderId !== orderId) return;
       try {
-        const photo = await pendingPhoto(userId, target.photoId);
-        if (photo) await record(target.photoId, target, photo);
-      } catch {
-        Alert.alert(t.visit.photoFailed);
-      } finally {
+        const target = await service.cameraTarget();
+        if (!target || target.orderId !== orderId) return;
+        try {
+          const photo = await pendingPhoto(userId, target.photoId);
+          if (photo) await record(target.photoId, target, photo);
+        } catch {
+          Alert.alert(t.visit.photoFailed);
+        }
         await service.clearCameraTarget();
+      } catch {
+        // the camera target is only a help after Android stopped the app
       }
     })();
   }, [service, userId, orderId, record]);
@@ -64,7 +67,7 @@ export function useVisitCamera(orderId: string) {
         Alert.alert(t.visit.photoFailed);
         return null;
       } finally {
-        await service.clearCameraTarget();
+        await service.clearCameraTarget().catch(() => undefined);
         setBusyKey(null);
       }
     },

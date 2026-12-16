@@ -31,6 +31,7 @@ import {
 } from "../../../../components/ui";
 import { Choice, PhotoStrip, SyncBanner } from "../../../../components/visit-ui";
 import { loadErrorText } from "../../../../error-text";
+import { useSave } from "../../../../save";
 import { CallOfficeButton, promptUrgentCall, useOfficePhone } from "../../../../office";
 import { t } from "../../../../services";
 import { useVisitOrder } from "../../../../use-visit-order";
@@ -128,6 +129,7 @@ function ItemCard({
 }) {
   const theme = useTheme();
   const { service } = useVisitService();
+  const runSave = useSave();
   const officePhone = useOfficePhone();
   const saved = answerOf(draft, item.id, roomId);
   const photos = photosOf(draft, item.id, roomId);
@@ -162,11 +164,18 @@ function ItemCard({
       next.urgency = null;
       next.resolvedOnSite = false;
     }
-    void service.answer(orderId, next);
+    // Not stored: the card shows the stored answer again unless the technician retries.
+    void runSave(
+      () => service.answer(orderId, next),
+      () => {
+        setResult(saved?.result ?? null);
+        setNote(saved?.note ?? "");
+      },
+    );
   };
 
   /** Recorded on the finding's alert in the portal (FA-32), after the answer that raised it. */
-  const recordCall = () => void service.urgentCall(orderId, item.id, roomId);
+  const recordCall = () => void runSave(() => service.urgentCall(orderId, item.id, roomId));
 
   const chooseUrgency = (urgency: FindingUrgency) => {
     save({ urgency });
@@ -261,7 +270,11 @@ function ItemCard({
       ) : null}
       <PhotoStrip
         photos={photos}
-        onRemove={locked ? undefined : (photoId) => void service.removePhoto(orderId, photoId)}
+        onRemove={
+          locked
+            ? undefined
+            : (photoId) => void runSave(() => service.removePhoto(orderId, photoId))
+        }
       />
       {saved && !locked ? (
         <Button

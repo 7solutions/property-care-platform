@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Alert, Linking } from "react-native";
 import { telUrl } from "../lib/format";
 import { Button } from "./components/ui";
+import { quietly } from "./save";
 import { t } from "./services";
 import { useSyncTick } from "./use-visit-order";
 import { useVisitService } from "./visit";
@@ -16,7 +17,7 @@ export function useOfficePhone(): string | null {
   const [phone, setPhone] = useState<string | null>(null);
   useEffect(() => {
     let active = true;
-    void repository.officePhone().then((value) => {
+    quietly(repository.officePhone(), (value) => {
       if (active) setPhone(value);
     });
     return () => {

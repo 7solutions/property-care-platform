@@ -10,6 +10,7 @@ import { useVisitCamera } from "../../../../camera";
 import { Banner, Button, Card, Centered, Field, Loading, Text } from "../../../../components/ui";
 import { PhotoStrip, SyncBanner } from "../../../../components/visit-ui";
 import { loadErrorText } from "../../../../error-text";
+import { useSave } from "../../../../save";
 import { locale, t } from "../../../../services";
 import { useVisitOrder } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
@@ -75,6 +76,7 @@ function MeterCard({
 }) {
   const theme = useTheme();
   const { service } = useVisitService();
+  const runSave = useSave();
   const reading = draft.readings.find((r) => r.meterId === meter.id) ?? null;
   const photos = draft.photos.filter((p) => p.meterId === meter.id);
   const [text, setText] = useState(reading ? String(reading.value).replace(".", ",") : "");
@@ -92,7 +94,7 @@ function MeterCard({
     const value = parseReading(text);
     setInvalid(value === null);
     if (value === null) return;
-    void service.saveReading(orderId, meter, value, photoId);
+    void runSave(() => service.saveReading(orderId, meter, value, photoId));
   };
   const latestPhoto = () => photos.at(-1)?.id ?? null;
 
@@ -132,7 +134,11 @@ function MeterCard({
       {reading?.warning ? <Banner tone="warning">{t.visit.warning[reading.warning]}</Banner> : null}
       <PhotoStrip
         photos={photos}
-        onRemove={locked ? undefined : (photoId) => void service.removePhoto(orderId, photoId)}
+        onRemove={
+          locked
+            ? undefined
+            : (photoId) => void runSave(() => service.removePhoto(orderId, photoId))
+        }
       />
       {reading && !reading.photoId ? (
         <Text variant="caption" color="dangerInk">

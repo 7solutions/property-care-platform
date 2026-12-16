@@ -269,6 +269,11 @@
       "not_own_photo": "You can only remove your own photos.",
       "time_spent_invalid": "The time spent is not valid.",
       "incomplete": "The report is not complete."
+    },
+    "saveFailed": {
+      "title": "Change not saved",
+      "message": "The change was not saved on the phone. Please try again. If it keeps happening, close and reopen the app; saved data is kept.",
+      "retry": "Try again"
     }
   },
   "notifications": {

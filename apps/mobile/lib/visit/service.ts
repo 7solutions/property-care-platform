@@ -105,7 +105,7 @@ export function createVisitService(ports: {
       again = true;
       return running;
     }
-    running = (async () => {
+    running = (async (): Promise<RunOutcome> => {
       let outcome: RunOutcome;
       // A change saved while the orders are pulled sets `again` too: it is sent before the
       // run ends, not left for the next trigger.
@@ -118,10 +118,20 @@ export function createVisitService(ports: {
       } while (again && outcome.stopped === null);
       lastOutcome = outcome;
       return outcome;
-    })().finally(() => {
-      running = null;
-      notify();
-    });
+    })()
+      // Never rejects: callers fire it and forget (a change, the timer, the network listener).
+      // A failure of the phone's database stops this run; commands stay as they are.
+      .catch((error: unknown): RunOutcome => {
+        console.warn("[sync] stopped:", error instanceof Error ? error.message : error);
+        again = false;
+        force = true;
+        lastOutcome = { stopped: "storage", submitted: [] };
+        return lastOutcome;
+      })
+      .finally(() => {
+        running = null;
+        notify();
+      });
     return running;
   }
 

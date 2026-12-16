@@ -269,6 +269,11 @@
       "not_own_photo": "Sie können nur Ihre eigenen Fotos entfernen.",
       "time_spent_invalid": "Die aufgewendete Zeit ist ungültig.",
       "incomplete": "Der Bericht ist nicht vollständig."
+    },
+    "saveFailed": {
+      "title": "Änderung nicht gespeichert",
+      "message": "Die Änderung wurde nicht auf dem Telefon gespeichert. Bitte erneut versuchen. Wenn es sich wiederholt, die App schließen und neu öffnen; gespeicherte Daten bleiben erhalten.",
+      "retry": "Erneut versuchen"
     }
   },
   "notifications": {
