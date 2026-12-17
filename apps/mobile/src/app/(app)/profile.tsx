@@ -4,6 +4,8 @@ import { View } from "react-native";
 import { interpolate } from "../../../lib/format";
 import { useTheme } from "../../../lib/use-theme";
 import { Banner, Button, Card, Text } from "../../components/ui";
+import { CallOfficeButton, useOfficePhone } from "../../office";
+import { useSave } from "../../save";
 import { t } from "../../services";
 import { useSession } from "../../session";
 import { useUnsent, useVisitService } from "../../visit";
@@ -17,6 +19,8 @@ export default function ProfileScreen() {
   const unsent = useUnsent();
   const waiting = unsent.pending + unsent.failed;
   const [sending, setSending] = useState(false);
+  const officePhone = useOfficePhone();
+  const runSave = useSave();
 
   return (
     <View style={{ flex: 1, padding: theme.space[4], gap: theme.space[5] }}>
@@ -37,11 +41,12 @@ export default function ProfileScreen() {
             busy={sending}
             onPress={() => {
               setSending(true);
-              void service.retry().finally(() => setSending(false));
+              void runSave(() => service.retry()).finally(() => setSending(false));
             }}
           />
         </View>
       ) : null}
+      <CallOfficeButton phone={officePhone} />
       {/* Unsent visit data blocks sign-out, so it is never left behind unnoticed. */}
       <Button
         label={t.profile.signOut}

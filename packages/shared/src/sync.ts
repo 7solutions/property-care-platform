@@ -28,6 +28,7 @@ export const syncCommandTypes = [
   "photo",
   "removePhoto",
   "submit",
+  "urgentCall",
 ] as const;
 export type SyncCommandType = (typeof syncCommandTypes)[number];
 
@@ -44,7 +45,7 @@ const commandBase = {
 export const syncCommandSchema = z.discriminatedUnion("type", [
   z.object({
     ...commandBase,
-    type: z.enum(["start", "answers", "meterReadings", "photo", "submit"]),
+    type: z.enum(["start", "answers", "meterReadings", "photo", "submit", "urgentCall"]),
   }),
   z.object({ ...commandBase, type: z.literal("removePhoto"), photoId: uuid }),
 ]);
@@ -79,6 +80,8 @@ export function commandRoute(command: {
       return { method: "DELETE", path: `${order}/photos/${command.photoId}` };
     case "submit":
       return { method: "POST", path: `${order}/submit` };
+    case "urgentCall":
+      return { method: "POST", path: `${order}/urgent-call` };
   }
 }
 

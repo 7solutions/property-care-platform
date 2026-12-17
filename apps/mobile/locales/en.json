@@ -61,7 +61,7 @@
     "access": {
       "title": "Access details",
       "show": "Show access details",
-      "hint": "Every view is logged. The details are not stored on the phone.",
+      "hint": "Every view is recorded. The details are not stored on the phone and are hidden after 10 minutes.",
       "none": "There are no access details for this property.",
       "hide": "Hide",
       "keyLocation": "Key",
@@ -71,7 +71,8 @@
       "call": "Call {name}",
       "notes": "Notes",
       "unavailable": "Access details are available only while the order is scheduled or in progress.",
-      "error": "The access details could not be loaded."
+      "error": "The access details could not be loaded.",
+      "autoHidden": "The access details were hidden again (after 10 minutes, when the app went to the background or the order is no longer open)."
     },
     "officeChange": {
       "title": "The office changed the order",
@@ -82,7 +83,16 @@
       "priority": "priority",
       "dismiss": "OK"
     },
-    "offlineCopy": "No connection. Showing the order saved on the phone."
+    "offlineCopy": "No connection. Showing the order saved on the phone.",
+    "history": {
+      "title": "Earlier visits",
+      "none": "No published visits of this property.",
+      "notLoaded": "Earlier visits are not loaded yet; they are loaded at the next sync.",
+      "noFindings": "No findings.",
+      "readings": "Meter readings",
+      "resolved": "resolved on site",
+      "asOf": "As of {date}"
+    }
   },
   "profile": {
     "title": "Profile",
@@ -217,7 +227,8 @@
       "reading": "Reading",
       "photo": "Photo",
       "submit": "Sending the report",
-      "removePhoto": "Photo removal"
+      "removePhoto": "Photo removal",
+      "urgentCall": "Call to the office"
     },
     "cancelled": "The order was cancelled. This visit's data stays on the phone until you discard it.",
     "discard": "Discard local data",
@@ -258,9 +269,23 @@
       "not_own_photo": "You can only remove your own photos.",
       "time_spent_invalid": "The time spent is not valid.",
       "incomplete": "The report is not complete."
-    }
+    },
+    "saveFailed": {
+      "title": "Change not saved",
+      "message": "The change was not saved on the phone. Please try again. If it keeps happening, close and reopen the app; saved data is kept.",
+      "retry": "Try again"
+    },
+    "urgencyHint": "Urgent: the office is alerted at once and you call it. High: to be fixed soon, no call."
   },
   "notifications": {
     "channel": "Orders"
+  },
+  "office": {
+    "call": "Call the office",
+    "noPhone": "No office number is set in the portal. Contact the office another way.",
+    "urgentTitle": "Urgent finding – call the office now",
+    "urgentMessage": "The office sees the finding in the portal only when someone is there. At night and at weekends, call now.",
+    "later": "Later",
+    "urgentBanner": "Urgent finding – call the office now."
   }
 }

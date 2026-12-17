@@ -1,40 +1,36 @@
 import { DatabaseSync } from "node:sqlite";
+import { createSerialDb } from "./serial-db";
 import { migrateLocalDb, type SqlDb } from "./sql";
 
-/** An in-memory SQLite database for tests (node:sqlite), migrated like the app's. */
-export async function createTestLocalDb(): Promise<SqlDb & { close(): void }> {
+/**
+ * An in-memory SQLite database for tests (node:sqlite), behind the same queue as the app's
+ * (lib/visit/serial-db.ts) and migrated like it. `interleave` makes every statement yield to the
+ * event loop first (as the native driver does), so concurrent callers really interleave.
+ */
+export async function createTestLocalDb(
+  options: { interleave?: boolean } = {},
+): Promise<SqlDb & { close(): void }> {
   const raw = new DatabaseSync(":memory:");
-  let depth = 0;
-  const db: SqlDb & { close(): void } = {
+  const pause = () =>
+    options.interleave ? new Promise<void>((resolve) => setImmediate(resolve)) : undefined;
+  const db = createSerialDb({
     async exec(sql) {
+      await pause();
       raw.exec(sql);
     },
-    async run(sql, params = []) {
+    async run(sql, params) {
+      await pause();
       raw.prepare(sql).run(...params);
     },
-    async all<T>(sql: string, params: (string | number | null)[] = []) {
+    async all<T>(sql: string, params: (string | number | null)[]) {
+      await pause();
       return raw.prepare(sql).all(...params) as T[];
     },
-    async first<T>(sql: string, params: (string | number | null)[] = []) {
+    async first<T>(sql: string, params: (string | number | null)[]) {
+      await pause();
       return (raw.prepare(sql).get(...params) as T | undefined) ?? null;
     },
-    async transaction(fn) {
-      if (depth > 0) throw new Error("nested transaction");
-      depth++;
-      raw.exec("BEGIN IMMEDIATE");
-      try {
-        const result = await fn(db);
-        raw.exec("COMMIT");
-        return result;
-      } catch (error) {
-        raw.exec("ROLLBACK");
-        throw error;
-      } finally {
-        depth--;
-      }
-    },
-    close: () => raw.close(),
-  };
+  });
   await migrateLocalDb(db);
-  return db;
+  return Object.assign(db, { close: () => raw.close() });
 }

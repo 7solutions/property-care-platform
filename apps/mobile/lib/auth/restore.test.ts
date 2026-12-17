@@ -9,6 +9,7 @@ const technician: Me = {
   email: null,
   role: "technician",
   tenantId: "1b1d2c3e-4f50-4a6b-8c7d-9e0f1a2b3c4d",
+  phones: { office: null },
 };
 
 function fakeAuth(session: object | null, level: string | null = "aal2") {

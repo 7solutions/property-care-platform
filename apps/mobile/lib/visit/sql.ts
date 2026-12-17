@@ -10,7 +10,10 @@ export type SqlDb = {
   run(sql: string, params?: SqlValue[]): Promise<void>;
   all<T>(sql: string, params?: SqlValue[]): Promise<T[]>;
   first<T>(sql: string, params?: SqlValue[]): Promise<T | null>;
-  /** Runs `fn` in one exclusive transaction: all of it is stored, or none. */
+  /**
+   * Runs `fn` in one write transaction: all of it is stored, or none. Inside, use only `tx`
+   * (lib/visit/serial-db.ts).
+   */
   transaction<T>(fn: (tx: SqlDb) => Promise<T>): Promise<T>;
 };
 
@@ -125,6 +128,17 @@ const steps: string[] = [
   );
   ALTER TABLE command ADD COLUMN next_attempt_at TEXT;
   ALTER TABLE visit_photo ADD COLUMN removed_at TEXT;
+  `,
+  // Field app PR 4: the last published visits of an open order's property (findings and meter
+  // readings only), kept with the order and removed with it.
+  `
+  CREATE TABLE order_history (
+    user_id TEXT NOT NULL,
+    order_id TEXT NOT NULL,
+    fetched_at TEXT NOT NULL,
+    history TEXT NOT NULL,
+    PRIMARY KEY (user_id, order_id)
+  );
   `,
 ];
 

@@ -61,7 +61,7 @@
     "access": {
       "title": "Zugangsdaten",
       "show": "Zugangsdaten anzeigen",
-      "hint": "Jede Anzeige wird protokolliert. Die Daten werden nicht auf dem Telefon gespeichert.",
+      "hint": "Jede Anzeige wird protokolliert. Die Daten werden nicht auf dem Telefon gespeichert und nach 10 Minuten ausgeblendet.",
       "none": "Für dieses Objekt gibt es keine Zugangsdaten.",
       "hide": "Ausblenden",
       "keyLocation": "Schlüssel",
@@ -71,7 +71,8 @@
       "call": "{name} anrufen",
       "notes": "Hinweise",
       "unavailable": "Zugangsdaten sind nur verfügbar, solange der Auftrag geplant oder in Arbeit ist.",
-      "error": "Die Zugangsdaten konnten nicht geladen werden."
+      "error": "Die Zugangsdaten konnten nicht geladen werden.",
+      "autoHidden": "Die Zugangsdaten wurden wieder ausgeblendet (nach 10 Minuten, wenn die App in den Hintergrund geht oder der Auftrag nicht mehr offen ist)."
     },
     "officeChange": {
       "title": "Das Büro hat den Auftrag geändert",
@@ -82,7 +83,16 @@
       "priority": "Priorität",
       "dismiss": "OK"
     },
-    "offlineCopy": "Keine Verbindung. Angezeigt wird der auf dem Telefon gespeicherte Auftrag."
+    "offlineCopy": "Keine Verbindung. Angezeigt wird der auf dem Telefon gespeicherte Auftrag.",
+    "history": {
+      "title": "Frühere Besuche",
+      "none": "Keine veröffentlichten Besuche dieses Objekts.",
+      "notLoaded": "Frühere Besuche sind noch nicht geladen; sie werden bei der nächsten Synchronisierung geladen.",
+      "noFindings": "Keine Befunde.",
+      "readings": "Zählerstände",
+      "resolved": "vor Ort behoben",
+      "asOf": "Stand vom {date}"
+    }
   },
   "profile": {
     "title": "Profil",
@@ -217,7 +227,8 @@
       "reading": "Zählerstand",
       "photo": "Foto",
       "submit": "Bericht senden",
-      "removePhoto": "Foto entfernen"
+      "removePhoto": "Foto entfernen",
+      "urgentCall": "Anruf beim Büro"
     },
     "cancelled": "Der Auftrag wurde storniert. Die Daten dieses Besuchs bleiben auf dem Telefon, bis Sie sie verwerfen.",
     "discard": "Lokale Daten verwerfen",
@@ -258,9 +269,23 @@
       "not_own_photo": "Sie können nur Ihre eigenen Fotos entfernen.",
       "time_spent_invalid": "Die aufgewendete Zeit ist ungültig.",
       "incomplete": "Der Bericht ist nicht vollständig."
-    }
+    },
+    "saveFailed": {
+      "title": "Änderung nicht gespeichert",
+      "message": "Die Änderung wurde nicht auf dem Telefon gespeichert. Bitte erneut versuchen. Wenn es sich wiederholt, die App schließen und neu öffnen; gespeicherte Daten bleiben erhalten.",
+      "retry": "Erneut versuchen"
+    },
+    "urgencyHint": "Dringend: das Büro wird sofort gewarnt, und Sie rufen es an. Hoch: bald zu beheben, ohne Anruf."
   },
   "notifications": {
     "channel": "Aufträge"
+  },
+  "office": {
+    "call": "Büro anrufen",
+    "noPhone": "Im Portal ist keine Büronummer hinterlegt. Melden Sie sich auf anderem Weg beim Büro.",
+    "urgentTitle": "Dringender Befund – rufen Sie sofort das Büro an",
+    "urgentMessage": "Das Büro sieht den Befund im Portal erst, wenn jemand dort ist. Nachts und am Wochenende sofort anrufen.",
+    "later": "Später",
+    "urgentBanner": "Dringender Befund – rufen Sie sofort das Büro an."
   }
 }

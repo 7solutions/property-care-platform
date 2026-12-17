@@ -206,3 +206,25 @@ describe("a visit already in progress on the server (another phone, a reinstall)
     expect(await service.unsent()).toEqual({ pending: 0, failed: 0 });
   });
 });
+
+describe("the call after an urgent finding (FA-32)", () => {
+  it("is saved with the phone's time and sent after the answer", async () => {
+    await service.start(order, null);
+    await service.answer(order, {
+      itemId: "item-1",
+      roomId: null,
+      result: "issue",
+      note: "Pukla cijev",
+      urgency: "urgent",
+      resolvedOnSite: false,
+    });
+    await service.urgentCall(order, "item-1", null);
+    await service.idle();
+    expect(sent.map((c) => c.type)).toEqual(["start", "answer", "urgentCall"]);
+    expect(sent[2]!.payload).toEqual({
+      itemId: "item-1",
+      roomId: null,
+      calledAt: at.toISOString(),
+    });
+  });
+});

@@ -1,9 +1,11 @@
 import {
   fieldAccessSchema,
+  fieldHistorySchema,
   fieldOrderDetailSchema,
   fieldOrderListSchema,
   meSchema,
   type FieldAccess,
+  type FieldHistory,
   type FieldOrderDetail,
   type FieldOrderSummary,
   type Me,
@@ -28,6 +30,8 @@ export type FieldRepository = {
   getAccess(id: string): Promise<FieldAccess>;
   /** What is saved on the server for a visit in progress (to resume it on this phone). */
   getReport(id: string): Promise<FieldReport>;
+  /** The property's last published visits (open orders only; 404 otherwise). */
+  getHistory(id: string): Promise<FieldHistory>;
 };
 
 export function createOnlineRepository(api: ApiClient): FieldRepository {
@@ -46,5 +50,7 @@ export function createOnlineRepository(api: ApiClient): FieldRepository {
       api.get(`/api/v1/work-orders/${encodeURIComponent(id)}/access`, fieldAccessSchema),
     getReport: (id) =>
       api.get(`/api/v1/work-orders/${encodeURIComponent(id)}/report`, fieldReportSchema),
+    getHistory: (id) =>
+      api.get(`/api/v1/work-orders/${encodeURIComponent(id)}/history`, fieldHistorySchema),
   };
 }

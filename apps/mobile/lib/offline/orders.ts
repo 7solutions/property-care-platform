@@ -93,6 +93,10 @@ export function createOrderCache(db: SqlDb, userId: string, now: () => Date = ()
           userId,
           orderId,
         ]);
+        await tx.run("DELETE FROM order_history WHERE user_id = ? AND order_id = ?", [
+          userId,
+          orderId,
+        ]);
       }
     },
 

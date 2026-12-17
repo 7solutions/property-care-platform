@@ -1,7 +1,7 @@
 import { distanceMeters, startTooFar, type FieldAccess, type FieldOrderDetail } from "@pcp/shared";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { Alert, Linking, RefreshControl, ScrollView, View } from "react-native";
+import { Alert, AppState, Linking, RefreshControl, ScrollView, View } from "react-native";
 import { ApiError, problemOf } from "../../../../../lib/api/client";
 import {
   formatShortDate,
@@ -11,9 +11,12 @@ import {
   navigationUrl,
   telUrl,
 } from "../../../../../lib/format";
+import type { CachedHistory } from "../../../../../lib/offline/history";
 import { officeFieldsText } from "../../../../../lib/offline/notice";
 import type { OfficeField } from "../../../../../lib/offline/orders";
 import { useTheme } from "../../../../../lib/use-theme";
+import { accessHideReason, accessTimeLeftMs } from "../../../../../lib/visit/access";
+import { isOrderOpen } from "../../../../../lib/visit/answer";
 import {
   Badge,
   Banner,
@@ -27,6 +30,8 @@ import {
 import { SyncBanner } from "../../../../components/visit-ui";
 import { currentPosition, type Position } from "../../../../device";
 import { loadErrorText } from "../../../../error-text";
+import { CallOfficeButton, useOfficePhone } from "../../../../office";
+import { quietly, useSave } from "../../../../save";
 import { locale, t, useServices } from "../../../../services";
 import { useOrderDetail, useSyncTick } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
@@ -74,8 +79,9 @@ export default function OrderScreen() {
           <Text>{order.description?.trim() || t.order.noInstructions}</Text>
         </Card>
       </Section>
-      {order.hasAccessDetails ? <AccessDetails orderId={order.id} /> : null}
+      {order.hasAccessDetails ? <AccessDetails orderId={order.id} status={order.status} /> : null}
       <PropertyDetails order={order} />
+      {isOrderOpen(order.status) ? <History orderId={order.id} status={order.status} /> : null}
       <Section title={t.order.checklist}>
         <Card>
           {order.checklist.length === 0 ? <Text color="inkMuted">{t.order.none}</Text> : null}
@@ -130,6 +136,7 @@ function VisitPanel({ order }: { order: FieldOrderDetail }) {
   const { repository } = useServices();
   const { service } = useVisitService();
   const { draft, loading } = useVisit(order.id);
+  const runSave = useSave();
   const [busy, setBusy] = useState<"locating" | "loading" | null>(null);
   const [failure, setFailure] = useState<string | null>(null);
   const visitPath = `/orders/${order.id}/visit` as const;
@@ -145,7 +152,7 @@ function VisitPanel({ order }: { order: FieldOrderDetail }) {
   function confirm(title: string, message: string, position: Position | null) {
     Alert.alert(title, message, [
       { text: t.visit.cancel, style: "cancel" },
-      { text: t.visit.startAnyway, onPress: () => void begin(position) },
+      { text: t.visit.startAnyway, onPress: () => void runSave(() => begin(position)) },
     ]);
   }
 
@@ -164,7 +171,7 @@ function VisitPanel({ order }: { order: FieldOrderDetail }) {
         );
         confirm(t.visit.farTitle, interpolate(t.visit.farMessage, { distance }), position);
       } else {
-        await begin(position);
+        await runSave(() => begin(position));
       }
     } finally {
       setBusy(null);
@@ -221,7 +228,7 @@ function OfficeChangeBanner({ orderId }: { orderId: string }) {
 
   useEffect(() => {
     let active = true;
-    void repository.officeChange(orderId).then((value) => {
+    quietly(repository.officeChange(orderId), (value) => {
       if (active) setFields(value);
     });
     return () => {
@@ -232,7 +239,7 @@ function OfficeChangeBanner({ orderId }: { orderId: string }) {
   if (!fields) return null;
   const dismiss = () => {
     setFields(null);
-    void repository.dismissOfficeChange(orderId);
+    quietly(repository.dismissOfficeChange(orderId), () => {});
   };
   return (
     <View style={{ gap: theme.space[2] }}>
@@ -244,6 +251,7 @@ function OfficeChangeBanner({ orderId }: { orderId: string }) {
 
 function Header({ order }: { order: FieldOrderDetail }) {
   const theme = useTheme();
+  const officePhone = useOfficePhone();
   const window = formatWindow(order.windowFrom, order.windowTo);
   const address = [
     order.property.street,
@@ -281,6 +289,7 @@ function Header({ order }: { order: FieldOrderDetail }) {
         variant="secondary"
         onPress={() => void Linking.openURL(navigationUrl(order.property))}
       />
+      <CallOfficeButton phone={officePhone} />
     </View>
   );
 }
@@ -319,27 +328,49 @@ function PropertyDetails({ order }: { order: FieldOrderDetail }) {
 }
 
 type AccessState =
-  | { status: "hidden" }
+  | { status: "hidden"; autoHidden?: boolean }
   | { status: "loading" }
-  | { status: "shown"; access: FieldAccess }
+  | { status: "shown"; access: FieldAccess; shownAt: number }
   | { status: "failed"; message: string };
 
 /**
  * Access details (decided 2026-12-09): fetched only on tap, each fetch audited on the server,
  * kept in this component's memory only (never on disk) and dropped when the screen closes.
+ * Field app PR 4: also dropped after 10 minutes, when the app leaves the front and when the
+ * order is no longer open (lib/visit/access.ts); signing out unmounts the screen.
  */
-function AccessDetails({ orderId }: { orderId: string }) {
+function AccessDetails({ orderId, status }: { orderId: string; status: string }) {
   const theme = useTheme();
   const { repository } = useServices();
   const [state, setState] = useState<AccessState>({ status: "hidden" });
+  const shownAt = state.status === "shown" ? state.shownAt : null;
 
   // Forget the details when the screen closes (unmount) or shows another order.
   useEffect(() => () => setState({ status: "hidden" }), [orderId]);
 
+  useEffect(() => {
+    if (shownAt === null) return;
+    const hideIfDue = (appState = AppState.currentState) => {
+      if (accessHideReason({ shownAt, now: Date.now(), appState, status })) {
+        setState({ status: "hidden", autoHidden: true });
+      }
+    };
+    const timer = setTimeout(() => hideIfDue(), accessTimeLeftMs(shownAt, Date.now()));
+    // An order closed by a sync while shown: checked at once.
+    const check = setTimeout(() => hideIfDue(), 0);
+    const subscription = AppState.addEventListener("change", (next) => hideIfDue(next));
+    return () => {
+      clearTimeout(timer);
+      clearTimeout(check);
+      subscription.remove();
+    };
+  }, [shownAt, status]);
+
   async function show() {
     setState({ status: "loading" });
     try {
-      setState({ status: "shown", access: await repository.getAccess(orderId) });
+      const access = await repository.getAccess(orderId);
+      setState({ status: "shown", access, shownAt: Date.now() });
     } catch (error) {
       const message =
         error instanceof ApiError && error.kind === "notFound"
@@ -385,6 +416,9 @@ function AccessDetails({ orderId }: { orderId: string }) {
       ) : (
         <View style={{ gap: theme.space[2] }}>
           {state.status === "failed" ? <Banner tone="danger">{state.message}</Banner> : null}
+          {state.status === "hidden" && state.autoHidden ? (
+            <Banner tone="info">{t.order.access.autoHidden}</Banner>
+          ) : null}
           <Button
             label={t.order.access.show}
             onPress={() => void show()}
@@ -410,5 +444,87 @@ function AccessLine({ label, value }: { label: string; value: string | null }) {
         {value}
       </Text>
     </View>
+  );
+}
+
+/**
+ * The property's last published visits (field app PR 4): findings and meter readings from the
+ * phone's copy, so they show without a connection. No prices, notes or names.
+ */
+function History({ orderId, status }: { orderId: string; status: string }) {
+  const theme = useTheme();
+  const { repository } = useVisitService();
+  const tick = useSyncTick();
+  const [history, setHistory] = useState<CachedHistory | null | undefined>(undefined);
+
+  useEffect(() => {
+    let active = true;
+    quietly(repository.history(orderId, status), (value) => {
+      if (active) setHistory(value);
+    });
+    return () => {
+      active = false;
+    };
+  }, [repository, orderId, status, tick]);
+
+  if (history === undefined) return null;
+  return (
+    <Section title={t.order.history.title}>
+      {history === null ? (
+        <Text color="inkMuted">{t.order.history.notLoaded}</Text>
+      ) : history.visits.length === 0 ? (
+        <Text color="inkMuted">{t.order.history.none}</Text>
+      ) : (
+        history.visits.map((visit) => (
+          <Card key={visit.id}>
+            <Text variant="label" color="brand">
+              {t.workOrder.type[visit.type]}
+              {visit.completedAt ? ` · ${formatShortDate(visit.completedAt, locale)}` : ""}
+            </Text>
+            {visit.findings.length === 0 ? (
+              <Text color="inkMuted">{t.order.history.noFindings}</Text>
+            ) : (
+              visit.findings.map((finding, index) => (
+                <View key={index} style={{ gap: theme.space[1] }}>
+                  <Text>
+                    {[finding.itemLabel, finding.roomName].filter(Boolean).join(" · ") ||
+                      t.visit.result[finding.result]}
+                  </Text>
+                  <Text variant="caption" color="inkMuted">
+                    {[
+                      t.visit.result[finding.result],
+                      finding.urgency ? t.visit.urgencyLevel[finding.urgency] : null,
+                      finding.resolvedOnSite ? t.order.history.resolved : null,
+                    ]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </Text>
+                  {finding.note ? <Text color="inkSecondary">{finding.note}</Text> : null}
+                </View>
+              ))
+            )}
+            {visit.readings.length > 0 ? (
+              <View style={{ gap: theme.space[1] }}>
+                <Text variant="caption" color="inkMuted">
+                  {t.order.history.readings}
+                </Text>
+                {visit.readings.map((reading) => (
+                  <Text key={reading.meterId}>
+                    {reading.label || t.property.meter[reading.meterType]}: {reading.value}{" "}
+                    {reading.unit}
+                    {reading.warning ? ` · ${t.visit.warning[reading.warning]}` : ""}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+          </Card>
+        ))
+      )}
+      {history ? (
+        <Text variant="caption" color="inkMuted">
+          {interpolate(t.order.history.asOf, { date: formatShortDate(history.fetchedAt, locale) })}
+        </Text>
+      ) : null}
+    </Section>
   );
 }

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ApiError } from "../lib/api/client";
 import type { CachedOrders } from "../lib/data/offline";
 import { useSession } from "./session";
+import { quietly } from "./save";
 import { useVisitService } from "./visit";
 
 export type OrdersState = {
@@ -26,7 +27,7 @@ export function useOrders(): OrdersState {
   const [refreshing, setRefreshing] = useState(false);
 
   const read = useCallback(() => {
-    void repository.cachedOrders().then((orders) => {
+    quietly(repository.cachedOrders(), (orders) => {
       setData(orders);
       setError(service.ordersError());
     });

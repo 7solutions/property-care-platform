@@ -6,6 +6,7 @@ import { AppState } from "react-native";
 import type { Command, Unsent, VisitDraft } from "../lib/visit/store";
 import { registerBackgroundSync } from "./background";
 import { fieldFor, type Field } from "./field";
+import { quietly } from "./save";
 import { orderOfNotice, prepareNotifications } from "./notifications";
 import { useServices } from "./services";
 
@@ -67,7 +68,7 @@ export function VisitProvider({
     let lastOrders = Date.now();
     const timer = setInterval(() => {
       if (AppState.currentState !== "active") return;
-      void service.unsent().then((unsent) => {
+      quietly(service.unsent(), (unsent) => {
         if (unsent.pending > 0 || Date.now() - lastOrders >= ordersEveryMs) {
           lastOrders = Date.now();
           void service.sync({ force: false });
@@ -116,11 +117,10 @@ export function useVisit(orderId: string): VisitView {
   });
 
   const reload = useCallback(() => {
-    void Promise.all([
-      service.get(orderId),
-      service.commands(orderId),
-      service.unsent(orderId),
-    ]).then(([draft, commands, unsent]) => setView({ draft, commands, unsent, loading: false }));
+    quietly(
+      Promise.all([service.get(orderId), service.commands(orderId), service.unsent(orderId)]),
+      ([draft, commands, unsent]) => setView({ draft, commands, unsent, loading: false }),
+    );
   }, [service, orderId]);
 
   useEffect(() => {
@@ -136,7 +136,7 @@ export function useUnsent(): Unsent {
   const { service } = useVisitService();
   const [unsent, setUnsent] = useState<Unsent>({ pending: 0, failed: 0 });
   useEffect(() => {
-    const read = () => void service.unsent().then(setUnsent);
+    const read = () => quietly(service.unsent(), setUnsent);
     read();
     return service.subscribe(read);
   }, [service]);

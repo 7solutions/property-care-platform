@@ -3,12 +3,14 @@ import {
   findingUrgencies,
   type AnswerResult,
   type FieldOrderDetail,
+  type FindingUrgency,
 } from "@pcp/shared";
 import { Stack, useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, Switch, View } from "react-native";
 import { interpolate } from "../../../../../lib/format";
 import { useTheme } from "../../../../../lib/use-theme";
+import { asksForUrgentCall, nextAnswer } from "../../../../../lib/visit/answer";
 import type { AnswerDraft, VisitDraft } from "../../../../../lib/visit/store";
 import {
   answerOf,
@@ -30,6 +32,8 @@ import {
 } from "../../../../components/ui";
 import { Choice, PhotoStrip, SyncBanner } from "../../../../components/visit-ui";
 import { loadErrorText } from "../../../../error-text";
+import { useSave } from "../../../../save";
+import { CallOfficeButton, promptUrgentCall, useOfficePhone } from "../../../../office";
 import { t } from "../../../../services";
 import { useVisitOrder } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
@@ -38,6 +42,7 @@ const resultOptions = answerResults.map((value) => ({ value, label: t.visit.resu
 const urgencyOptions = findingUrgencies.map((value) => ({
   value,
   label: t.visit.urgencyLevel[value],
+  tone: value === "urgent" ? ("danger" as const) : undefined,
 }));
 
 /**
@@ -126,6 +131,8 @@ function ItemCard({
 }) {
   const theme = useTheme();
   const { service } = useVisitService();
+  const runSave = useSave();
+  const officePhone = useOfficePhone();
   const saved = answerOf(draft, item.id, roomId);
   const photos = photosOf(draft, item.id, roomId);
   const key = `${item.id}/${roomId ?? ""}`;
@@ -143,23 +150,26 @@ function ItemCard({
   }
 
   const save = (change: Partial<AnswerDraft>) => {
-    const next: AnswerDraft = {
-      itemId: item.id,
-      roomId,
-      result: result ?? "ok",
-      note: note.trim() || null,
-      urgency: saved?.urgency ?? null,
-      resolvedOnSite: saved?.resolvedOnSite ?? false,
-      ...change,
-    };
-    if (next.result === "issue") {
-      if (!next.note) return;
-      next.urgency = next.urgency ?? "normal";
-    } else {
-      next.urgency = null;
-      next.resolvedOnSite = false;
+    const next = nextAnswer({ itemId: item.id, roomId, result, note, saved }, change);
+    if (!next) return;
+    // Not stored: the card shows the stored answer again unless the technician retries.
+    void runSave(
+      () => service.answer(orderId, next),
+      () => {
+        setResult(saved?.result ?? null);
+        setNote(saved?.note ?? "");
+      },
+    );
+  };
+
+  /** Recorded on the finding's alert in the portal (FA-32), after the answer that raised it. */
+  const recordCall = () => void runSave(() => service.urgentCall(orderId, item.id, roomId));
+
+  const chooseUrgency = (urgency: FindingUrgency) => {
+    save({ urgency });
+    if (asksForUrgentCall(saved, urgency)) {
+      promptUrgentCall(officePhone, recordCall);
     }
-    void service.answer(orderId, next);
   };
 
   const choose = (value: AnswerResult) => {
@@ -212,9 +222,23 @@ function ItemCard({
           <Choice
             options={urgencyOptions}
             value={saved.urgency ?? "normal"}
-            onChange={(urgency) => save({ urgency })}
+            onChange={chooseUrgency}
             disabled={locked}
           />
+          <Text variant="caption" color="inkMuted">
+            {t.visit.urgencyHint}
+          </Text>
+          {saved.urgency === "urgent" ? (
+            <View style={{ gap: theme.space[2] }}>
+              <Banner tone="danger">{t.office.urgentBanner}</Banner>
+              {/* After submit the order is closed: the call can still be made, not recorded. */}
+              <CallOfficeButton
+                phone={officePhone}
+                variant="danger"
+                onCall={locked ? undefined : recordCall}
+              />
+            </View>
+          ) : null}
           <View
             style={{
               flexDirection: "row",
@@ -237,7 +261,11 @@ function ItemCard({
       ) : null}
       <PhotoStrip
         photos={photos}
-        onRemove={locked ? undefined : (photoId) => void service.removePhoto(orderId, photoId)}
+        onRemove={
+          locked
+            ? undefined
+            : (photoId) => void runSave(() => service.removePhoto(orderId, photoId))
+        }
       />
       {saved && !locked ? (
         <Button

@@ -19,6 +19,7 @@ export type PhotoUploader = (fileUri: string, signedUrl: string) => Promise<{ st
 // Every write returns the whole report; the app needs nothing from it (the order sync reads).
 const reportAck = z.object({ workOrder: z.object({ id: z.string(), status: z.string() }) });
 const uploadTicket = z.object({ signedUrl: z.string().nullable(), confirmed: z.boolean() });
+const urgentCallAck = z.object({ calledOfficeAt: z.string().nullable() });
 
 const orderPath = (orderId: string) => `/api/v1/work-orders/${encodeURIComponent(orderId)}`;
 
@@ -99,6 +100,13 @@ export function createCommandExecutor(ports: { api: ApiClient; upload: PhotoUplo
         return;
       case "submit":
         await api.send("POST", `${path}/submit`, reportAck, { ...key, body: command.payload });
+        return;
+      case "urgentCall":
+        // Null when the finding has no alert (e.g. no longer urgent): nothing to record.
+        await api.send("POST", `${path}/urgent-call`, urgentCallAck, {
+          ...key,
+          body: command.payload,
+        });
         return;
     }
   };

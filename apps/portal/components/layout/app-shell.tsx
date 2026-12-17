@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Logo } from "@/components/brand/logo";
+import { UrgentAlertsBanner } from "@/components/field/urgent-alerts";
 import { canAct, type Session } from "@/lib/auth/access";
 import { getMessages } from "@/lib/i18n";
 import { NavLink } from "./nav-link";
@@ -48,6 +49,7 @@ export function AppShell({
                 <NavLink href="/settings/price-list">{t.nav.priceList}</NavLink>
                 <NavLink href="/settings/checklists">{t.nav.checklists}</NavLink>
                 <NavLink href="/settings/reports">{t.nav.reportSettings}</NavLink>
+                <NavLink href="/settings/field">{t.nav.fieldSettings}</NavLink>
               </>
             ) : null}
             {session.staffRole === "admin" ? <NavLink href="/users">{t.nav.users}</NavLink> : null}
@@ -62,7 +64,11 @@ export function AppShell({
           <SignOutButton label={t.auth.logout} />
         </div>
       </aside>
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="min-w-0 flex-1">
+        {/* Urgent findings from the field (FA-32): office staff, on every page. */}
+        {showNav && canAct(session, "workOrder.view") ? <UrgentAlertsBanner /> : null}
+        {children}
+      </div>
     </div>
   );
 }

@@ -59,7 +59,8 @@ export type VisitDraft = {
 
 export type Blocked = "unassigned" | "cancelled";
 
-export type CommandType = "start" | "answer" | "reading" | "photo" | "removePhoto" | "submit";
+export type CommandType =
+  "start" | "answer" | "reading" | "photo" | "removePhoto" | "submit" | "urgentCall";
 /** "superseded": a failed command replaced by a newer one for the same thing (closed). */
 export type CommandState = "pending" | "done" | "failed" | "superseded";
 
@@ -86,6 +87,8 @@ export type ReadingPayload = Omit<ReadingDraft, "warning">;
 export type PhotoPayload = Omit<PhotoDraft, "createdAt" | "fileUri"> & { fileUri: string };
 export type SubmitPayload = { timeSpentMinutes: number };
 export type RemovePhotoPayload = { photoId: string };
+/** The technician tapped "Pozovi kancelariju" after an urgent finding (FA-32), at calledAt. */
+export type UrgentCallPayload = { itemId: string; roomId: string | null; calledAt: string };
 
 type Payloads = {
   start: StartPayload;
@@ -94,6 +97,7 @@ type Payloads = {
   photo: PhotoPayload;
   removePhoto: RemovePhotoPayload;
   submit: SubmitPayload;
+  urgentCall: UrgentCallPayload;
 };
 
 export type Command = {
@@ -570,6 +574,21 @@ export function createVisitStore(db: SqlDb, userId: string, now: () => Date = ()
 
     async clearCameraTarget(): Promise<void> {
       await db.run("DELETE FROM camera_target WHERE user_id = ?", [userId]);
+    },
+
+    /**
+     * Records the call to the office after an urgent finding. Queued after the answer that
+     * raised the alert, so the server finds it; nothing in the draft changes.
+     */
+    async recordUrgentCall(
+      orderId: string,
+      commandId: string,
+      call: UrgentCallPayload,
+    ): Promise<void> {
+      await db.transaction(async (tx) => {
+        await requireVisit(tx, orderId);
+        await enqueue(tx, orderId, commandId, "urgentCall", call);
+      });
     },
 
     async setTimeSpent(orderId: string, minutes: number): Promise<void> {

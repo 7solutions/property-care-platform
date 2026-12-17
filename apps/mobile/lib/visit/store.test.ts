@@ -278,3 +278,34 @@ describe("kept for a visit across restarts", () => {
     expect(await store.cameraTarget()).toBeNull();
   });
 });
+
+describe("the call after an urgent finding (FA-32)", () => {
+  it("is queued after the answer that raised the alert, in the visit's order", async () => {
+    await start();
+    await store.saveAnswer(order, "answer-1", { ...answer, urgency: "urgent" });
+    await store.recordUrgentCall(order, "call-1", {
+      itemId: answer.itemId,
+      roomId: answer.roomId,
+      calledAt: "2030-01-10T08:05:00Z",
+    });
+    expect((await store.pendingCommands()).map((c) => [c.type, c.id, c.payload])).toEqual([
+      ["start", `start-${order}`, { latitude: 45.1, longitude: 17.2 }],
+      ["answer", "answer-1", { ...answer, urgency: "urgent" }],
+      [
+        "urgentCall",
+        "call-1",
+        { itemId: answer.itemId, roomId: answer.roomId, calledAt: "2030-01-10T08:05:00Z" },
+      ],
+    ]);
+  });
+
+  it("only for a visit started on this phone", async () => {
+    await expect(
+      store.recordUrgentCall(order, "call-1", {
+        itemId: answer.itemId,
+        roomId: null,
+        calledAt: "2030-01-10T08:05:00Z",
+      }),
+    ).rejects.toThrow(/not been started/);
+  });
+});

@@ -1,5 +1,6 @@
-// End-to-end check of the field app visit (PR 2), the sync server (PR 3a) and the app's order
-// sync, photo removal, blocking and discard (PR 3b) against the development project and a
+// End-to-end check of the field app visit (PR 2), the sync server (PR 3a), the app's order
+// sync, photo removal, blocking and discard (PR 3b), and the office phone, the last visits and
+// the urgent finding alert with the technician's call (PR 4) against the development project and a
 // running portal, as temporary users in the development tenant. The visit runs through the app's own code (local store on node:sqlite, command executor, queue,
 // service) with the real API client; only the phone's file upload is replaced by fetch. Cleanup
 // removes every row and Storage object it made (audit rows stay: append-only). Prints no keys,
@@ -8,7 +9,7 @@
 // Run from the repo root: pnpm e2e:field-visit (APP_ENV=development in .env.local; the portal at
 // http://localhost:3000, or set E2E_PORTAL). See docs/runbook.md.
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase rows without generated types */
-import { fieldOrderDetailSchema, meterWarning } from "@pcp/shared";
+import { fieldHistorySchema, fieldOrderDetailSchema, meSchema, meterWarning } from "@pcp/shared";
 import { createClient } from "@supabase/supabase-js";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -16,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { ApiError, createApiClient } from "../lib/api/client";
+import { createHistoryCache, refreshHistories } from "../lib/offline/history";
 import { createOrderCache } from "../lib/offline/orders";
 import { syncOrders, type SyncOrdersResult } from "../lib/offline/sync";
 import { createCommandExecutor, LocalFileError } from "../lib/visit/executor";
@@ -1381,6 +1383,153 @@ try {
   } finally {
     db3b.close();
   }
+
+  // --- PR 4: office phone, the last visits, the urgent finding and the call ------------------
+  const boss = await person("admin");
+  const before = must(
+    await admin.from("tenant").select("settings").eq("id", tenantId).single(),
+    "tenant settings",
+  ).settings?.phones?.office as string | undefined;
+  const testPhone = "+387 51 000 111";
+  try {
+    const set = await boss.sb.rpc("set_tenant_phone", { p_kind: "office", p_phone: testPhone });
+    const refused = await d.sb.rpc("set_tenant_phone", { p_kind: "office", p_phone: "051 1" });
+    check(
+      "office phone: an admin sets it, a dispatcher may not",
+      !set.error && refused.error?.code === "42501",
+      `${set.error?.message ?? ""} ${refused.error?.code}`,
+    );
+    const me4 = await phone(tech.token, tech.id, db).api.get("/api/v1/me", meSchema);
+    check("GET /me: the office phone for the technician", me4.phones.office === testPhone);
+
+    // The earlier visits, published by the office, are the property's history.
+    for (const id of orderIds.slice(0, 2)) {
+      const state = must(
+        await admin.from("work_order").select("status").eq("id", id).single(),
+        "earlier status",
+      ).status;
+      if (state === "completed") {
+        const p = await raw(d.token, "POST", `/work-orders/${id}/publish`, {});
+        if (p.status !== 200) throw new Error(`publish: ${p.status}`);
+      }
+    }
+    const urgentItem = randomUUID();
+    const urgentOrder = await order([
+      { id: urgentItem, text: "Curenje vode", photoRequired: false, perRoom: true },
+    ]);
+    const hist = await raw(tech.token, "GET", `/work-orders/${urgentOrder}/history`);
+    const parsed = fieldHistorySchema.safeParse(hist.json);
+    const keys = parsed.success
+      ? [...new Set(parsed.data.visits.flatMap((v) => Object.keys(v)))].sort().join(",")
+      : "";
+    check(
+      "history: the published earlier visits with their readings, nothing else",
+      hist.status === 200 &&
+        parsed.success &&
+        parsed.data.visits.length <= 3 &&
+        parsed.data.visits.some(
+          (v) => v.id === orderIds[1] && v.readings.some((r) => r.value === 1100),
+        ) &&
+        Object.keys(hist.json.visits[0] ?? {})
+          .sort()
+          .join(",") === keys &&
+        keys === "completedAt,findings,id,readings,type",
+      `${hist.status} ${JSON.stringify(hist.json)?.slice(0, 200)}`,
+    );
+    const other = await raw(tech2.token, "GET", `/work-orders/${urgentOrder}/history`);
+    check("history: another technician gets 404", other.status === 404, String(other.status));
+
+    // The app keeps it on the phone.
+    const cache4 = createOrderCache(db, tech.id);
+    const history4 = createHistoryCache(db, tech.id);
+    const app4 = phone(tech.token, tech.id, db);
+    await syncOrders({ api: app4.api, cache: cache4, store: app4.store });
+    await refreshHistories({ api: app4.api, cache: cache4, history: history4 });
+    check(
+      "app: the last visits are kept on the phone",
+      (await history4.get(urgentOrder))?.visits.some((v) => v.id === orderIds[1]) === true,
+    );
+
+    // "Hitno" raises the alert; the call is recorded on it.
+    await app4.service.start(urgentOrder, null);
+    await app4.service.answer(urgentOrder, {
+      itemId: urgentItem,
+      roomId: kitchen,
+      result: "issue",
+      note: "Pukla cijev ispod sudopera",
+      urgency: "urgent",
+      resolvedOnSite: false,
+    });
+    await app4.service.urgentCall(urgentOrder, urgentItem, kitchen);
+    await app4.service.idle();
+    const alert = must(
+      await admin
+        .from("field_alert")
+        .select("id, raised_by, called_office_at, acknowledged_at")
+        .eq("work_order_id", urgentOrder),
+      "alert",
+    );
+    check(
+      "urgent finding: one alert, raised by the technician, the call recorded",
+      alert.length === 1 &&
+        alert[0].raised_by === tech.id &&
+        alert[0].called_office_at !== null &&
+        alert[0].acknowledged_at === null,
+      JSON.stringify(alert),
+    );
+    check(
+      "…nothing left unsent on the phone",
+      (await app4.service.unsent(urgentOrder)).pending === 0,
+    );
+    const list = await raw(d.token, "GET", "/field-alerts");
+    check(
+      "portal: the office sees the open alert with the property and the call",
+      list.status === 200 &&
+        list.json.alerts.some(
+          (a: any) =>
+            a.id === alert[0]?.id &&
+            a.itemLabel === "Curenje vode" &&
+            a.roomName === "Kuhinja" &&
+            a.calledOfficeAt !== null,
+        ),
+      `${list.status} ${JSON.stringify(list.json)?.slice(0, 200)}`,
+    );
+    const techList = await raw(tech.token, "GET", "/field-alerts");
+    check(
+      "portal: a technician may not read alerts",
+      techList.status === 403,
+      String(techList.status),
+    );
+    const ack = await d.sb.rpc("acknowledge_field_alert", { p_alert_id: alert[0]?.id });
+    const after = await raw(d.token, "GET", "/field-alerts");
+    check(
+      'portal: "Preuzeto" takes it off the list',
+      !ack.error && !after.json.alerts.some((a: any) => a.id === alert[0]?.id),
+      ack.error?.message ?? "",
+    );
+    const audits = must(
+      await admin
+        .from("audit_log")
+        .select("action")
+        .eq("object_type", "field_alert")
+        .eq("object_id", alert[0]?.id),
+      "alert audit",
+    );
+    check(
+      "audit: raised, called and taken over",
+      audits.filter((a: any) => a.action === "insert").length === 1 &&
+        audits.filter((a: any) => a.action === "update").length === 2,
+      JSON.stringify(audits),
+    );
+  } finally {
+    // The development tenant's own office phone is put back.
+    const restored = await boss.sb.rpc("set_tenant_phone", {
+      p_kind: "office",
+      p_phone: before ?? null,
+    });
+    if (restored.error)
+      console.log(`cleanup FAILED for the office phone: ${restored.error.message}`);
+  }
 } catch (error) {
   failures++;
   console.log(
@@ -1422,6 +1571,9 @@ try {
       }
     }
     console.log(`cleanup: ${stray} unconfirmed uploads removed`);
+    // Urgent finding alerts (PR 4) point at answers and orders: they go first.
+    const alerts = await admin.from("field_alert").delete().in("work_order_id", orderIds);
+    if (alerts.error) console.log(`cleanup FAILED for alerts: ${alerts.error.message}`);
     const answers = await admin.from("checklist_answer").delete().in("work_order_id", orderIds);
     if (answers.error) console.log(`cleanup FAILED for answers: ${answers.error.message}`);
     const r = await admin

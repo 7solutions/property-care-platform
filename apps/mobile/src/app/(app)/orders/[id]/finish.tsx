@@ -23,6 +23,7 @@ import {
 } from "../../../../components/ui";
 import { SyncBanner } from "../../../../components/visit-ui";
 import { loadErrorText } from "../../../../error-text";
+import { quietly, useSave } from "../../../../save";
 import { t } from "../../../../services";
 import { useVisitOrder } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
@@ -39,6 +40,7 @@ export default function FinishScreen() {
   const { data: order, error, loading } = useVisitOrder(id);
   const visit = useVisit(id);
   const { service } = useVisitService();
+  const runSave = useSave();
   const [typed, setMinutes] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
   const [queuedHere, setQueuedHere] = useState(false);
@@ -51,7 +53,7 @@ export default function FinishScreen() {
       ? String(draft.timeSpentMinutes ?? defaultTimeSpentMinutes(draft.startedAt, new Date()))
       : "");
   useEffect(() => {
-    void service.lastSubmitError(id).then(setRefusal);
+    quietly(service.lastSubmitError(id), setRefusal);
   }, [service, id, visit.commands]);
 
   if (loading || visit.loading) return <Loading />;
@@ -87,7 +89,10 @@ export default function FinishScreen() {
     setInvalid(!ok);
     if (!ok) return;
     setQueuedHere(true);
-    void service.submit(id, value);
+    void runSave(
+      () => service.submit(id, value),
+      () => setQueuedHere(false),
+    );
   };
 
   return (

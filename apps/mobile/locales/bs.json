@@ -61,7 +61,7 @@
     "access": {
       "title": "Podaci za pristup",
       "show": "Prikaži podatke za pristup",
-      "hint": "Svaki prikaz se bilježi. Podaci se ne čuvaju na telefonu.",
+      "hint": "Svaki prikaz se bilježi. Podaci se ne čuvaju na telefonu i skrivaju se nakon 10 minuta.",
       "none": "Za ovaj objekat nema podataka za pristup.",
       "hide": "Sakrij",
       "keyLocation": "Ključ",
@@ -71,7 +71,8 @@
       "call": "Pozovi {name}",
       "notes": "Napomene",
       "unavailable": "Podaci za pristup dostupni su samo dok je nalog zakazan ili u toku.",
-      "error": "Podaci za pristup se nisu mogli učitati."
+      "error": "Podaci za pristup se nisu mogli učitati.",
+      "autoHidden": "Podaci za pristup su ponovo sakriveni (nakon 10 minuta, kad aplikacija ode u pozadinu ili kad nalog više nije otvoren)."
     },
     "officeChange": {
       "title": "Kancelarija je promijenila nalog",
@@ -82,7 +83,16 @@
       "priority": "prioritet",
       "dismiss": "U redu"
     },
-    "offlineCopy": "Nema veze. Prikazan je nalog sačuvan na telefonu."
+    "offlineCopy": "Nema veze. Prikazan je nalog sačuvan na telefonu.",
+    "history": {
+      "title": "Prethodne posjete",
+      "none": "Nema objavljenih posjeta ovog objekta.",
+      "notLoaded": "Prethodne posjete još nisu učitane; učitavaju se pri sljedećoj sinhronizaciji.",
+      "noFindings": "Bez nalaza.",
+      "readings": "Očitanja",
+      "resolved": "riješeno na licu mjesta",
+      "asOf": "Stanje od {date}"
+    }
   },
   "profile": {
     "title": "Profil",
@@ -217,7 +227,8 @@
       "reading": "Očitanje",
       "photo": "Fotografija",
       "submit": "Slanje izvještaja",
-      "removePhoto": "Uklanjanje fotografije"
+      "removePhoto": "Uklanjanje fotografije",
+      "urgentCall": "Poziv kancelariji"
     },
     "cancelled": "Nalog je otkazan. Podaci ove posjete ostaju na telefonu dok ih ne odbacite.",
     "discard": "Odbaci lokalne podatke",
@@ -258,9 +269,23 @@
       "not_own_photo": "Možete ukloniti samo svoje fotografije.",
       "time_spent_invalid": "Utrošeno vrijeme nije ispravno.",
       "incomplete": "Izvještaj nije potpun."
-    }
+    },
+    "saveFailed": {
+      "title": "Promjena nije sačuvana",
+      "message": "Promjena nije sačuvana na telefonu. Pokušajte ponovo. Ako se ponavlja, zatvorite i ponovo otvorite aplikaciju; sačuvani podaci ostaju.",
+      "retry": "Pokušaj ponovo"
+    },
+    "urgencyHint": "Hitno: kancelarija odmah dobija upozorenje, a vi je pozovite. Visoko: problem treba riješiti uskoro, bez poziva."
   },
   "notifications": {
     "channel": "Nalozi"
+  },
+  "office": {
+    "call": "Pozovi kancelariju",
+    "noPhone": "Broj kancelarije nije postavljen u portalu. Javite se kancelariji drugim putem.",
+    "urgentTitle": "Hitan nalaz – odmah pozovite kancelariju",
+    "urgentMessage": "Kancelarija vidi nalaz u portalu tek kad je neko tamo. Noću i vikendom pozovite odmah.",
+    "later": "Kasnije",
+    "urgentBanner": "Hitan nalaz – odmah pozovite kancelariju."
   }
 }

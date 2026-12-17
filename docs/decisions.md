@@ -2,6 +2,51 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-16 – Field app: urgent finding test on dev, "Hitno" made distinct, history for open orders
+
+Field test of PR #21: an issue the technician meant as urgent raised no alert and no prompt, and the order detail said the earlier visits were not loaded.
+
+- **What the data showed** (order of "Stan broj 17", 16.12.2026). Both issues are stored with urgency `high` and no `field_alert` exists. The answers' Idempotency-Key responses show the phone sent `normal`, then one change to `high`, and never `urgent`. The alert, the prompt and the portal behaved as decided ("only Hitno"); the middle choice ("Visoko"/"High") was taken for the urgent one.
+- **Change:**
+  - "Hitno" is now a red choice, with a line under the urgency row that says what each level does: Hitno alerts the office and asks for a call; Visoko is to be fixed soon, without a call.
+  - The card's answer logic and the prompt rule moved to `lib/visit/answer.ts`, with tests that choosing Hitno saves `urgent` and asks for the call.
+- **History:**
+  - The server gives it only while the order is open, so a completed order showed "not loaded yet" for ever. The section is now shown for open orders only.
+  - An open order without a copy fetches it at once (and keeps it) instead of waiting for the next sync.
+  - Checked on dev: `field_recent_visits` for the technician's open order on that property returns 2 visits that the app's schema accepts.
+
+## 2026-12-16 – Field app: one local database connection and one write queue
+
+Bug found testing PR #21 in Expo Go: tapping "U redu" on several checklist items quickly showed "Uncaught (in promise) Error: database is locked". The answers were stored, but a save could have failed for real.
+
+- **Cause:** every visit-store transaction used expo-sqlite's `withExclusiveTransactionAsync`, which opens a **second connection** for the transaction. Any write on the main connection meanwhile (the queue marking commands done, the order sync writing its copy, another answer's transaction) failed at once with `database is locked`, because no busy timeout was set. The screens fired the saves without handling the rejection, so it surfaced as a red toast.
+- **Fix:**
+  - One connection per JavaScript runtime (`src/local-db.ts`), shared by the screens, the queue, the order sync and the background task (all through `src/field.ts`). It opens with `PRAGMA journal_mode = WAL` and `busy_timeout = 5000`, so a second runtime (a background task started while the app is not running) waits instead of failing.
+  - Every statement and transaction goes through one FIFO queue (`lib/visit/serial-db.ts`). Transactions are `BEGIN IMMEDIATE … COMMIT` on the same connection, so no statement lands inside another caller's transaction and a user action simply waits a few milliseconds for the sync's write. A failed write rolls back alone; the queue goes on. Inside a transaction only its `tx` handle may be used (the outer one would wait for the transaction itself).
+  - The tests use the same queue over node:sqlite, with every statement yielding to the event loop. `lib/visit/concurrency.test.ts` runs 60 answer saves at the same time as the queue sending and the order sync writing, and checks that every answer and command is stored and sent once, in order. Without the queue, 4 of its 5 tests fail.
+  - `service.sync()` never rejects: a failure of the phone's database stops the run (`stopped: "storage"`, shown like "waiting to send") and the next sync tries again.
+  - Screens start saves through `useSave` (`src/save.ts`, `lib/visit/save.ts`). A failure shows "Promjena nije sačuvana" with "Pokušaj ponovo" (the same save again, safe because a failed save stored nothing) or "Odustani" (the card shows the stored answer again). Reads that screens show use `quietly`, which keeps what is shown. No promise from a screen is left unhandled.
+
+## 2026-12-15 – Field app, PR 4: urgent findings, office phone, last visits, access details
+
+Decided with the user on 2026-12-15 (answers to the PR 4 plan).
+
+- **Urgent finding (FA-32):** only urgency "Hitno" (`urgent`) on an issue raises an alert.
+  - Table `field_alert` (migration 0032), one row per answer. Written only by the trigger `app.raise_field_alert`, and only when a technician at aal2 saves the answer (the office entering a report raises none). Audited (`insert`).
+  - The app shows a prompt "Hitan nalaz – odmah pozovite kancelariju" with a call button at the moment the technician picks "Hitno", and a red banner with the button on the item while it stays urgent. Nobody watches the portal at night, so the alert alone is not enough.
+  - Tapping call queues a new command `urgentCall` (`POST /api/v1/work-orders/{id}/urgent-call`, idempotent, also in `POST /api/v1/sync`). It runs after the answer that raised the alert. `public.record_urgent_call` stores the first tap's time (capped to now) on the alert and audits it; it returns null when the finding has no alert. After submit the call is not recorded (the order is closed and the server would answer 404).
+  - The portal polls `GET /api/v1/field-alerts` (office staff, RLS) every 30 s: a list "Hitni nalazi" on the dashboard with "Preuzeto" (`public.acknowledge_field_alert`, first one counts, audited), and a banner with the count on every other page. "Preuzeto" is a server action, not a cookie-authenticated POST route. Push and email come with the notifications module.
+- **Office phone:** `tenant.settings.phones` is a map by kind; the pilot has `office` only, so an on-call number can be added later.
+  - Set by admins in Postavke > Teren through `public.set_tenant_phone` (6–15 digits, +, spaces, ( ) / -; audited).
+  - Read by staff through `public.tenant_phones`, and sent to the app in `GET /api/v1/me` (`phones`).
+  - The app keeps the profile and fetches it again at most every 30 minutes after a sync, so a changed number arrives without signing in again. "Pozovi kancelariju" is on the order detail, the profile and the urgent prompt.
+- **Last visits:** `GET /api/v1/work-orders/{id}/history` (`public.field_recent_visits`), for the technician of an open order only.
+  - It returns the property's last 3 published reports (reviewed or invoiced), newest first: type, completion time, findings (item, room, result, note, urgency, resolved on site) and meter readings. No prices, internal or owner notes, or names.
+  - The app keeps them in a new local table `order_history` (step 3). They are fetched after each order sync when missing or older than 6 hours (at most 10 per sync), and removed with the order or once it is no longer open. Photos of the last visit (FA-12) are later (`docs/open-questions.md`).
+- **Access details:** still memory only. They are now hidden after 10 minutes, as soon as the app leaves the front (`background` or `inactive`), when the order is no longer open, and on sign-out (the screen unmounts) (`lib/visit/access.ts`).
+- **Fix in the visit service:** a change saved while the orders were being pulled was left for the next trigger; the run now loops until nothing is left.
+- Mutation set `0032-field-completion` (26 mutations, all detected). The E2E run (`pnpm e2e:field-visit`) covers the phone, the history, the alert with the recorded call and "Preuzeto".
+
 ## 2026-12-15 – Field app, PR 3b: offline orders, conflicts and sending in the background
 
 The app side of PR 3 (the server was 3a, below). Commands still go one by one through the single endpoints; the batch endpoint can wait (decided by the user, 2026-12-15).

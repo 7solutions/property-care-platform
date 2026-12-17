@@ -6,17 +6,21 @@ import { rejectionText } from "../../lib/visit/rejection";
 import type { PhotoDraft } from "../../lib/visit/store";
 import { syncState } from "../../lib/visit/view";
 import { t } from "../services";
+import { useSave } from "../save";
 import { useVisit, useVisitService } from "../visit";
 import { Banner, Button, Text } from "./ui";
 
-/** A row of choices (result, urgency); the chosen one is filled with the brand colour. */
+/**
+ * A row of choices (result, urgency); the chosen one is filled with the brand colour. A "danger"
+ * option (Hitno) is red, so it is never mistaken for its neighbour.
+ */
 export function Choice<T extends string>({
   options,
   value,
   onChange,
   disabled,
 }: {
-  options: readonly { value: T; label: string }[];
+  options: readonly { value: T; label: string; tone?: "danger" }[];
   value: T | null;
   onChange: (value: T) => void;
   disabled?: boolean;
@@ -26,6 +30,8 @@ export function Choice<T extends string>({
     <View style={{ flexDirection: "row", flexWrap: "wrap", gap: theme.space[2] }}>
       {options.map((option) => {
         const selected = option.value === value;
+        const accent = option.tone === "danger" ? theme.colors.danger : theme.colors.brand;
+        const ink = option.tone === "danger" ? "dangerInk" : "ink";
         return (
           <Pressable
             key={option.value}
@@ -38,13 +44,24 @@ export function Choice<T extends string>({
               paddingHorizontal: theme.space[3],
               borderRadius: theme.radius.md,
               borderWidth: 1,
-              borderColor: selected ? theme.colors.brand : theme.colors.lineStrong,
-              backgroundColor: selected ? theme.colors.brand : theme.colors.surfaceRaised,
+              borderColor: selected
+                ? accent
+                : option.tone === "danger"
+                  ? theme.colors.danger
+                  : theme.colors.lineStrong,
+              backgroundColor: selected
+                ? accent
+                : option.tone === "danger"
+                  ? theme.colors.dangerSoft
+                  : theme.colors.surfaceRaised,
               justifyContent: "center",
               opacity: disabled ? 0.6 : pressed ? 0.85 : 1,
             })}
           >
-            <Text variant="label" color={selected ? "onBrand" : "ink"}>
+            <Text
+              variant="label"
+              color={selected ? (option.tone === "danger" ? "onDanger" : "onBrand") : ink}
+            >
               {option.label}
             </Text>
           </Pressable>
@@ -141,13 +158,14 @@ function PhotoTile({
 export function SyncBanner({ orderId }: { orderId: string }) {
   const theme = useTheme();
   const { service } = useVisitService();
+  const runSave = useSave();
   const { draft, commands } = useVisit(orderId);
   const [busy, setBusy] = useState(false);
   const state = syncState(draft, commands);
 
   const retry = () => {
     setBusy(true);
-    void service.retry(orderId).finally(() => setBusy(false));
+    void runSave(() => service.retry(orderId)).finally(() => setBusy(false));
   };
   const retryButton = (
     <Button label={t.visit.sync.retry} variant="secondary" busy={busy} onPress={retry} />
@@ -159,7 +177,7 @@ export function SyncBanner({ orderId }: { orderId: string }) {
       {
         text: t.visit.discardConfirm,
         style: "destructive",
-        onPress: () => void service.discard(orderId),
+        onPress: () => void runSave(() => service.discard(orderId)),
       },
     ]);
 
@@ -196,7 +214,7 @@ export function SyncBanner({ orderId }: { orderId: string }) {
   }
   if (state.pending > 0) {
     const stopped = service.lastOutcome().stopped;
-    const waiting = stopped === "connection" || stopped === "waiting";
+    const waiting = stopped === "connection" || stopped === "waiting" || stopped === "storage";
     return (
       <Banner tone={waiting ? "warning" : "info"}>
         {[

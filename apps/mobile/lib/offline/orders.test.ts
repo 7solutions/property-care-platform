@@ -271,9 +271,24 @@ describe("me", () => {
       email: null,
       role: "technician" as const,
       tenantId: null,
+      phones: { office: "+387 51 123 456" },
     };
     await cache.saveMe(me);
     expect(await cache.me()).toEqual(me);
     expect(await createOrderCache(db, "tech-b").me()).toBeNull();
+  });
+
+  it("a profile saved before the office phone existed reads as no number", async () => {
+    await db.run("INSERT INTO sync_state (user_id, me) VALUES (?, ?)", [
+      "tech-c",
+      JSON.stringify({
+        id: "00000000-0000-4000-8000-0000000000cc",
+        fullName: "Ana",
+        email: null,
+        role: "technician",
+        tenantId: null,
+      }),
+    ]);
+    expect((await createOrderCache(db, "tech-c").me())?.phones).toEqual({ office: null });
   });
 });
