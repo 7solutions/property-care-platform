@@ -61,6 +61,7 @@ const matrix: { row: string; actions: Action[]; allowed: ActorRole[] }[] = [
   },
   { row: "Manage meters", actions: ["meter.manage"], allowed: ["admin", "dispatcher"] },
   { row: "Tenant settings (auto-publish)", actions: ["settings.manage"], allowed: ["admin"] },
+  { row: "Scheduled jobs (runs, failures)", actions: ["jobs.view"], allowed: ["admin"] },
   { row: "Prepare quote (Yes)", actions: ["quote.prepare"], allowed: ["admin", "dispatcher"] },
   { row: "Prepare quote (Suggest)", actions: ["quote.suggest"], allowed: ["technician"] },
   {

@@ -33,6 +33,7 @@ export const actions = [
   "report.enter",
   "meter.manage",
   "settings.manage",
+  "jobs.view",
   "quote.prepare",
   "quote.suggest",
   "quote.approve",
@@ -104,6 +105,8 @@ const rules: Record<Action, Rule> = {
   "meter.manage": office,
   // Tenant settings such as auto-publishing reports without findings (AP-45).
   "settings.manage": ["admin"],
+  // Scheduled jobs (decided 2026-12-17): their runs and failures, like the audit log.
+  "jobs.view": ["admin"],
   "quote.prepare": office,
   // Decided 2026-12-09: the office records phone and written decisions for the owner's side and
   // emergency approvals (audited); owners decide themselves in the app.
