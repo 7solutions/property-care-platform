@@ -4,6 +4,7 @@
  *   pnpm dlx --allow-build=supabase supabase@3.6.0 login   (once per machine)
  *   pnpm jobs:setup
  *
+ * 0. Refuses unless DATABASE_URL and NEXT_PUBLIC_SUPABASE_URL are the same Supabase project.
  * 1. Marks the database as development (app.deployment), unless it is marked already. A database
  *    marked anything else is refused, so is APP_ENV other than development.
  * 2. Checks that migration 0033 scheduled the jobs (pg_cron).
@@ -23,6 +24,7 @@ import { randomBytes } from "node:crypto";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { resolve } from "node:path";
+import { databaseProjectRef, pnpmCommand } from "./jobs-cli";
 import {
   connectDevelopment,
   databaseEnvironment,
@@ -36,11 +38,13 @@ const cli = ["dlx", "--allow-build=supabase", "supabase@3.6.0"];
 const functionName = "jobs-storage-cleanup";
 
 function supabase(args: string[]) {
-  const result = spawnSync("pnpm", [...cli, ...args], {
+  // No shell: the arguments reach the CLI exactly as given (pnpmCommand, jobs-cli.ts).
+  const { command, prefix } = pnpmCommand(process.env, process.platform, process.execPath);
+  const result = spawnSync(command, [...prefix, ...cli, ...args], {
     cwd: repoRoot,
     stdio: "inherit",
-    shell: process.platform === "win32",
   });
+  if (result.error) throw new Error(`Could not start pnpm: ${result.error.message}`);
   if (result.status !== 0) {
     throw new Error(
       `supabase ${args[0]} ${args[1] ?? ""} failed. Logged in? Run: pnpm dlx --allow-build=supabase supabase@3.6.0 login`,
@@ -63,6 +67,14 @@ async function ensureVaultSecret(sql: Sql, name: string, value: string, descript
 
 async function main() {
   const ref = projectRef();
+  // The marker is checked on DATABASE_URL, the function goes to NEXT_PUBLIC_SUPABASE_URL's
+  // project: both must be the same project. (The CLI's "production" label is only Supabase's
+  // name for a project's main branch; nothing here reads it.)
+  if (databaseProjectRef(required("DATABASE_URL")) !== ref) {
+    throw new Error(
+      "Refusing: DATABASE_URL and NEXT_PUBLIC_SUPABASE_URL are not the same Supabase project.",
+    );
+  }
   const sql = connectDevelopment("set up the scheduled jobs");
   try {
     const env = await databaseEnvironment(sql);
