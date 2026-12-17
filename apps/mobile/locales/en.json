@@ -100,7 +100,27 @@
     "signOut": "Sign out",
     "version": "Version {version}",
     "unsent": "You have unsent data ({count}). Send it before signing out. Without a connection, wait until it is back.",
-    "sendNow": "Send again"
+    "sendNow": "Send again",
+    "myOrders": "My orders · {name}",
+    "details": "My details",
+    "fullName": "Full name",
+    "phone": "Phone",
+    "phoneHint": "E.g. +387 65 123 456",
+    "save": "Save",
+    "saved": "Saved.",
+    "queued": "No connection. The change will be sent when the connection is back.",
+    "language": "App language",
+    "languageDevice": "Device language",
+    "languageNames": {
+      "bs": "Bosanski",
+      "de": "Deutsch",
+      "en": "English"
+    },
+    "notifications": "Notifications",
+    "notificationsHint": "Notifications about new and changed orders.",
+    "notificationsBlocked": "Notifications are turned off in the phone settings.",
+    "openSettings": "Open settings",
+    "password": "Change password"
   },
   "workOrder": {
     "type": {
@@ -268,7 +288,13 @@
       "photo_not_found": "The photo was not found on the server.",
       "not_own_photo": "You can only remove your own photos.",
       "time_spent_invalid": "The time spent is not valid.",
-      "incomplete": "The report is not complete."
+      "incomplete": "The report is not complete.",
+      "name_invalid": "The name is not valid (1 to 100 characters).",
+      "phone_invalid": "The phone number is not valid.",
+      "language_invalid": "The language is not valid. Update the app.",
+      "current_password_wrong": "The current password is wrong.",
+      "password_weak": "The new password is too weak. Choose a longer or less common one.",
+      "too_many_attempts": "Too many attempts. Try again in 15 minutes."
     },
     "saveFailed": {
       "title": "Change not saved",
@@ -287,5 +313,18 @@
     "urgentMessage": "The office sees the finding in the portal only when someone is there. At night and at weekends, call now.",
     "later": "Later",
     "urgentBanner": "Urgent finding – call the office now."
+  },
+  "password": {
+    "title": "Change password",
+    "current": "Current password",
+    "next": "New password",
+    "repeat": "Repeat the new password",
+    "rules": "At least 12 characters. You will be signed out on other devices.",
+    "tooShort": "The new password must have at least 12 characters.",
+    "tooLong": "The new password can have at most 72 characters.",
+    "mismatch": "The passwords do not match.",
+    "submit": "Change password",
+    "changed": "The password was changed. Other devices were signed out.",
+    "offline": "No connection. The password can only be changed with a connection."
   }
 }

@@ -100,7 +100,27 @@
     "signOut": "Abmelden",
     "version": "Version {version}",
     "unsent": "Sie haben nicht gesendete Daten ({count}). Bitte vor dem Abmelden senden. Ohne Verbindung warten, bis sie wieder besteht.",
-    "sendNow": "Erneut senden"
+    "sendNow": "Erneut senden",
+    "myOrders": "Meine Aufträge · {name}",
+    "details": "Meine Daten",
+    "fullName": "Vor- und Nachname",
+    "phone": "Telefon",
+    "phoneHint": "z. B. +387 65 123 456",
+    "save": "Speichern",
+    "saved": "Gespeichert.",
+    "queued": "Keine Verbindung. Die Änderung wird gesendet, sobald die Verbindung zurück ist.",
+    "language": "Sprache der App",
+    "languageDevice": "Sprache des Geräts",
+    "languageNames": {
+      "bs": "Bosanski",
+      "de": "Deutsch",
+      "en": "English"
+    },
+    "notifications": "Benachrichtigungen",
+    "notificationsHint": "Benachrichtigungen über neue und geänderte Aufträge.",
+    "notificationsBlocked": "Benachrichtigungen sind in den Telefoneinstellungen ausgeschaltet.",
+    "openSettings": "Einstellungen öffnen",
+    "password": "Passwort ändern"
   },
   "workOrder": {
     "type": {
@@ -268,7 +288,13 @@
       "photo_not_found": "Das Foto wurde auf dem Server nicht gefunden.",
       "not_own_photo": "Sie können nur Ihre eigenen Fotos entfernen.",
       "time_spent_invalid": "Die aufgewendete Zeit ist ungültig.",
-      "incomplete": "Der Bericht ist nicht vollständig."
+      "incomplete": "Der Bericht ist nicht vollständig.",
+      "name_invalid": "Der Name ist ungültig (1 bis 100 Zeichen).",
+      "phone_invalid": "Die Telefonnummer ist ungültig.",
+      "language_invalid": "Die Sprache ist ungültig. Aktualisieren Sie die App.",
+      "current_password_wrong": "Das aktuelle Passwort ist falsch.",
+      "password_weak": "Das neue Passwort ist zu schwach. Wählen Sie ein längeres oder weniger übliches.",
+      "too_many_attempts": "Zu viele Versuche. Versuchen Sie es in 15 Minuten erneut."
     },
     "saveFailed": {
       "title": "Änderung nicht gespeichert",
@@ -287,5 +313,18 @@
     "urgentMessage": "Das Büro sieht den Befund im Portal erst, wenn jemand dort ist. Nachts und am Wochenende sofort anrufen.",
     "later": "Später",
     "urgentBanner": "Dringender Befund – rufen Sie sofort das Büro an."
+  },
+  "password": {
+    "title": "Passwort ändern",
+    "current": "Aktuelles Passwort",
+    "next": "Neues Passwort",
+    "repeat": "Neues Passwort wiederholen",
+    "rules": "Mindestens 12 Zeichen. Auf anderen Geräten werden Sie abgemeldet.",
+    "tooShort": "Das neue Passwort muss mindestens 12 Zeichen haben.",
+    "tooLong": "Das neue Passwort darf höchstens 72 Zeichen haben.",
+    "mismatch": "Die Passwörter stimmen nicht überein.",
+    "submit": "Passwort ändern",
+    "changed": "Das Passwort wurde geändert. Andere Geräte wurden abgemeldet.",
+    "offline": "Keine Verbindung. Das Passwort kann nur mit Verbindung geändert werden."
   }
 }

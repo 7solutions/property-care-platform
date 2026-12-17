@@ -38,12 +38,14 @@ import { t } from "../../../../services";
 import { useVisitOrder } from "../../../../use-visit-order";
 import { useVisit, useVisitService } from "../../../../visit";
 
-const resultOptions = answerResults.map((value) => ({ value, label: t.visit.result[value] }));
-const urgencyOptions = findingUrgencies.map((value) => ({
-  value,
-  label: t.visit.urgencyLevel[value],
-  tone: value === "urgent" ? ("danger" as const) : undefined,
-}));
+// Built when shown, so a changed app language (profile) is followed.
+const resultOptions = () => answerResults.map((value) => ({ value, label: t.visit.result[value] }));
+const urgencyOptions = () =>
+  findingUrgencies.map((value) => ({
+    value,
+    label: t.visit.urgencyLevel[value],
+    tone: value === "urgent" ? ("danger" as const) : undefined,
+  }));
 
 /**
  * The checklist by room (FA-12..FA-21): OK / issue / couldn't check, a note and urgency for an
@@ -192,7 +194,7 @@ function ItemCard({
           {t.visit.photoRequired}
         </Text>
       ) : null}
-      <Choice options={resultOptions} value={result} onChange={choose} disabled={locked} />
+      <Choice options={resultOptions()} value={result} onChange={choose} disabled={locked} />
       {isIssue || result === "not_possible" ? (
         <Field
           label={t.visit.note}
@@ -220,7 +222,7 @@ function ItemCard({
             {t.visit.urgency}
           </Text>
           <Choice
-            options={urgencyOptions}
+            options={urgencyOptions()}
             value={saved.urgency ?? "normal"}
             onChange={chooseUrgency}
             disabled={locked}

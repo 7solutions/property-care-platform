@@ -42,6 +42,9 @@ const me: Me = {
   role: "technician",
   tenantId: null,
   phones: { office: "+387 51 123 456" },
+  phone: null,
+  appLanguage: null,
+  pushEnabled: true,
 };
 
 const offline = () => new ApiError("offline", null, "Network request failed");

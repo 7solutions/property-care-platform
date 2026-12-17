@@ -2,17 +2,74 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import Constants from "expo-constants";
 import { getLocales } from "expo-localization";
 import * as SecureStore from "expo-secure-store";
+import { useSyncExternalStore } from "react";
 import { AppState } from "react-native";
 import { createApiClient, type ApiClient } from "../lib/api/client";
 import { apiHostWarning, describeApiFailure } from "../lib/api/diagnostics";
 import { createChunkedStorage } from "../lib/auth/secure-storage";
 import { readConfig } from "../lib/config";
 import { createOnlineRepository, type FieldRepository } from "../lib/data/work-orders";
-import { getMessages, localeFromLanguage } from "../lib/i18n";
+import { getMessages, locales, resolveLocale, type Locale, type Messages } from "../lib/i18n";
 
-/** The UI language, from the device language when the app starts. */
-export const locale = localeFromLanguage(getLocales()[0]?.languageCode);
-export const t = getMessages(locale);
+// The UI language (decided 2026-12-17): the user's own choice from the profile, kept on the
+// phone too so the app starts in it offline, else the phone's language. Screens read `t` and
+// `locale` while rendering; a change replaces the texts in place and remounts the screens
+// (src/app/_layout.tsx, useLanguage).
+const deviceLanguage = () => getLocales()[0]?.languageCode ?? null;
+const languageKey = "app-language";
+
+function storedChoice(): Locale | null {
+  try {
+    const value = SecureStore.getItem(languageKey);
+    return value && (locales as readonly string[]).includes(value) ? (value as Locale) : null;
+  } catch {
+    return null;
+  }
+}
+
+let languageChoice: Locale | null = storedChoice();
+/** The language in use. Read it while rendering (it changes with the profile). */
+export let locale: Locale = resolveLocale(languageChoice, deviceLanguage());
+/** The texts in use: a copy whose sections are swapped when the language changes. */
+export const t: Messages = { ...getMessages(locale) };
+
+const languageListeners = new Set<() => void>();
+
+/** The user's choice (null: the phone's language). Applied at once and kept on the phone. */
+export function setLanguageChoice(choice: Locale | null): void {
+  if (choice !== languageChoice) {
+    languageChoice = choice;
+    const store = choice
+      ? SecureStore.setItemAsync(languageKey, choice)
+      : SecureStore.deleteItemAsync(languageKey);
+    void store.catch(() => undefined);
+  }
+  const next = resolveLocale(choice, deviceLanguage());
+  if (next === locale) return;
+  locale = next;
+  Object.assign(t, getMessages(next));
+  for (const listener of languageListeners) listener();
+}
+
+export function currentLanguageChoice(): Locale | null {
+  return languageChoice;
+}
+
+/** Re-renders with the language in use (the root remounts the screens on a change). */
+export function useLanguage(): Locale {
+  return useSyncExternalStore(subscribeLanguage, currentLocale);
+}
+
+function subscribeLanguage(listener: () => void): () => void {
+  languageListeners.add(listener);
+  return () => {
+    languageListeners.delete(listener);
+  };
+}
+
+function currentLocale(): Locale {
+  return locale;
+}
 
 /** `api` is for the visit queue only (src/visit.tsx); screens read through `repository`. */
 export type Services = { supabase: SupabaseClient; repository: FieldRepository; api: ApiClient };
@@ -77,4 +134,20 @@ export function useServices(): Services {
   const current = getServices();
   if (!current.ok) throw new Error(current.error);
   return current.value;
+}
+
+// A language picked on the profile screen remounts the screens (src/app/(app)/_layout.tsx);
+// the app then opens the profile again instead of leaving the technician on the order list.
+// A change that arrives from the server (another phone) does not.
+let profileLanguageChangeAt = 0;
+
+export function markLanguageChangeFromProfile(): void {
+  profileLanguageChangeAt = Date.now();
+}
+
+/** True once, within a few seconds of markLanguageChangeFromProfile. */
+export function takeLanguageChangeFromProfile(): boolean {
+  const recent = Date.now() - profileLanguageChangeAt < 5_000;
+  profileLanguageChangeAt = 0;
+  return recent;
 }

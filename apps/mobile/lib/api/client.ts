@@ -50,7 +50,7 @@ export function problemOf(error: ApiError): "connection" | "server" | "other" {
   return "other";
 }
 
-export type HttpMethod = "GET" | "POST" | "PUT" | "DELETE";
+export type HttpMethod = "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
 
 /**
  * One failed request, for the development log: what was called and what really went wrong.
@@ -107,7 +107,7 @@ export type ApiClient = {
   get<T extends z.ZodType>(path: string, schema: T): Promise<z.output<T>>;
   /** A write (field app commands): JSON body, and the command's id as Idempotency-Key. */
   send<T extends z.ZodType>(
-    method: "POST" | "PUT" | "DELETE",
+    method: "POST" | "PUT" | "PATCH" | "DELETE",
     path: string,
     schema: T,
     options?: SendOptions,

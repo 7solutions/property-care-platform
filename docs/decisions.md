@@ -2,6 +2,26 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-17 – Technician profile (field app, PR A of profile and push)
+
+Plan approved by the user on 2026-12-17 (two PRs: A the profile, B push). Migration 0034, mutation set `0034-technician-profile` (24 mutations, all detected; a 25th, the removed-user check inside `update_my_profile`, is left out as equivalent: `app.tenant_id()` already refuses a removed user).
+
+- **What the technician changes:** their own name, phone, app language and notification setting, on the app's profile screen. The "Moji nalozi" header shows their name.
+  - Everything goes through `public.update_my_profile(jsonb)` (only the keys given; validated: name 1–100 characters, the office phone's rule for the phone, bs/de/en or null for the language). Staff need two-factor login (aal2); owners and members may still rename themselves. **This changes the 2026-12-07 rule that staff keep their own profile at aal1:** a password alone no longer lets staff change anything (no screen used the aal1 rename; `two-factor.test.ts` now checks the refusal).
+  - The direct column grants of 0002 (`UPDATE (full_name, phone, language, updated_at)` for `authenticated`) are revoked: no user writes `profiles` directly any more. Role, tenant, e-mail, removal and assignments stay with the office, as before (role guards of 0002/0019, work order RLS); the tests check each.
+  - Name and phone changes are audited by a trigger, whoever makes them (`audit_profile_contact`); language and notifications are not.
+  - New columns: `profiles.app_language` (null: the phone's language; `language` stays the language of e-mails and documents) and `profiles.push_enabled` (default on).
+- **API:** `PATCH /api/v1/me` (Idempotency-Key; `api_idempotency` now accepts PATCH) returns the profile as `GET /api/v1/me`, which now includes `phone`, `appLanguage` and `pushEnabled`.
+- **Offline (a deviation from the plan):** the plan sent profile changes in the `/sync` batch. The batch and the app's queue are built around work orders (commands per order, blocking per order), so a profile change instead waits on the phone (SecureStore, one waiting change per user; a newer edit merges into it with a new key) and is sent right after each order sync, before the profile is read again. A change left waiting at sign-out stays under that user's id and is sent at their next sign-in.
+- **Password change:** `POST /api/v1/me/password` with the current and the new password (12–72 characters).
+  - The API checks the current password with Supabase Auth (a sign-in on a throwaway client, signed out locally right away), sets the new one as the caller's own session (`PUT /auth/v1/user` with the caller's token: Supabase Auth then ends the user's other sessions and keeps this one) and signs out the others once more explicitly (`signOut(token, "others")`). This device stays signed in. Not through the admin API: `updateUserById` with a password ends every session, this one too (found by the end-to-end run on dev).
+  - Attempts are kept in `password_change_attempt` (service role only): at most 5 failures in 15 minutes, then 429 `too_many_attempts`; attempts older than a day are deleted on the way. A change is audited (`password_changed`, never the password). The Idempotency-Key body hash is made from the user id, never from the passwords.
+  - Never stored on the phone: without a connection the app says so.
+- **Language in the app:** the choice is applied at once (texts swapped, the signed-in screens remounted, back on the profile) and kept on the phone and the server; "Jezik uređaja" follows the phone.
+- **Notifications:** with the setting off, the app shows no local notices about office changes. **Push replaces the earlier decision that local notifications are enough for the pilot** (2026-12-15): the server will send push messages on assignment, unassignment (an order returned to draft too), description and priority changes, PR B. Local notices then stay only for description and priority changes the app notices itself, and follow the same setting.
+- **Error texts:** new reasons `name_invalid`, `phone_invalid`, `language_invalid`, `current_password_wrong`, `password_weak`, `too_many_attempts` (texts in bs/de/en); new API error code `rate_limited` (429).
+- **No new dependencies.**
+
 ## 2026-12-17 – Scheduled jobs
 
 Plan approved by the user on 2026-12-17, with their answers and additions. Migration 0033, mutation set `0033-scheduled-jobs` (39 mutations, all detected).

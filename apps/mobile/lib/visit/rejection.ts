@@ -7,9 +7,13 @@ import type { CommandError } from "./store";
  * an unknown or missing reason gets the general text.
  */
 export function rejectionText(error: CommandError | null, messages: Messages): string {
+  if (error?.kind === "file") return messages.visit.rejection.file;
+  return reasonText(error?.reason ?? null, messages);
+}
+
+/** The same text for a bare reason code (profile and password refusals). */
+export function reasonText(reason: string | null, messages: Messages): string {
   const texts = messages.visit.rejection;
-  if (error?.kind === "file") return texts.file;
-  const reason = error?.reason;
   if (reason && Object.hasOwn(texts, reason)) return texts[reason as keyof typeof texts];
   return texts.general;
 }
