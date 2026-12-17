@@ -2,6 +2,40 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-17 – Scheduled jobs
+
+Plan approved by the user on 2026-12-17, with their answers and additions. Migration 0033, mutation set `0033-scheduled-jobs` (39 mutations, all detected).
+
+- **Where they run:** pg_cron inside the Supabase database, not the alarm worker (one more thing that must stay up) or GitHub Actions (secrets and database access outside Supabase).
+  - The database jobs run in `app.run_job(job, now, tenant)`, for every tenant in turn. Only the database owner (pg_cron) may call it.
+  - The Storage cleanup runs in the Edge Function `jobs-storage-cleanup`, because objects are removed only through the Storage API, never from `storage.objects`. pg_cron calls `app.request_storage_cleanup()`, which posts to the function through pg_net with the URL and a shared secret from Vault (`pcp_jobs_function_url`, `pcp_jobs_secret`). The function checks the secret (`PCP_JOBS_SECRET`, compared in constant time; it is deployed without JWT verification) and calls three service-role functions: `storage_cleanup_begin`, `_candidates` and `_finish`.
+  - Schedule (UTC): contract end 00:30, key expiry 00:35, Storage cleanup 00:45, monthly visits 01:00 on days 20–31, quote reminders every 15 minutes. Monthly generation runs every day from the 20th to the end of the month, so a missed 20th is made up the next day; the later runs create nothing new.
+- **Seeing that a job ran:** table `job_run`, one row per job, tenant and run, with status (running, succeeded, failed, skipped), counts and a short error. Admins of the tenant read it (RLS). Runs older than 90 days are deleted by the key expiry job.
+  - The portal's "Zakazani poslovi" page (Postavke, `jobs.view`, admins) shows each job's health: ok, late (no success within 26 hours for the daily jobs, 1 hour for the quote reminders), failed or never run.
+  - The dashboard shows admins a notice when a job needs attention.
+- **Safe to run twice:**
+  - Every job is idempotent: the monthly visits have a unique key, and reminder states and contract ends are set once.
+  - An overlapping run (advisory lock per job and tenant, or a run still `running`) is recorded as `skipped`. A `running` row older than an hour is marked failed, `abandoned`.
+  - A failing tenant is rolled back alone (subtransaction) and recorded as failed; the other tenants still run.
+- **Never against production from a development machine:**
+  - The development scripts (`pnpm jobs:setup`, `pnpm jobs:run`, `pnpm e2e:jobs`) refuse unless `APP_ENV=development` and the database itself is marked development.
+  - The marker is the one-row table `app.deployment` (`app.environment()`), set once per project. **Exception to rule 4:** it is a setting of the database, not tenant data, so it has no `tenant_id` or soft delete.
+  - Shorter cleanup ages (used by the end-to-end run) are accepted only by a database marked development; anywhere else they are raised to 1 day and 7 days.
+- **Monthly visits (on the 20th):**
+  - They stay unassigned drafts. The job suggests the technician of the property's most recent visit that is not cancelled, if that technician is still active (`work_order.suggested_technician_id`). The suggestion gives no access. The office confirms it in the schedule with one click ("Dodijeli: <ime>"), which is the real assignment. Later push notifications fire on assignment only, never on a suggestion.
+  - The "Generiši posjete" button suggests the same way.
+  - Each visit has a nominal date: the month's first day plus (k − 1) × days in month ÷ visits per month (`app.visit_date`), or its time window once planned. A contract ending during the month gets only the visits whose nominal date is on or before its end date. Before, every month a contract touched got all its visits. Pro-rata billing is still AP-34.
+- **Contract end (daily):** active contracts whose end date has passed become `ended`. The audit entry has no person and names the job (`audit_log.job`, from `app.job`).
+  - When a contract ends, by the job or by hand, its unassigned draft visits after the end date are cancelled (`cancel_reason = 'contract_ended'`, audited).
+  - Visits with a technician (assigned drafts, scheduled or in progress) are left alone and listed for the office in "Posjete nakon kraja ugovora" on the dashboard (`public.visits_after_contract_end()`, runs as the caller).
+  - `contract_rules` (0026) now lets exactly one change through on a contract past its end date: active → ended.
+- **Quote reminders (until notifications exist):** for sent quotes, `quote.owner_reminder_at` is set once 24 hours before the deadline, and `quote.dispatcher_alert_at` once at the deadline. `quoteReminderState` uses them. Quotes with the alert set are listed for dispatchers and admins in "Neodgovorene ponude" on the dashboard. The notifications module will send on these states.
+- **Storage cleanup (daily):** under each tenant's prefix in `property-photos` and `approval-evidence`, it removes objects without a row that are older than a day (unconfirmed uploads), and the objects of photos removed more than 7 days ago (grace period decided by the user). The photo is then marked `storage_removed_at`. It removes at most 500 objects per tenant and run, in batches of 100; what is left is removed the next night.
+- **Key expiry (daily):** deletes `api_idempotency` rows past `expires_at` (30 days).
+- **Deploy:**
+  - Development: the user runs `supabase login` once, then `pnpm jobs:setup`. The secret goes straight from Vault into the function's secrets and is never printed.
+  - Production: by hand from `docs/runbook.md`, "Scheduled jobs".
+
 ## 2026-12-16 – Field app: urgent finding test on dev, "Hitno" made distinct, history for open orders
 
 Field test of PR #21: an issue the technician meant as urgent raised no alert and no prompt, and the order detail said the earlier visits were not loaded.
@@ -344,7 +378,7 @@ The field app comes in four PRs: 1 foundation (this one: login, list, detail, on
   - Property, contract, visit month, visit number and origin never change. Only admins soft delete.
   - Audit (rule 7): status, technician, window, cancel reason and deletion. Templates: items, active and deletion.
 - Checklist templates: items `{ id, text, photoRequired, perRoom }`, per work order type and optionally per package; one active template per tenant, type and package (the default has no package). A work order copies the items when its template is set, so template edits never reach existing orders. The template must be active, of the order's type and of the tenant. Admins edit templates (`checklist.manage`), dispatchers read them. Orders entered by hand get the type's default template unless another is chosen.
-- Monthly visits (AP-40): `public.generate_monthly_visits(month, tenant)` creates the package's visits per month as drafts for every contract that runs in the month (active, or ended within it), with the package's template or the default visit template. It is idempotent through a unique key on (contract, month, visit number) that also covers cancelled and deleted visits, so they are never recreated. Every month a contract touches gets all its visits (pro-rata comes with AP-34). Only this month or later. Office staff run it for their tenant from the schedule ("Generiši posjete za <mjesec>"); the service role or the owner (a future monthly job, on the 20th: the scheduled jobs module, decided 2026-12-15, `docs/open-questions.md`) for one tenant or all. It runs as the caller, so RLS still applies to office staff.
+- Monthly visits (AP-40): `public.generate_monthly_visits(month, tenant)` creates the package's visits per month as drafts for every contract that runs in the month (active, or ended within it), with the package's template or the default visit template. It is idempotent through a unique key on (contract, month, visit number) that also covers cancelled and deleted visits, so they are never recreated. Every month a contract touches gets all its visits (pro-rata comes with AP-34; changed 2026-12-17: in the month a contract ends, only the visits up to its end date, see "Scheduled jobs"). Only this month or later. Office staff run it for their tenant from the schedule ("Generiši posjete za <mjesec>"); the service role or the owner (a future monthly job, on the 20th: the scheduled jobs module, decided 2026-12-15, `docs/open-questions.md`) for one tenant or all. It runs as the caller, so RLS still applies to office staff.
 - Technician access is written but switched off: `app.technician_access_enabled()` returns false (migration 0013), and every technician policy requires it. When the field app has two-factor login, a one-line migration replaces it to return true; the aal2 rule of `app.staff_role()` stays on top. Once on, a technician reads their assigned orders (scheduled, in progress, completed), those orders' properties, rooms and equipment, and the access details only while an order is open (scheduled or in progress). Never contracts or customers. Tested with the switch on and off.
 - Schedule (portal `/schedule`, schedule mockup): a week per technician (Monday first, local days), unassigned drafts beside it. Native HTML5 drag and drop moves an order to a technician and day, keeping its local time of day and length (no new dependency); a "Rasporedi" form does the same with keyboard or touch. Technicians have no area of their own, so a row shows the areas of that technician's orders in the week. Three size tokens were added for it (`schedule-label-width`, `schedule-day-min`, `schedule-aside-width`).
 - Seed: development visit checklists, a default plus one each for Basic, Comfort and Premium (not the company's real lists).
