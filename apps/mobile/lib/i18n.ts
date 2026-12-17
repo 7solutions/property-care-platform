@@ -24,3 +24,16 @@ export function localeFromLanguage(languageCode: string | null | undefined): Loc
   if (code === "de" || code === "en") return code;
   return defaultLocale;
 }
+
+/**
+ * The app's language: the user's own choice (profile, migration 0034) when there is one,
+ * otherwise the phone's language.
+ */
+export function resolveLocale(
+  choice: Locale | null | undefined,
+  deviceLanguage: string | null | undefined,
+): Locale {
+  return choice && (locales as readonly string[]).includes(choice)
+    ? choice
+    : localeFromLanguage(deviceLanguage);
+}

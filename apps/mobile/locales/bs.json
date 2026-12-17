@@ -100,7 +100,27 @@
     "signOut": "Odjava",
     "version": "Verzija {version}",
     "unsent": "Imate neposlane podatke ({count}). Pošaljite ih prije odjave. Bez veze sačekajte da se veza vrati.",
-    "sendNow": "Pošalji ponovo"
+    "sendNow": "Pošalji ponovo",
+    "myOrders": "Moji nalozi · {name}",
+    "details": "Moji podaci",
+    "fullName": "Ime i prezime",
+    "phone": "Telefon",
+    "phoneHint": "Npr. +387 65 123 456",
+    "save": "Sačuvaj",
+    "saved": "Sačuvano.",
+    "queued": "Nema veze. Promjena će se poslati kad se veza vrati.",
+    "language": "Jezik aplikacije",
+    "languageDevice": "Jezik uređaja",
+    "languageNames": {
+      "bs": "Bosanski",
+      "de": "Deutsch",
+      "en": "English"
+    },
+    "notifications": "Obavještenja",
+    "notificationsHint": "Obavještenja o novim i promijenjenim nalozima.",
+    "notificationsBlocked": "Obavještenja su isključena u postavkama telefona.",
+    "openSettings": "Otvori postavke",
+    "password": "Promijeni lozinku"
   },
   "workOrder": {
     "type": {
@@ -268,7 +288,13 @@
       "photo_not_found": "Fotografija nije pronađena na serveru.",
       "not_own_photo": "Možete ukloniti samo svoje fotografije.",
       "time_spent_invalid": "Utrošeno vrijeme nije ispravno.",
-      "incomplete": "Izvještaj nije potpun."
+      "incomplete": "Izvještaj nije potpun.",
+      "name_invalid": "Ime nije ispravno (1 do 100 znakova).",
+      "phone_invalid": "Broj telefona nije ispravan.",
+      "language_invalid": "Jezik nije ispravan. Ažurirajte aplikaciju.",
+      "current_password_wrong": "Trenutna lozinka nije tačna.",
+      "password_weak": "Nova lozinka je preslaba. Izaberite dužu ili manje uobičajenu.",
+      "too_many_attempts": "Previše pokušaja. Pokušajte ponovo za 15 minuta."
     },
     "saveFailed": {
       "title": "Promjena nije sačuvana",
@@ -287,5 +313,18 @@
     "urgentMessage": "Kancelarija vidi nalaz u portalu tek kad je neko tamo. Noću i vikendom pozovite odmah.",
     "later": "Kasnije",
     "urgentBanner": "Hitan nalaz – odmah pozovite kancelariju."
+  },
+  "password": {
+    "title": "Promjena lozinke",
+    "current": "Trenutna lozinka",
+    "next": "Nova lozinka",
+    "repeat": "Ponovite novu lozinku",
+    "rules": "Najmanje 12 znakova. Na ostalim uređajima bićete odjavljeni.",
+    "tooShort": "Nova lozinka mora imati najmanje 12 znakova.",
+    "tooLong": "Nova lozinka može imati najviše 72 znaka.",
+    "mismatch": "Lozinke se ne podudaraju.",
+    "submit": "Promijeni lozinku",
+    "changed": "Lozinka je promijenjena. Ostali uređaji su odjavljeni.",
+    "offline": "Nema veze. Lozinka se može promijeniti samo uz vezu."
   }
 }

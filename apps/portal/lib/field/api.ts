@@ -76,7 +76,7 @@ export async function getMe(caller: ReportCaller): Promise<Me> {
   const [profile, phones] = await Promise.all([
     caller.supabase
       .from("profiles")
-      .select("id, full_name, email, role, tenant_id")
+      .select("id, full_name, email, role, tenant_id, phone, app_language, push_enabled")
       .eq("id", caller.session.userId)
       .maybeSingle<{
         id: string;
@@ -84,6 +84,9 @@ export async function getMe(caller: ReportCaller): Promise<Me> {
         email: string | null;
         role: string | null;
         tenant_id: string | null;
+        phone: string | null;
+        app_language: string | null;
+        push_enabled: boolean;
       }>(),
     caller.supabase.rpc("tenant_phones"),
   ]);
@@ -98,6 +101,9 @@ export async function getMe(caller: ReportCaller): Promise<Me> {
     email: data.email,
     role: data.role,
     tenantId: data.tenant_id,
+    phone: data.phone,
+    appLanguage: data.app_language,
+    pushEnabled: data.push_enabled,
     // A number that no longer passes the rule (set before it existed) is shown as none.
     phones: phones.data ?? undefined,
   });

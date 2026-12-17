@@ -56,6 +56,9 @@ describe("many saves while the queue and the order sync write", () => {
             role: "technician",
             tenantId: null,
             phones: { office: null },
+            phone: null,
+            appLanguage: null,
+            pushEnabled: true,
           });
           syncWrites++;
         }

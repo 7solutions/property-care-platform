@@ -2,6 +2,7 @@ import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { officeChangeNotice } from "../lib/offline/notice";
 import type { OfficeChange } from "../lib/offline/sync";
+import { notificationsEnabled } from "./me";
 import { t } from "./services";
 
 /** Android notification channel of the order notices (the user can mute it in settings). */
@@ -37,9 +38,25 @@ export async function prepareNotifications(): Promise<void> {
   }
 }
 
+/**
+ * Whether the phone lets the app show notifications; asks once more when Android still may.
+ * False: blocked in the phone's settings (the profile offers a link there).
+ */
+export async function notificationPermission(ask: boolean): Promise<boolean> {
+  try {
+    const current = await Notifications.getPermissionsAsync();
+    if (current.granted) return true;
+    if (ask && current.canAskAgain) return (await Notifications.requestPermissionsAsync()).granted;
+    return false;
+  } catch {
+    return false;
+  }
+}
+
 /** "Kancelarija je promijenila nalog: …", one local notification per changed order. */
 export async function notifyOfficeChanges(changes: readonly OfficeChange[]): Promise<void> {
-  if (changes.length === 0) return;
+  // The user's setting (profile) turns the notices off too, not only push.
+  if (changes.length === 0 || !notificationsEnabled()) return;
   try {
     if (!(await Notifications.getPermissionsAsync()).granted) return;
     for (const change of changes) {

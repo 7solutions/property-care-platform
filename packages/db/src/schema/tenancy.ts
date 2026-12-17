@@ -59,6 +59,13 @@ export const profiles = pgTable(
     phone: text("phone"),
     language: languageEnum("language").notNull().default("bs"),
     role: staffRoleEnum("role"),
+    /**
+     * The field app's language chosen by the user; null follows the phone's language (decided
+     * 2026-12-17). Set through public.update_my_profile (migration 0034).
+     */
+    appLanguage: languageEnum("app_language"),
+    /** Push notifications to the user's phones (and the app's local notices) on or off. */
+    pushEnabled: boolean("push_enabled").notNull().default(true),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),
@@ -221,3 +228,27 @@ export const auditLog = pgTable(
     }),
   ],
 );
+
+/**
+ * Attempts to change the own password through the field API (decided 2026-12-17, migration
+ * 0034): at most 5 failed attempts per user in 15 minutes. Written and read only by
+ * public.password_change_allowed / record_password_change; no user reads the table. Rows older
+ * than 30 days are deleted by the daily key expiry job. The change itself is audited.
+ */
+export const passwordChangeAttempt = pgTable(
+  "password_change_attempt",
+  {
+    ...baseColumns,
+    userId: uuid("user_id").notNull(),
+    succeeded: boolean("succeeded").notNull(),
+  },
+  (t) => [
+    foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),
+    foreignKey({
+      columns: [t.userId],
+      foreignColumns: [authUsers.id],
+      name: "password_change_attempt_user_fk",
+    }).onDelete("cascade"),
+    index("password_change_attempt_user_created_idx").on(t.userId, t.createdAt),
+  ],
+).enableRLS();

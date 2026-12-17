@@ -169,6 +169,30 @@ A development build is the app with its own native code and our texts in the per
 7. **New native modules** (a package with native code added later) need a new build: repeat step 3.
 
 
+### Moving the Expo project to the company's organization
+
+The project should belong to the company's Expo organization, not to a person's account, before the Firebase and push setup (field app push, PR B).
+
+1. **Organization:** at expo.dev, create the organization (account menu > "Create organization"), or be added to the company's one. You must be an **Owner or Admin** of the organization to move a project into it, and an owner of the project's current account.
+2. **Transfer:** expo.dev > the project `property-care` > Project settings > "Transfer project" > pick the organization. The project keeps its id (`extra.eas.projectId` in `apps/mobile/app.json` stays `1b09aa90-…`) and its slug (`property-care`). Its builds, update channels, EAS environment variables and the Android keystore move with it.
+3. **app.json:** change `"owner"` from the personal account (`mladen1978`) to the organization's account name, on a branch, and commit it. Nothing else in `app.json` changes. Without this change `eas build` refuses, because the owner in the config no longer matches the project.
+4. **Check:** in `apps/mobile`, `pnpm dlx eas-cli@latest whoami` (your user, with the organization listed) and `pnpm dlx eas-cli@latest project:info` (the full name `@<organization>/property-care` and the same id).
+5. **What does not move:** access tokens made for the personal account (e.g. `EXPO_TOKEN` in a CI) stay with that account. Create new ones in the organization (Organization settings > Access tokens) and replace them where they are used. The installed development build keeps working; the next build is made under the organization.
+
+## Technician profile and password (field app)
+
+Since migration 0034 (decided 2026-12-17) the technician changes their own name, phone, app language and notification setting on the app's "Profil" screen, and their password under "Promijeni lozinku". Role, tenant, e-mail, removal and assignments stay with the office: the database refuses any direct profile write by a user.
+
+- **Password change:** the API checks the current password with Supabase Auth, sets the new one (at least 12 characters; Supabase's own password rules apply too) and signs the user out on all other devices; this phone stays signed in. Five wrong attempts in 15 minutes block further attempts for the rest of the 15 minutes ("Previše pokušaja"). Every change is in the audit log (`password_changed`, never the password). Supabase setting: leave "Secure password change" (Authentication > Sign In / Providers > Email) **off** in every project. The API checks the current password itself; with the setting on, Supabase would refuse changes from sessions older than 24 hours and the app would say the server is unavailable.
+- **A technician who forgot the password:** as before, the office sends a password reset from the portal (Osoblje). The app has no "forgot password" link.
+- **Language:** "Jezik uređaja" follows the phone's language; bs, de or en fix it. The choice is kept on the server, so it follows the technician to another phone.
+- **Notifications off:** the app shows no notices about office changes. With push (PR B) the server will send none either.
+- **Offline:** a profile change waits on the phone and goes with the next sync; the password needs a connection.
+
+### End-to-end run (development project)
+
+`pnpm e2e:profile` (script: `apps/mobile/e2e/profile.e2e.mts`) needs `APP_ENV=development`, migration 0034 applied and the portal running with the current code (as for `pnpm e2e:field-visit`). It creates one technician (`profile-e2e-*@example.com`) with two-factor login and checks: saving through the app's profile service, the audit of name and phone, a change made offline sent later, the Idempotency-Key, every direct profile write refused by the database, and the password change (a wrong current password, a second device signed out, the old password refused, the audit, the limit of 5 failures). It then deletes the user (its attempts and keys go with it). The last line is `ALL PASSED` or the number of failures.
+
 ## Scheduled jobs
 
 Five jobs run inside each Supabase project on pg_cron (decided 2026-12-17, migration 0033, `docs/decisions.md`). The times are UTC.

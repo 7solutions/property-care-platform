@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { languages } from "./customers";
 import { isoDate } from "./fields";
 import { meterTypes, propertyFeatures, propertyTypes } from "./properties";
 import { answerResults, findingUrgencies, meterWarnings } from "./reports";
@@ -53,8 +54,41 @@ export const meSchema = z.object({
   tenantId: uuid.nullable(),
   /** "Pozovi kancelariju" (field app PR 4); a copy saved before PR 4 reads as none. */
   phones: tenantPhonesSchema.default({ office: null }),
+  /** The user's own phone (technician profile, migration 0034); defaults read older copies. */
+  phone: z.string().nullable().default(null),
+  /** The app language the user chose; null follows the phone's language. */
+  appLanguage: z.enum(languages).nullable().default(null),
+  /** Push notifications and the app's local notices on or off. */
+  pushEnabled: z.boolean().default(true),
 });
 export type Me = z.infer<typeof meSchema>;
+
+/**
+ * PATCH /api/v1/me (technician profile, decided 2026-12-17): only the fields given change.
+ * The same rules as public.update_my_profile (migration 0034); an empty phone clears it.
+ */
+export const profileUpdateBodySchema = z
+  .object({
+    fullName: z.string().trim().min(1).max(100).optional(),
+    phone: z.union([z.literal("").transform(() => null), z.null(), phoneNumberSchema]).optional(),
+    appLanguage: z.enum(languages).nullable().optional(),
+    pushEnabled: z.boolean().optional(),
+  })
+  .strict()
+  .refine((body) => Object.keys(body).length > 0, { message: "Nothing to change" });
+export type ProfileUpdateBody = z.input<typeof profileUpdateBodySchema>;
+
+/**
+ * POST /api/v1/me/password: the current password and the new one, 12 to 72 characters (the
+ * portal's rule; 72 is bcrypt's limit). Supabase may still refuse a weak one.
+ */
+export const passwordChangeBodySchema = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    newPassword: z.string().min(12).max(72),
+  })
+  .strict();
+export type PasswordChangeBody = z.infer<typeof passwordChangeBodySchema>;
 
 const propertySummarySchema = z.object({
   id: uuid,

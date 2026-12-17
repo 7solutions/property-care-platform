@@ -75,12 +75,21 @@ describe("profiles", () => {
   });
 
   it("a user can change their own name but not their role", async () => {
-    await asUser(pg, claimsFor("owner1"), async (tx) => {
-      const res = await tx.query("update profiles set full_name = 'New Name' where id = $1", [
-        people.owner1.id,
-      ]);
-      expect(res.affectedRows).toBe(1);
+    // Since 0034 only through update_my_profile (test/technician-profile.test.ts has the rules).
+    const name = await asUser(pg, claimsFor("owner1"), async (tx) => {
+      await tx.query(`select public.update_my_profile('{"full_name":"New Name"}')`);
+      return (
+        await rows<{ full_name: string }>(tx, "select full_name from profiles where id = $1", [
+          people.owner1.id,
+        ])
+      )[0]?.full_name;
     });
+    expect(name).toBe("New Name");
+    await expect(
+      asUser(pg, claimsFor("owner1"), (tx) =>
+        tx.query("update profiles set full_name = 'Direct' where id = $1", [people.owner1.id]),
+      ),
+    ).rejects.toThrow(/permission denied/);
     await expect(
       asUser(pg, claimsFor("owner1"), (tx) =>
         tx.query("update profiles set role = 'admin' where id = $1", [people.owner1.id]),
@@ -120,12 +129,22 @@ describe("profiles", () => {
   });
 
   it("an admin cannot touch profiles of another tenant", async () => {
-    await asUser(pg, claimsFor("adminA"), async (tx) => {
-      const res = await tx.query("update profiles set full_name = 'X' where id = $1", [
-        people.adminB.id,
-      ]);
-      expect(res.affectedRows).toBe(0);
+    // Since 0034 no user updates profiles directly; update_my_profile changes only the own row.
+    await expect(
+      asUser(pg, claimsFor("adminA"), (tx) =>
+        tx.query("update profiles set full_name = 'X' where id = $1", [people.adminB.id]),
+      ),
+    ).rejects.toThrow(/permission denied/);
+    const other = await asUser(pg, claimsFor("adminA"), async (tx) => {
+      await tx.query(`select public.update_my_profile('{"full_name":"X"}')`);
+      await tx.exec("reset role");
+      return (
+        await rows<{ full_name: string }>(tx, "select full_name from profiles where id = $1", [
+          people.adminB.id,
+        ])
+      )[0]?.full_name;
     });
+    expect(other).not.toBe("X");
   });
 
   it("nobody can move a profile to another tenant", async () => {
@@ -507,12 +526,15 @@ describe("last active admin of a tenant", () => {
   });
 
   it("does not block changes to other admins' names", async () => {
-    await asUser(pg, claimsFor("adminB"), async (tx) => {
-      const res = await tx.query("update profiles set full_name = 'Admin B' where id = $1", [
-        people.adminB.id,
-      ]);
-      expect(res.affectedRows).toBe(1);
+    const name = await asUser(pg, claimsFor("adminB"), async (tx) => {
+      await tx.query(`select public.update_my_profile('{"full_name":"Admin B"}')`);
+      return (
+        await rows<{ full_name: string }>(tx, "select full_name from profiles where id = $1", [
+          people.adminB.id,
+        ])
+      )[0]?.full_name;
     });
+    expect(name).toBe("Admin B");
   });
 });
 

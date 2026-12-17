@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import { restoreSession } from "../lib/auth/restore";
+import { forgetMe, publishMe, subscribeMe } from "./me";
 import { useServices } from "./services";
 
 export type SessionState =
@@ -18,6 +19,8 @@ type SessionContextValue = {
   state: SessionState;
   /** Called by the login screen once both steps succeeded. */
   signedIn(me: Me): void;
+  /** A newer profile (after a change on the profile screen). */
+  setMe(me: Me): void;
   signOut(): Promise<void>;
 };
 
@@ -35,26 +38,45 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let active = true;
     void restoreSession(supabase.auth, () => repository.me()).then((restored) => {
-      if (active) setState(restored);
+      if (!active) return;
+      if (restored.status === "signedIn" && restored.me) publishMe(restored.me);
+      setState(restored);
     });
+    // A profile seen later (refresh after a sync, a change) replaces the one shown.
+    const unsubscribe = subscribeMe((me) =>
+      setState((current) =>
+        current.status === "signedIn" && (current.me === null || current.me.id === me.id)
+          ? { status: "signedIn", me }
+          : current,
+      ),
+    );
     const { data } = supabase.auth.onAuthStateChange((event) => {
       if (event === "SIGNED_OUT") setState({ status: "signedOut" });
     });
     return () => {
       active = false;
       data.subscription.unsubscribe();
+      unsubscribe();
     };
   }, [supabase, repository]);
 
-  const signedIn = useCallback((me: Me) => setState({ status: "signedIn", me }), []);
+  const signedIn = useCallback((me: Me) => {
+    publishMe(me);
+    setState({ status: "signedIn", me });
+  }, []);
+  const setMe = useCallback((me: Me) => publishMe(me), []);
   const signOut = useCallback(async () => {
     // Revokes the refresh token on the server too; offline, the local session is dropped anyway.
     const { error } = await supabase.auth.signOut();
     if (error) await supabase.auth.signOut({ scope: "local" });
+    forgetMe();
     setState({ status: "signedOut" });
   }, [supabase]);
 
-  const value = useMemo(() => ({ state, signedIn, signOut }), [state, signedIn, signOut]);
+  const value = useMemo(
+    () => ({ state, signedIn, setMe, signOut }),
+    [state, signedIn, setMe, signOut],
+  );
   return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 

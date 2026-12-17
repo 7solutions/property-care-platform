@@ -36,6 +36,7 @@ const tables = [
   "approval_evidence",
   "api_idempotency",
   "job_run",
+  "password_change_attempt",
 ] as const;
 
 /** Published reports for owners and members (migration 0016): logged-in users only, read-only. */
@@ -126,6 +127,14 @@ const fieldFunctions = [
 // the database owner (pg_cron); the Storage cleanup's steps only for the service role (the Edge
 // Function).
 const jobUserFunctions = ["visits_after_contract_end()"] as const;
+// Technician profile (0034): the own profile for every logged-in user (the function checks the
+// caller); password change attempts for the service role (the API) only.
+const profileUserFunctions = ["update_my_profile(jsonb)"] as const;
+const profileServiceFunctions = [
+  "password_change_allowed(uuid)",
+  "record_password_change(uuid, boolean)",
+] as const;
+const profileOwnerFunctions = ["app.audit_profile_contact()"] as const;
 const jobOwnerFunctions = [
   "app.run_job(public.job_name, timestamptz, uuid)",
   "app.job_begin(public.job_name, uuid, text)",
@@ -365,6 +374,9 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             ...jobUserFunctions,
             ...jobOwnerFunctions,
             ...jobServiceFunctions,
+            ...profileUserFunctions,
+            ...profileServiceFunctions,
+            ...profileOwnerFunctions,
           ]) {
             const can: string[] = [];
             for (const role of ["anon", "authenticated", "service_role", "public"]) {
@@ -391,13 +403,14 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
           ...quoteHelpers,
           ...fieldHelpers,
           ...jobOwnerFunctions,
+          ...profileOwnerFunctions,
         ]) {
           expect(callers[fn], fn).toEqual([]);
         }
-        for (const fn of jobUserFunctions) {
+        for (const fn of [...jobUserFunctions, ...profileUserFunctions]) {
           expect(callers[fn], fn).toEqual(["authenticated"]);
         }
-        for (const fn of jobServiceFunctions) {
+        for (const fn of [...jobServiceFunctions, ...profileServiceFunctions]) {
           expect(callers[fn], fn).toEqual(["service_role"]);
         }
       });
@@ -429,7 +442,7 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
           ),
         ).toBe(1);
         const renamed = await asUser(pg, claimsFor("owner1"), async (tx) => {
-          await tx.query("update profiles set full_name = 'Me' where id = $1", [people.owner1.id]);
+          await tx.query('select public.update_my_profile(\'{"full_name":"Me"}\')');
           return (await rows<{ full_name: string }>(tx, "select full_name from profiles"))[0]
             ?.full_name;
         });

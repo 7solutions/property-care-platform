@@ -272,6 +272,9 @@ describe("me", () => {
       role: "technician" as const,
       tenantId: null,
       phones: { office: "+387 51 123 456" },
+      phone: null,
+      appLanguage: null,
+      pushEnabled: true,
     };
     await cache.saveMe(me);
     expect(await cache.me()).toEqual(me);

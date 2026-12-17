@@ -113,6 +113,9 @@ describe("GET /me", () => {
             email: "t@example.com",
             role: "technician",
             tenant_id: tenant,
+            phone: "065 123 456",
+            app_language: "de",
+            push_enabled: false,
           },
         ],
         error: null,
@@ -126,6 +129,9 @@ describe("GET /me", () => {
       role: "technician",
       tenantId: tenant,
       phones: { office: "+387 51 000 000" },
+      phone: "065 123 456",
+      appLanguage: "de",
+      pushEnabled: false,
     });
     expect(step(calls[0], "eq")).toEqual([["id", me]]);
     expect(calls[1]).toEqual({ table: "rpc:tenant_phones", steps: [["args", [undefined]]] });
