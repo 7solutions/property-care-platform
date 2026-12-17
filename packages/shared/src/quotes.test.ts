@@ -187,6 +187,29 @@ describe("reminder states (no automatic expiry)", () => {
     }
     expect(quoteReminderState({ status: "sent", deadlineAt: null }, new Date())).toBe("none");
   });
+
+  it("the states the scheduled job recorded count even before the clock says so", () => {
+    const early = new Date("2030-01-08T00:00:00Z");
+    expect(quoteReminderState({ ...sent, ownerReminderAt: "2030-01-09T12:00:00Z" }, early)).toBe(
+      "reminder_due",
+    );
+    expect(
+      quoteReminderState(
+        {
+          ...sent,
+          ownerReminderAt: "2030-01-09T12:00:00Z",
+          dispatcherAlertAt: "2030-01-10T12:00:00Z",
+        },
+        early,
+      ),
+    ).toBe("overdue");
+    expect(
+      quoteReminderState(
+        { status: "approved", deadlineAt, dispatcherAlertAt: "2030-01-10T12:00:00Z" },
+        early,
+      ),
+    ).toBe("none");
+  });
 });
 
 describe("quantity input", () => {

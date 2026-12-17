@@ -1,0 +1,7 @@
+# Supabase CLI settings for this repo. Only the Edge Functions are deployed with the CLI
+# (docs/runbook.md, "Scheduled jobs"); migrations go through `pnpm db:migrate`.
+project_id = "property-care-platform"
+
+# Called by pg_cron through pg_net with the x-pcp-jobs-secret header, not with a user's JWT.
+[functions.jobs-storage-cleanup]
+verify_jwt = false

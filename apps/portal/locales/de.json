@@ -89,7 +89,27 @@
   },
   "dashboard": {
     "title": "Übersicht",
-    "empty": "Hier erscheinen offene Alarme, die heutigen Arbeitsaufträge und Kosten, die auf Freigabe warten."
+    "empty": "Hier erscheinen offene Alarme, die heutigen Arbeitsaufträge und Kosten, die auf Freigabe warten.",
+    "unansweredQuotes": {
+      "title": "Unbeantwortete Angebote",
+      "description": "Die Antwortfrist des Eigentümers ist abgelaufen. Rufen Sie den Eigentümer an oder ziehen Sie das Angebot zurück.",
+      "deadline": "Frist: {date}",
+      "error": "Unbeantwortete Angebote können gerade nicht geladen werden."
+    },
+    "visitsAfterEnd": {
+      "title": "Besuche nach Vertragsende",
+      "description": "Diese Besuche haben einen Techniker oder einen Termin, der Vertrag endet aber vorher. Stornieren Sie sie oder verlängern Sie den Vertrag.",
+      "contractEnd": "Vertrag bis {date}",
+      "planned": "Termin: {date}",
+      "unplanned": "Ohne Termin ({month})",
+      "error": "Besuche nach Vertragsende können gerade nicht geladen werden."
+    },
+    "jobs": {
+      "title": "Geplante Aufgaben brauchen Aufmerksamkeit",
+      "late": "{job}: verspätet",
+      "failed": "{job}: fehlgeschlagen",
+      "link": "Geplante Aufgaben öffnen"
+    }
   },
   "nav": {
     "label": "Hauptnavigation",
@@ -105,7 +125,8 @@
     "quotes": "Angebote",
     "checklists": "Checklisten",
     "reportSettings": "Berichte",
-    "fieldSettings": "Außendienst"
+    "fieldSettings": "Außendienst",
+    "jobs": "Geplante Aufgaben"
   },
   "users": {
     "title": "Benutzer",
@@ -970,7 +991,8 @@
       "photo": "Foto",
       "perRoom": "pro Raum",
       "created": "Angelegt {date}",
-      "report": "Bericht"
+      "report": "Bericht",
+      "contractEndedNote": "Storniert: Der Vertrag endete vor diesem Besuch."
     },
     "assign": {
       "button": "Einplanen",
@@ -1060,7 +1082,12 @@
     "assignTitle": "Ohne Ziehen einplanen",
     "assignHint": "Auftrag, Techniker, Tag und Uhrzeit wählen.",
     "order": "Auftrag",
-    "chooseOrder": "Auftrag wählen"
+    "chooseOrder": "Auftrag wählen",
+    "suggestion": {
+      "label": "Vorschlag: {name} (letzter Besuch)",
+      "button": "Zuweisen: {name}",
+      "assigning": "Wird zugewiesen…"
+    }
   },
   "checklists": {
     "title": "Checklisten",
@@ -1480,6 +1507,68 @@
       "notAllowed": "Sie dürfen diesen Befund nicht übernehmen.",
       "unavailable": "Der Befund wurde nicht übernommen. Bitte erneut versuchen.",
       "load": "Die dringenden Befunde können gerade nicht aktualisiert werden."
+    }
+  },
+  "jobs": {
+    "title": "Geplante Aufgaben",
+    "subtitle": "Aufgaben, die die Datenbank selbst startet. Jeder Lauf wird protokolliert; Fehler und Verspätungen sind hier zu sehen.",
+    "names": {
+      "monthly_visits": "Besuche für den nächsten Monat",
+      "storage_cleanup": "Aufräumen von Fotos und Dokumenten",
+      "idempotency_expiry": "Löschen abgelaufener Schlüssel",
+      "quote_reminders": "Erinnerungen zu Angeboten",
+      "contract_end": "Vertragsende"
+    },
+    "schedules": {
+      "monthly_visits": "Ab dem 20., täglich gegen 02:00",
+      "storage_cleanup": "Täglich gegen 01:45",
+      "idempotency_expiry": "Täglich gegen 01:35",
+      "quote_reminders": "Alle 15 Minuten",
+      "contract_end": "Täglich gegen 01:30"
+    },
+    "health": {
+      "ok": "In Ordnung",
+      "late": "Verspätet",
+      "failed": "Fehlgeschlagen",
+      "never": "Noch nicht gelaufen"
+    },
+    "status": {
+      "running": "Läuft",
+      "succeeded": "Erfolgreich",
+      "failed": "Fehlgeschlagen",
+      "skipped": "Übersprungen"
+    },
+    "counts": {
+      "created": "angelegt",
+      "waitingFor": "wartet bis",
+      "removed": "entfernt",
+      "failed": "fehlgeschlagen",
+      "photosMarked": "Fotos markiert",
+      "keys": "Schlüssel",
+      "runs": "alte Einträge",
+      "reminders": "Erinnerungen",
+      "alerts": "Warnungen",
+      "ended": "Verträge beendet",
+      "cancelledVisits": "Besuche storniert",
+      "flaggedVisits": "Besuche zu prüfen"
+    },
+    "columns": {
+      "job": "Aufgabe",
+      "schedule": "Zeitplan",
+      "health": "Zustand",
+      "lastRun": "Letzter Lauf",
+      "lastSuccess": "Letzter Erfolg",
+      "started": "Beginn",
+      "status": "Ergebnis",
+      "period": "Zeitraum",
+      "result": "Ergebnis"
+    },
+    "recent": "Letzte Läufe: {job}",
+    "none": "Keine Läufe.",
+    "times": "Ortszeit (Winterzeit); im Sommer eine Stunde später.",
+    "errors": {
+      "notAllowed": "Geplante Aufgaben sehen nur Administratoren.",
+      "load": "Geplante Aufgaben können gerade nicht geladen werden."
     }
   }
 }

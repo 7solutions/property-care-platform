@@ -14,6 +14,7 @@ import { useGuardedActionState } from "@/lib/use-guarded-action-state";
 import { workOrderTypeCard, workOrderTypeText } from "@/lib/work-orders/display";
 import { cn } from "@/lib/utils";
 import {
+  acceptSuggestedTechnician,
   assignWorkOrder,
   generateVisits,
   moveWorkOrder,
@@ -111,15 +112,42 @@ function OrderCard({
   );
 }
 
+/** One click turns a generated visit's suggested technician into its technician. */
+function AcceptSuggestion({ id, name }: { id: string; name: string }) {
+  const [state, formAction, pending] = useGuardedActionState<WorkOrderActionState>(
+    acceptSuggestedTechnician,
+    { status: "idle" },
+  );
+  return (
+    <form action={formAction} className="flex flex-col gap-1">
+      <input type="hidden" name="id" value={id} />
+      <Button type="submit" variant="secondary" disabled={pending}>
+        {pending ? s.suggestion.assigning : format(s.suggestion.button, { name })}
+      </Button>
+      {state.status === "error" ? (
+        <p role="alert" className="text-caption text-danger">
+          {w.errors[state.error ?? "unavailable"]}
+        </p>
+      ) : null}
+    </form>
+  );
+}
+
 function UnassignedCard({
   card,
   draggable,
   onDragStart,
+  canAcceptSuggestion,
 }: {
   card: ScheduleCard;
   draggable: boolean;
   onDragStart: (event: DragEvent, card: ScheduleCard) => void;
+  canAcceptSuggestion: boolean;
 }) {
+  const suggestion =
+    !card.technicianId && card.suggestedTechnicianId && card.suggestedTechnicianName
+      ? { id: card.suggestedTechnicianId, name: card.suggestedTechnicianName }
+      : null;
   const subline =
     card.packageName && card.visitNumber
       ? format(s.visitSubline, { package: card.packageName, number: String(card.visitNumber) })
@@ -137,7 +165,17 @@ function UnassignedCard({
         </span>
         <span className="text-label font-semibold text-ink">{card.propertyName}</span>
         {subline ? <span className="truncate text-caption text-ink-muted">{subline}</span> : null}
+        {suggestion ? (
+          <span className="text-caption text-ink-secondary">
+            {format(s.suggestion.label, { name: suggestion.name })}
+          </span>
+        ) : null}
       </Link>
+      {suggestion && canAcceptSuggestion ? (
+        <div className="mt-1">
+          <AcceptSuggestion id={card.id} name={suggestion.name} />
+        </div>
+      ) : null}
     </li>
   );
 }
@@ -319,6 +357,10 @@ export function ScheduleBoard({
                   card={card}
                   draggable={canDrag(card)}
                   onDragStart={startDrag}
+                  canAcceptSuggestion={
+                    canManage &&
+                    technicians.some((technician) => technician.id === card.suggestedTechnicianId)
+                  }
                 />
               ))}
             </ul>

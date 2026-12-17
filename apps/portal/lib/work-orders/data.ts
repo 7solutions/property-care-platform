@@ -32,6 +32,8 @@ export type WorkOrderRow = {
   window_from: string | null;
   window_to: string | null;
   technician_id: string | null;
+  /** A generated visit's suggested technician (migration 0033); not an assignment. */
+  suggested_technician_id?: string | null;
   contract_id: string | null;
   visit_month: string | null;
   visit_number: number | null;
@@ -70,13 +72,13 @@ export type WorkOrderListRow = Pick<
 > & { property: { id: string; name: string; city: string } | null };
 
 const detailColumns =
-  "id, property_id, type, status, priority, origin, description, window_from, window_to, technician_id, contract_id, visit_month, visit_number, checklist_template_id, checklist, cancel_reason, actual_cost_cents, created_at, updated_at, property:property(id, name, street, city, area_id, customer:customer(id, name)), technician:profiles!work_order_technician_fk(full_name), contract:contract(id, package_name), template:checklist_template(name)";
+  "id, property_id, type, status, priority, origin, description, window_from, window_to, technician_id, suggested_technician_id, contract_id, visit_month, visit_number, checklist_template_id, checklist, cancel_reason, actual_cost_cents, created_at, updated_at, property:property(id, name, street, city, area_id, customer:customer(id, name)), technician:profiles!work_order_technician_fk(full_name), contract:contract(id, package_name), template:checklist_template(name)";
 
 const listColumns =
   "id, type, status, priority, window_from, window_to, visit_month, visit_number, property:property(id, name, city), technician:profiles!work_order_technician_fk(full_name), contract:contract(id, package_name)";
 
 const scheduleColumns =
-  "id, type, status, window_from, window_to, technician_id, visit_month, visit_number, description, technician:profiles!work_order_technician_fk(full_name), property:property(id, name, area:area(name)), contract:contract(package_name)";
+  "id, type, status, window_from, window_to, technician_id, suggested_technician_id, visit_month, visit_number, description, technician:profiles!work_order_technician_fk(full_name), suggested:profiles!work_order_suggested_technician_fk(full_name), property:property(id, name, area:area(name)), contract:contract(package_name)";
 
 /** Property ids whose name, address or customer matches the search (at most 1000). */
 async function propertiesMatching(q: string): Promise<string[]> {

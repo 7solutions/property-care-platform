@@ -17,6 +17,8 @@ import {
   customerSources,
   customerStatuses,
   inspectionStatuses,
+  jobNames,
+  jobStatuses,
   languages,
   propertyFeatures,
   propertyStatuses,
@@ -68,3 +70,6 @@ export const quoteLineKindEnum = pgEnum("quote_line_kind", quoteLineKinds);
 export const approvalDecisionEnum = pgEnum("approval_decision", approvalDecisions);
 export const approvalChannelEnum = pgEnum("approval_channel", approvalChannels);
 export const writtenSourceEnum = pgEnum("written_source", writtenSources);
+
+export const jobNameEnum = pgEnum("job_name", jobNames);
+export const jobStatusEnum = pgEnum("job_status", jobStatuses);

@@ -137,12 +137,23 @@ export type QuoteReminderState = "none" | "waiting" | "reminder_due" | "overdue"
  * Quotes do not expire (decided 2026-12-09): the deadline drives reminders only. 24 hours
  * before it the owner is reminded, at the deadline the dispatcher is alerted; the quote stays
  * open until decided or withdrawn. Until notifications exist the portal list shows the state.
+ * Since 2026-12-17 the scheduled job records both moments on the quote (owner_reminder_at,
+ * dispatcher_alert_at); a recorded state counts, the clock covers the time until the next run.
  */
 export function quoteReminderState(
-  quote: { status: QuoteStatus; deadlineAt: string | null },
+  quote: {
+    status: QuoteStatus;
+    deadlineAt: string | null;
+    ownerReminderAt?: string | null;
+    dispatcherAlertAt?: string | null;
+  },
   now: Date = new Date(),
 ): QuoteReminderState {
   if (quote.status !== "sent" || quote.deadlineAt === null) return "none";
+  if (quote.dispatcherAlertAt) return "overdue";
+  if (quote.ownerReminderAt && now.getTime() < new Date(quote.deadlineAt).getTime()) {
+    return "reminder_due";
+  }
   const deadline = new Date(quote.deadlineAt).getTime();
   if (now.getTime() >= deadline) return "overdue";
   if (now.getTime() >= deadline - 24 * 60 * 60 * 1000) return "reminder_due";

@@ -436,6 +436,9 @@ export type QuoteListRow = {
   totalCents: number;
   sentAt: string | null;
   deadlineAt: string | null;
+  /** Reminder states recorded by the scheduled job (migration 0033). */
+  ownerReminderAt: string | null;
+  dispatcherAlertAt: string | null;
   createdAt: string;
   workOrderType: WorkOrderType | null;
   propertyName: string | null;
@@ -458,9 +461,7 @@ export async function listQuotes(filter: QuoteListFilter): Promise<QuoteListRow[
   const supabase = await createClient();
   let query = supabase
     .from("quote")
-    .select(
-      "id, work_order_id, status, currency, total_cents, sent_at, deadline_at, created_at, work_order:work_order!quote_work_order_fk(type, property:property(name, customer:customer(name)))",
-    )
+    .select(listQuoteColumns)
     .is("deleted_at", null)
     .order("deadline_at", { ascending: true, nullsFirst: false })
     .order("created_at", { ascending: false })
@@ -469,6 +470,31 @@ export async function listQuotes(filter: QuoteListFilter): Promise<QuoteListRow[
   else if (filter !== "all") query = query.eq("status", filter);
   const { data, error } = await query;
   if (error) loadFailed("Quote list", error);
+  return toQuoteListRows(data);
+}
+
+/**
+ * "Ponude bez odgovora" on the dashboard: sent quotes past their deadline, i.e. whose dispatcher
+ * alert the scheduled job recorded (decided 2026-12-17), oldest deadline first. Office staff.
+ */
+export async function listUnansweredQuotes(): Promise<QuoteListRow[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("quote")
+    .select(listQuoteColumns)
+    .is("deleted_at", null)
+    .eq("status", "sent")
+    .not("dispatcher_alert_at", "is", null)
+    .order("deadline_at", { ascending: true })
+    .limit(50);
+  if (error) loadFailed("Unanswered quotes", error);
+  return toQuoteListRows(data);
+}
+
+const listQuoteColumns =
+  "id, work_order_id, status, currency, total_cents, sent_at, deadline_at, owner_reminder_at, dispatcher_alert_at, created_at, work_order:work_order!quote_work_order_fk(type, property:property(name, customer:customer(name)))";
+
+function toQuoteListRows(data: unknown): QuoteListRow[] {
   return (
     (data ?? []) as unknown as {
       id: string;
@@ -478,6 +504,8 @@ export async function listQuotes(filter: QuoteListFilter): Promise<QuoteListRow[
       total_cents: number;
       sent_at: string | null;
       deadline_at: string | null;
+      owner_reminder_at: string | null;
+      dispatcher_alert_at: string | null;
       created_at: string;
       work_order: {
         type: WorkOrderType;
@@ -492,6 +520,8 @@ export async function listQuotes(filter: QuoteListFilter): Promise<QuoteListRow[
     totalCents: row.total_cents,
     sentAt: row.sent_at,
     deadlineAt: row.deadline_at,
+    ownerReminderAt: row.owner_reminder_at,
+    dispatcherAlertAt: row.dispatcher_alert_at,
     createdAt: row.created_at,
     workOrderType: row.work_order?.type ?? null,
     propertyName: row.work_order?.property?.name ?? null,

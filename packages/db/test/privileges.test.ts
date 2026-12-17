@@ -35,6 +35,7 @@ const tables = [
   "approval",
   "approval_evidence",
   "api_idempotency",
+  "job_run",
 ] as const;
 
 /** Published reports for owners and members (migration 0016): logged-in users only, read-only. */
@@ -120,6 +121,29 @@ const fieldFunctions = [
   "save_idempotent_response(text, text, text, text, integer, jsonb)",
   "remove_work_order_photo(uuid, uuid)",
   "field_cancelled_orders(uuid[])",
+] as const;
+// Scheduled jobs (0033): the office's list of visits after a contract's end; the jobs run only as
+// the database owner (pg_cron); the Storage cleanup's steps only for the service role (the Edge
+// Function).
+const jobUserFunctions = ["visits_after_contract_end()"] as const;
+const jobOwnerFunctions = [
+  "app.run_job(public.job_name, timestamptz, uuid)",
+  "app.job_begin(public.job_name, uuid, text)",
+  "app.job_finish(uuid, jsonb, text)",
+  "app.job_failed(public.job_name, uuid, text, text)",
+  "app.job_monthly_visits(uuid, timestamptz)",
+  "app.job_idempotency_expiry(uuid, timestamptz)",
+  "app.job_quote_reminders(uuid, timestamptz)",
+  "app.job_contract_end(uuid)",
+  "app.request_storage_cleanup()",
+  "app.environment()",
+  "app.cancel_visits_after_contract_end()",
+  "app.work_order_suggestion_rules()",
+] as const;
+const jobServiceFunctions = [
+  "storage_cleanup_begin()",
+  "storage_cleanup_candidates(uuid, integer, interval, interval)",
+  "storage_cleanup_finish(uuid, text[], jsonb, text)",
 ] as const;
 const fieldHelpers = [
   "app.open_assigned_order(uuid)",
@@ -338,6 +362,9 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             ...quoteHelpers,
             ...fieldFunctions,
             ...fieldHelpers,
+            ...jobUserFunctions,
+            ...jobOwnerFunctions,
+            ...jobServiceFunctions,
           ]) {
             const can: string[] = [];
             for (const role of ["anon", "authenticated", "service_role", "public"]) {
@@ -359,8 +386,19 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
         ]) {
           expect(callers[fn], fn).toEqual(["authenticated"]);
         }
-        for (const fn of [...staffHelpers, ...quoteHelpers, ...fieldHelpers]) {
+        for (const fn of [
+          ...staffHelpers,
+          ...quoteHelpers,
+          ...fieldHelpers,
+          ...jobOwnerFunctions,
+        ]) {
           expect(callers[fn], fn).toEqual([]);
+        }
+        for (const fn of jobUserFunctions) {
+          expect(callers[fn], fn).toEqual(["authenticated"]);
+        }
+        for (const fn of jobServiceFunctions) {
+          expect(callers[fn], fn).toEqual(["service_role"]);
         }
       });
 

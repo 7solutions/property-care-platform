@@ -2,7 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { z } from "zod";
-import { canCancelWorkOrder, canEditWorkOrder, canRestoreWorkOrder } from "@pcp/shared";
+import {
+  canCancelWorkOrder,
+  canEditWorkOrder,
+  canRestoreWorkOrder,
+  contractEndedCancelReason,
+} from "@pcp/shared";
 import { AppShell } from "@/components/layout/app-shell";
 import { Card, Detail } from "@/components/layout/card";
 import { NoAccess } from "@/components/layout/no-access";
@@ -101,7 +106,9 @@ export default async function WorkOrderPage(props: PageProps<"/work-orders/[id]"
         ) : null}
         {order.status === "cancelled" ? (
           <p role="status" className="rounded-lg bg-surface-sunken p-4 text-body-sm text-ink">
-            {format(w.detail.cancelledNote, { reason: order.cancel_reason ?? "–" })}
+            {order.cancel_reason === contractEndedCancelReason
+              ? w.detail.contractEndedNote
+              : format(w.detail.cancelledNote, { reason: order.cancel_reason ?? "–" })}
           </p>
         ) : null}
         {!canEditWorkOrder(order.status) && order.status !== "cancelled" ? (

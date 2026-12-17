@@ -193,6 +193,34 @@ export async function assignWorkOrder(
 }
 
 /**
+ * "Dodijeli <tehničar>": a generated visit's suggested technician (the one of the property's
+ * last visit, migration 0033) becomes its technician with one click. Only while it is still an
+ * unassigned draft; the window is left as it is, so the status follows the plan as usual.
+ */
+export async function acceptSuggestedTechnician(
+  _previous: WorkOrderActionState,
+  formData: FormData,
+): Promise<WorkOrderActionState> {
+  const order = await orderAction(formData);
+  if (!order) return { status: "error", error: "notAllowed" };
+  if (order.status !== "draft" || order.technician_id || !order.suggested_technician_id) {
+    return { status: "error", error: "conflict" };
+  }
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("work_order")
+    .update({ technician_id: order.suggested_technician_id })
+    .eq("id", order.id)
+    .eq("status", "draft")
+    .is("technician_id", null)
+    .select("id");
+  if (error) return { status: "error", error: errorKey("Suggested technician failed", error) };
+  if (!data || data.length === 0) return { status: "error", error: "conflict" };
+  revalidateOrder(order);
+  return { status: "done", at: Date.now() };
+}
+
+/**
  * Drag and drop in the schedule: the order goes to a technician and day, keeping its local
  * time of day and length (08:00–10:00 if it had no time).
  */

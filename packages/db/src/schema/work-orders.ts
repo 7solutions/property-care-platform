@@ -98,6 +98,12 @@ export const workOrder = pgTable(
     windowFrom: timestamp("window_from", { withTimezone: true, mode: "date" }),
     windowTo: timestamp("window_to", { withTimezone: true, mode: "date" }),
     technicianId: uuid("technician_id"),
+    /**
+     * The technician suggested for a generated visit: the one of the property's most recent
+     * visit who is still an active technician (decided 2026-12-17). Only a suggestion: it gives
+     * no access and sends nothing; the dispatcher turns it into technician_id with one click.
+     */
+    suggestedTechnicianId: uuid("suggested_technician_id"),
     contractId: uuid("contract_id"),
     /** First day of the month a package visit belongs to. */
     visitMonth: date("visit_month"),
@@ -147,6 +153,11 @@ export const workOrder = pgTable(
     foreignKey({
       name: "work_order_technician_fk",
       columns: [t.technicianId, t.tenantId],
+      foreignColumns: [profiles.id, profiles.tenantId],
+    }),
+    foreignKey({
+      name: "work_order_suggested_technician_fk",
+      columns: [t.suggestedTechnicianId, t.tenantId],
       foreignColumns: [profiles.id, profiles.tenantId],
     }),
     foreignKey({

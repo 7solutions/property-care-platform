@@ -16,7 +16,10 @@
     "db:seed": "tsx src/seed.ts",
     "storage:setup": "tsx src/storage-setup.ts",
     "db:seed:staff": "tsx src/seed-staff.ts",
-    "mutate": "tsx scripts/mutate.ts"
+    "mutate": "tsx scripts/mutate.ts",
+    "jobs:setup": "tsx src/jobs-setup.ts",
+    "jobs:run": "tsx src/jobs-run.ts",
+    "e2e:jobs": "tsx src/jobs-e2e.ts"
   },
   "dependencies": {
     "@pcp/shared": "workspace:*",
