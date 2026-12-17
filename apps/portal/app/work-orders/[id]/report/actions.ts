@@ -66,9 +66,10 @@ const errorKeys: Record<ReportErrorCode, ReportErrorKey> = {
   incomplete: "incomplete",
   invalid: "invalid",
   upload_failed: "uploadFailed",
-  // Only the API's key store and sync batch give these; the portal's actions never do.
+  // Only the API (key store, sync batch, password change) gives these; the actions never do.
   idempotency_key_reused: "conflict",
   skipped: "unavailable",
+  rate_limited: "unavailable",
   unavailable: "unavailable",
 };
 

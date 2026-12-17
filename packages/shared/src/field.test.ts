@@ -8,6 +8,8 @@ import {
   localDate,
   fieldHistorySchema,
   meSchema,
+  passwordChangeBodySchema,
+  profileUpdateBodySchema,
   phoneNumberSchema,
   urgentCallBodySchema,
   type FieldOrderSummary,
@@ -293,5 +295,62 @@ describe("field app PR 4", () => {
       urgentCallBodySchema.parse({ itemId: id, roomId: null, calledAt: "2030-01-10T07:42:00Z" }),
     ).toEqual({ itemId: id, roomId: null, calledAt: "2030-01-10T07:42:00Z" });
     expect(urgentCallBodySchema.safeParse({ itemId: id, calledAt: "jučer" }).success).toBe(false);
+  });
+});
+
+describe("the own profile and password (technician profile, migration 0034)", () => {
+  it("a profile change takes only the fields given, trimmed; an empty phone clears it", () => {
+    expect(profileUpdateBodySchema.parse({ fullName: "  Ana  " })).toEqual({ fullName: "Ana" });
+    expect(profileUpdateBodySchema.parse({ phone: "" })).toEqual({ phone: null });
+    expect(profileUpdateBodySchema.parse({ phone: null, appLanguage: null })).toEqual({
+      phone: null,
+      appLanguage: null,
+    });
+    expect(profileUpdateBodySchema.parse({ phone: " +387 65 123 456 " })).toEqual({
+      phone: "+387 65 123 456",
+    });
+    expect(profileUpdateBodySchema.parse({ pushEnabled: false, appLanguage: "de" })).toEqual({
+      pushEnabled: false,
+      appLanguage: "de",
+    });
+  });
+
+  it("refuses nothing to change, unknown fields and bad values", () => {
+    for (const body of [
+      {},
+      { role: "admin" },
+      { fullName: " " },
+      { fullName: "x".repeat(101) },
+      { phone: "12345" },
+      { phone: "call me" },
+      { appLanguage: "fr" },
+      { pushEnabled: "no" },
+    ]) {
+      expect(profileUpdateBodySchema.safeParse(body).success, JSON.stringify(body)).toBe(false);
+    }
+  });
+
+  it("a new password has 12 to 72 characters; nothing else is accepted", () => {
+    const ok = { currentPassword: "old", newPassword: "x".repeat(12) };
+    expect(passwordChangeBodySchema.parse(ok)).toEqual(ok);
+    expect(passwordChangeBodySchema.safeParse({ ...ok, newPassword: "x".repeat(11) }).success).toBe(
+      false,
+    );
+    expect(passwordChangeBodySchema.safeParse({ ...ok, newPassword: "x".repeat(73) }).success).toBe(
+      false,
+    );
+    expect(passwordChangeBodySchema.safeParse({ ...ok, currentPassword: "" }).success).toBe(false);
+    expect(passwordChangeBodySchema.safeParse({ ...ok, userId: "x" }).success).toBe(false);
+  });
+
+  it("an older saved profile reads with the defaults", () => {
+    const me = meSchema.parse({
+      id: property.id,
+      fullName: "Tehničar",
+      email: null,
+      role: "technician",
+      tenantId: property.id,
+    });
+    expect(me).toMatchObject({ phone: null, appLanguage: null, pushEnabled: true });
   });
 });

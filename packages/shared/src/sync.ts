@@ -171,5 +171,12 @@ export const rejectionReasons = [
   "not_own_photo",
   "time_spent_invalid",
   "incomplete",
+  // The own profile and password (technician profile, migration 0034).
+  "name_invalid",
+  "phone_invalid",
+  "language_invalid",
+  "current_password_wrong",
+  "password_weak",
+  "too_many_attempts",
 ] as const;
 export type RejectionReason = (typeof rejectionReasons)[number];

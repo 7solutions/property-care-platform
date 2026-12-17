@@ -15,6 +15,7 @@ export type ReportErrorCode =
   | "upload_failed"
   | "idempotency_key_reused"
   | "skipped"
+  | "rate_limited"
   | "unavailable";
 
 const statuses: Record<ReportErrorCode, number> = {
@@ -28,6 +29,8 @@ const statuses: Record<ReportErrorCode, number> = {
   idempotency_key_reused: 422,
   /** A command of the sync batch that did not run because an earlier one was not accepted. */
   skipped: 424,
+  /** Too many failed password changes (5 in 15 minutes, migration 0034). */
+  rate_limited: 429,
   unavailable: 500,
 };
 
@@ -54,6 +57,13 @@ const messageReasons: Record<string, RejectionReason> = {
   "The time spent is not valid": "time_spent_invalid",
   "The report is incomplete": "incomplete",
   "The Idempotency-Key is not valid": "invalid_idempotency_key",
+  // The own profile and password (technician profile, migration 0034).
+  "The name is not valid": "name_invalid",
+  "The phone number is not valid": "phone_invalid",
+  "The language is not valid": "language_invalid",
+  "The current password is wrong": "current_password_wrong",
+  "The new password is too weak": "password_weak",
+  "Too many attempts": "too_many_attempts",
 };
 
 /** Without a known message, the code alone says this much. */
@@ -64,6 +74,7 @@ const codeReasons: Partial<Record<ReportErrorCode, RejectionReason>> = {
   incomplete: "incomplete",
   idempotency_key_reused: "idempotency_key_reused",
   skipped: "earlier_command_failed",
+  rate_limited: "too_many_attempts",
   unavailable: "unavailable",
 };
 

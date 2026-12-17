@@ -68,7 +68,7 @@ type Stored = {
   response: unknown;
 };
 
-const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
+export const sha256 = (text: string) => createHash("sha256").update(text).digest("hex");
 
 /** Runs one write, with the key store when a key is given. The answer of a success. */
 export async function executeCommand(
@@ -82,9 +82,27 @@ export async function executeCommand(
     ...(command.type === "removePhoto" ? { photoId: photoIdOf(command.photoId ?? "") } : {}),
   };
   if (key === null) return run[checked.type](caller, checked);
-
   const { method, path } = commandRoute(checked);
-  const bodyHash = sha256(canonicalJson(checked.body));
+  return withIdempotencyKey(
+    caller,
+    key,
+    { method, path, bodyHash: sha256(canonicalJson(checked.body)) },
+    () => run[checked.type](caller, checked),
+  );
+}
+
+/**
+ * Any write with an Idempotency-Key (rule 8): the stored answer of the same request, 422 for the
+ * same key with another request, else the write and its answer stored. Also used by the own
+ * profile and password endpoints (lib/field/profile.ts).
+ */
+export async function withIdempotencyKey(
+  caller: ReportCaller,
+  key: string,
+  request: { method: string; path: string; bodyHash: string },
+  write: () => Promise<unknown>,
+): Promise<unknown> {
+  const { method, path, bodyHash } = request;
   const found = await caller.supabase.rpc("idempotent_response", { p_key: key });
   if (found.error) throw fromDbError("Idempotency lookup failed", found.error);
   const stored = ((found.data ?? []) as Stored[])[0];
@@ -98,7 +116,7 @@ export async function executeCommand(
     return stored.response;
   }
 
-  const result = await run[checked.type](caller, checked);
+  const result = await write();
   const saved = await caller.supabase.rpc("save_idempotent_response", {
     p_key: key,
     p_method: method,
