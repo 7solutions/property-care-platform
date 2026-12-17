@@ -78,16 +78,25 @@ describe("staff at aal1 (password only)", () => {
     ).rejects.toThrow(/Only an admin can manage staff/);
   });
 
-  it("can still edit their own name (needed before enrolling a second factor)", async () => {
-    const name = await asUser(pg, claimsFor("adminA", "aal1"), async (tx) => {
-      await tx.query("update profiles set full_name = 'Renamed' where id = $1", [people.adminA.id]);
-      return (
-        await rows<{ full_name: string }>(tx, "select full_name from profiles where id = $1", [
-          people.adminA.id,
-        ])
-      )[0]?.full_name;
-    });
-    expect(name).toBe("Renamed");
+  it("cannot change their own profile; they can still read it (changed by 0034)", async () => {
+    // Before 0034 staff could rename themselves with a password alone. No screen used it; since
+    // 0034 the own profile changes only through update_my_profile, which needs aal2 for staff.
+    await expect(
+      asUser(pg, claimsFor("adminA", "aal1"), (tx) =>
+        tx.query(`select public.update_my_profile('{"full_name":"Renamed"}')`),
+      ),
+    ).rejects.toThrow(/Not allowed/);
+    const name = await asUser(
+      pg,
+      claimsFor("adminA", "aal1"),
+      async (tx) =>
+        (
+          await rows<{ full_name: string }>(tx, "select full_name from profiles where id = $1", [
+            people.adminA.id,
+          ])
+        )[0]?.full_name,
+    );
+    expect(name).toBeTruthy();
   });
 
   it("a token without aal counts as aal1", async () => {

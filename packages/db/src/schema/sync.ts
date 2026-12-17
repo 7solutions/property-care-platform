@@ -52,7 +52,7 @@ export const apiIdempotency = pgTable(
     unique("api_idempotency_user_key_unique").on(t.userId, t.key),
     index("api_idempotency_expires_idx").on(t.expiresAt),
     check("api_idempotency_key", sql`char_length(${t.key}) between 1 and 255`),
-    check("api_idempotency_method", sql`${t.method} in ('POST', 'PUT', 'DELETE')`),
+    check("api_idempotency_method", sql`${t.method} in ('POST', 'PUT', 'PATCH', 'DELETE')`),
     check(
       "api_idempotency_path",
       sql`${t.path} like '/api/v1/%' and char_length(${t.path}) <= 500`,
