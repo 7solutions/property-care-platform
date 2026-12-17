@@ -351,6 +351,11 @@ export const photo = pgTable(
     latitude: numeric("latitude", { precision: 9, scale: 6 }),
     longitude: numeric("longitude", { precision: 9, scale: 6 }),
     uploadedBy: uuid("uploaded_by"),
+    /**
+     * When the scheduled cleanup removed the object of a removed photo from Storage (7 days
+     * after deleted_at, decided 2026-12-17).
+     */
+    storageRemovedAt: timestamp("storage_removed_at", { withTimezone: true, mode: "date" }),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),

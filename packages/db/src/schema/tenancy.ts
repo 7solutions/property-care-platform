@@ -193,6 +193,8 @@ export const auditLog = pgTable(
     oldValues: jsonb("old_values"),
     newValues: jsonb("new_values"),
     ip: inet("ip"),
+    /** The scheduled job that made the change (actor_id is then null), migration 0033. */
+    job: text("job"),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),

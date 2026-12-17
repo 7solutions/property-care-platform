@@ -44,3 +44,13 @@ grant usage on schema auth to anon, authenticated, service_role;
 grant usage on schema public to anon, authenticated, service_role;
 -- Default privileges on new public tables differ between Supabase projects; the harness
 -- adds them (see supabaseDefaults in harness.ts).
+
+-- Supabase Storage's object table (the columns the scheduled cleanup reads, migration 0033).
+-- Nothing in the app writes it: objects are uploaded and removed through the Storage API.
+create schema storage;
+create table storage.objects (
+  id uuid primary key default gen_random_uuid(),
+  bucket_id text,
+  name text,
+  created_at timestamptz default now()
+);

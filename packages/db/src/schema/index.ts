@@ -3,6 +3,7 @@ export { baseColumns } from "./columns";
 export * from "./contracts";
 export * from "./enums";
 export * from "./field";
+export * from "./jobs";
 export * from "./properties";
 export * from "./quotes";
 export * from "./reports";

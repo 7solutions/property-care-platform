@@ -25,7 +25,7 @@ import { profiles } from "./tenancy";
  * again with another request is refused. Only successful answers of writes are stored: a refusal
  * depends on the order's state at that moment (an order given back to the technician must accept
  * the same command again). Written only by public.save_idempotent_response (migration 0031); users
- * read their own rows. Expired rows are removed by the scheduled jobs module (not built yet).
+ * read their own rows. Expired rows are deleted daily by the idempotency_expiry job (migration 0033).
  */
 export const apiIdempotency = pgTable(
   "api_idempotency",

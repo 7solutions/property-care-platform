@@ -74,6 +74,13 @@ export const quote = pgTable(
     deadlineAt: timestamp("deadline_at", { withTimezone: true, mode: "date" }),
     withdrawnAt: timestamp("withdrawn_at", { withTimezone: true, mode: "date" }),
     withdrawReason: text("withdraw_reason"),
+    /**
+     * Reminder states (decided 2026-12-09 and 2026-12-17), recorded once by the scheduled job:
+     * the owner's reminder 24 hours before the deadline and the dispatcher's alert at it. Until
+     * notifications exist the portal shows them; the notifications will send on them.
+     */
+    ownerReminderAt: timestamp("owner_reminder_at", { withTimezone: true, mode: "date" }),
+    dispatcherAlertAt: timestamp("dispatcher_alert_at", { withTimezone: true, mode: "date" }),
   },
   (t) => [
     foreignKey({ columns: [t.tenantId], foreignColumns: [tenant.id] }),

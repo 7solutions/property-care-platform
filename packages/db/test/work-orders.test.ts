@@ -488,8 +488,10 @@ describe("monthly visits from active contracts (AP-40)", () => {
       }
       return out;
     });
-    // Comfort: 2 visits per month, from 15 February to 15 March (pro-rata comes with AP-34).
-    expect(counts).toEqual({ "2030-02-01": 2, "2030-03-01": 2, "2030-04-01": 0 });
+    // Comfort: 2 visits per month, from 15 February to 15 March. A contract ending within the
+    // month gets only the visits on or before its end date (decided 2026-12-17): visit k of n
+    // falls on day 1 + (k - 1) · days / n, so March's second (16 March) is after the end.
+    expect(counts).toEqual({ "2030-02-01": 2, "2030-03-01": 1, "2030-04-01": 0 });
   });
 
   it("uses the default template when the package has none", async () => {
