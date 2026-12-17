@@ -43,3 +43,7 @@ Thumbs.db
 .idea/
 .vscode/*
 !.vscode/extensions.json
+
+# Firebase config of the field app: an EAS file variable (GOOGLE_SERVICES_JSON), never committed
+apps/mobile/google-services.json
+apps/mobile/GoogleService-Info.plist
