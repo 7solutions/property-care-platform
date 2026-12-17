@@ -89,7 +89,27 @@
   },
   "dashboard": {
     "title": "Dashboard",
-    "empty": "Open alarms, today's work orders and costs awaiting approval will appear here."
+    "empty": "Open alarms, today's work orders and costs awaiting approval will appear here.",
+    "unansweredQuotes": {
+      "title": "Unanswered quotes",
+      "description": "The owner's deadline has passed. Call the owner or withdraw the quote.",
+      "deadline": "Deadline: {date}",
+      "error": "Unanswered quotes cannot be loaded right now."
+    },
+    "visitsAfterEnd": {
+      "title": "Visits after the contract's end",
+      "description": "These visits have a technician or a time, but the contract ends before them. Cancel them or extend the contract.",
+      "contractEnd": "Contract until {date}",
+      "planned": "Planned: {date}",
+      "unplanned": "No time yet ({month})",
+      "error": "Visits after the contract's end cannot be loaded right now."
+    },
+    "jobs": {
+      "title": "Scheduled jobs need attention",
+      "late": "{job}: late",
+      "failed": "{job}: failed",
+      "link": "Open scheduled jobs"
+    }
   },
   "nav": {
     "label": "Main navigation",
@@ -105,7 +125,8 @@
     "quotes": "Quotes",
     "checklists": "Checklists",
     "reportSettings": "Reports",
-    "fieldSettings": "Field"
+    "fieldSettings": "Field",
+    "jobs": "Scheduled jobs"
   },
   "users": {
     "title": "Users",
@@ -970,7 +991,8 @@
       "photo": "photo",
       "perRoom": "per room",
       "created": "Created {date}",
-      "report": "Report"
+      "report": "Report",
+      "contractEndedNote": "Cancelled: the contract ended before this visit."
     },
     "assign": {
       "button": "Assign",
@@ -1060,7 +1082,12 @@
     "assignTitle": "Assign without dragging",
     "assignHint": "Choose a work order, technician, day and time.",
     "order": "Work order",
-    "chooseOrder": "Choose a work order"
+    "chooseOrder": "Choose a work order",
+    "suggestion": {
+      "label": "Suggested: {name} (last visit)",
+      "button": "Assign: {name}",
+      "assigning": "Assigning…"
+    }
   },
   "checklists": {
     "title": "Checklists",
@@ -1480,6 +1507,68 @@
       "notAllowed": "You may not take over this finding.",
       "unavailable": "The finding was not taken over. Please try again.",
       "load": "Urgent findings cannot be refreshed right now."
+    }
+  },
+  "jobs": {
+    "title": "Scheduled jobs",
+    "subtitle": "Jobs the database starts on its own. Every run is recorded; failures and delays show here.",
+    "names": {
+      "monthly_visits": "Next month's visits",
+      "storage_cleanup": "Photo and document cleanup",
+      "idempotency_expiry": "Expired key removal",
+      "quote_reminders": "Quote reminders",
+      "contract_end": "Contract end"
+    },
+    "schedules": {
+      "monthly_visits": "From the 20th, daily at about 02:00",
+      "storage_cleanup": "Daily at about 01:45",
+      "idempotency_expiry": "Daily at about 01:35",
+      "quote_reminders": "Every 15 minutes",
+      "contract_end": "Daily at about 01:30"
+    },
+    "health": {
+      "ok": "OK",
+      "late": "Late",
+      "failed": "Failed",
+      "never": "Not run yet"
+    },
+    "status": {
+      "running": "Running",
+      "succeeded": "Succeeded",
+      "failed": "Failed",
+      "skipped": "Skipped"
+    },
+    "counts": {
+      "created": "created",
+      "waitingFor": "waiting until",
+      "removed": "removed",
+      "failed": "failed",
+      "photosMarked": "photos marked",
+      "keys": "keys",
+      "runs": "old records",
+      "reminders": "reminders",
+      "alerts": "alerts",
+      "ended": "contracts ended",
+      "cancelledVisits": "visits cancelled",
+      "flaggedVisits": "visits to check"
+    },
+    "columns": {
+      "job": "Job",
+      "schedule": "Schedule",
+      "health": "State",
+      "lastRun": "Last run",
+      "lastSuccess": "Last success",
+      "started": "Started",
+      "status": "Outcome",
+      "period": "Period",
+      "result": "Result"
+    },
+    "recent": "Latest runs: {job}",
+    "none": "No runs.",
+    "times": "Local time (winter); an hour later in summer.",
+    "errors": {
+      "notAllowed": "Only admins see scheduled jobs.",
+      "load": "Scheduled jobs cannot be loaded right now."
     }
   }
 }

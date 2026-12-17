@@ -9,6 +9,9 @@ export type ScheduleOrder = {
   window_to: string | null;
   technician_id: string | null;
   technician: { full_name: string } | null;
+  /** A generated visit's suggested technician (migration 0033). */
+  suggested_technician_id?: string | null;
+  suggested?: { full_name: string } | null;
   visit_month: string | null;
   visit_number: number | null;
   /** The reason shown for unassigned orders that are not package visits. */
@@ -28,6 +31,9 @@ export type ScheduleCard = {
   windowFrom: string | null;
   windowTo: string | null;
   technicianId: string | null;
+  /** The suggestion the dispatcher accepts with one click (only while unassigned). */
+  suggestedTechnicianId: string | null;
+  suggestedTechnicianName: string | null;
   propertyName: string;
   areaName: string | null;
   packageName: string | null;
@@ -62,6 +68,8 @@ function toCard(order: ScheduleOrder, timeZone: string): ScheduleCard {
     windowFrom: order.window_from,
     windowTo: order.window_to,
     technicianId: order.technician_id,
+    suggestedTechnicianId: order.suggested_technician_id ?? null,
+    suggestedTechnicianName: order.suggested?.full_name ?? null,
     propertyName: order.property?.name ?? "–",
     areaName: order.property?.area?.name ?? null,
     packageName: order.contract?.package_name ?? null,

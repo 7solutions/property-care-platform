@@ -53,6 +53,9 @@ export function AppShell({
               </>
             ) : null}
             {session.staffRole === "admin" ? <NavLink href="/users">{t.nav.users}</NavLink> : null}
+            {canAct(session, "jobs.view") ? (
+              <NavLink href="/settings/jobs">{t.nav.jobs}</NavLink>
+            ) : null}
           </nav>
         ) : null}
         <div className="flex flex-col gap-2 px-2 md:mt-auto">

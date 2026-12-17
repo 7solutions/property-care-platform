@@ -370,7 +370,7 @@ export async function submitReport(
  * DELETE /photos/{photoId}: a wrong photo removed before submit (field app PR 3a). The database
  * checks the order (in progress), that a technician removes only their own photo, removes it
  * softly, clears it from a meter reading (submit then asks for a new one) and audits it. The
- * Storage object stays until the scheduled jobs module removes the objects of removed photos.
+ * Storage object is removed by the daily storage cleanup 7 days later (migration 0033).
  * Removing again returns the report.
  */
 export async function removePhoto(caller: ReportCaller, id: string, photoId: string) {

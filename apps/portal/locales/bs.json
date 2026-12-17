@@ -89,7 +89,27 @@
   },
   "dashboard": {
     "title": "Kontrolna tabla",
-    "empty": "Ovdje će se prikazivati otvoreni alarmi, današnji radni nalozi i troškovi koji čekaju odobrenje."
+    "empty": "Ovdje će se prikazivati otvoreni alarmi, današnji radni nalozi i troškovi koji čekaju odobrenje.",
+    "unansweredQuotes": {
+      "title": "Ponude bez odgovora",
+      "description": "Rok za odgovor vlasnika je istekao. Nazovite vlasnika ili povucite ponudu.",
+      "deadline": "Rok: {date}",
+      "error": "Ponude bez odgovora trenutno nije moguće učitati."
+    },
+    "visitsAfterEnd": {
+      "title": "Posjete poslije kraja ugovora",
+      "description": "Ove posjete imaju tehničara ili termin, a ugovor je do tada završio. Otkažite ih ili produžite ugovor.",
+      "contractEnd": "Ugovor do {date}",
+      "planned": "Termin: {date}",
+      "unplanned": "Bez termina ({month})",
+      "error": "Posjete poslije kraja ugovora trenutno nije moguće učitati."
+    },
+    "jobs": {
+      "title": "Zakazani poslovi traže pažnju",
+      "late": "{job}: kasni",
+      "failed": "{job}: nije uspio",
+      "link": "Otvori zakazane poslove"
+    }
   },
   "nav": {
     "label": "Glavna navigacija",
@@ -105,7 +125,8 @@
     "quotes": "Ponude",
     "checklists": "Checkliste",
     "reportSettings": "Izvještaji",
-    "fieldSettings": "Teren"
+    "fieldSettings": "Teren",
+    "jobs": "Zakazani poslovi"
   },
   "users": {
     "title": "Korisnici",
@@ -970,7 +991,8 @@
       "photo": "foto",
       "perRoom": "po prostoriji",
       "created": "Kreiran {date}",
-      "report": "Izvještaj"
+      "report": "Izvještaj",
+      "contractEndedNote": "Otkazan: ugovor je završio prije ove posjete."
     },
     "assign": {
       "button": "Rasporedi",
@@ -1060,7 +1082,12 @@
     "assignTitle": "Rasporedi bez prevlačenja",
     "assignHint": "Izaberite nalog, tehničara, dan i vrijeme.",
     "order": "Nalog",
-    "chooseOrder": "Izaberite nalog"
+    "chooseOrder": "Izaberite nalog",
+    "suggestion": {
+      "label": "Prijedlog: {name} (prošla posjeta)",
+      "button": "Dodijeli: {name}",
+      "assigning": "Dodjeljivanje…"
+    }
   },
   "checklists": {
     "title": "Checkliste",
@@ -1480,6 +1507,68 @@
       "notAllowed": "Nemate pravo da preuzmete ovaj nalaz.",
       "unavailable": "Nalaz nije preuzet. Pokušajte ponovo.",
       "load": "Hitne nalaze trenutno nije moguće osvježiti."
+    }
+  },
+  "jobs": {
+    "title": "Zakazani poslovi",
+    "subtitle": "Poslovi koje baza sama pokreće. Svako pokretanje se bilježi; neuspjeh ili kašnjenje se vidi ovdje.",
+    "names": {
+      "monthly_visits": "Posjete za sljedeći mjesec",
+      "storage_cleanup": "Čišćenje fotografija i dokumenata",
+      "idempotency_expiry": "Brisanje isteklih ključeva",
+      "quote_reminders": "Podsjetnici za ponude",
+      "contract_end": "Završetak ugovora"
+    },
+    "schedules": {
+      "monthly_visits": "Od 20. u mjesecu, svaki dan oko 02:00",
+      "storage_cleanup": "Svaki dan oko 01:45",
+      "idempotency_expiry": "Svaki dan oko 01:35",
+      "quote_reminders": "Svakih 15 minuta",
+      "contract_end": "Svaki dan oko 01:30"
+    },
+    "health": {
+      "ok": "U redu",
+      "late": "Kasni",
+      "failed": "Nije uspio",
+      "never": "Još nije pokrenut"
+    },
+    "status": {
+      "running": "U toku",
+      "succeeded": "Uspješno",
+      "failed": "Neuspješno",
+      "skipped": "Preskočeno"
+    },
+    "counts": {
+      "created": "kreirano",
+      "waitingFor": "čeka do",
+      "removed": "uklonjeno",
+      "failed": "neuspjelo",
+      "photosMarked": "fotografija označeno",
+      "keys": "ključeva",
+      "runs": "starih zapisa",
+      "reminders": "podsjetnika",
+      "alerts": "upozorenja",
+      "ended": "završeno ugovora",
+      "cancelledVisits": "otkazano posjeta",
+      "flaggedVisits": "posjeta za provjeru"
+    },
+    "columns": {
+      "job": "Posao",
+      "schedule": "Raspored",
+      "health": "Stanje",
+      "lastRun": "Zadnje pokretanje",
+      "lastSuccess": "Zadnji uspjeh",
+      "started": "Početak",
+      "status": "Ishod",
+      "period": "Period",
+      "result": "Rezultat"
+    },
+    "recent": "Zadnja pokretanja: {job}",
+    "none": "Nema pokretanja.",
+    "times": "Vremena su po lokalnom vremenu (zimsko); ljeti sat kasnije.",
+    "errors": {
+      "notAllowed": "Zakazane poslove vide samo administratori.",
+      "load": "Zakazane poslove trenutno nije moguće učitati."
     }
   }
 }
