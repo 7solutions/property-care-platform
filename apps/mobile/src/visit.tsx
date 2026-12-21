@@ -7,7 +7,9 @@ import type { Command, Unsent, VisitDraft } from "../lib/visit/store";
 import { registerBackgroundSync } from "./background";
 import { fieldFor, type Field } from "./field";
 import { quietly } from "./save";
-import { orderOfNotice, prepareNotifications } from "./notifications";
+import { isPushMessage, noticeTarget } from "../lib/push/notice";
+import { prepareNotificationChannel } from "./notifications";
+import { registerPush, syncPushPermission } from "./push";
 import { useServices } from "./services";
 
 const VisitContext = createContext<Field | null>(null);
@@ -43,7 +45,9 @@ export function VisitProvider({
       if (!userId || !active) return;
       const field = await fieldFor(userId);
       if (active) setValue(field);
-      void prepareNotifications();
+      // Registers when the permission is there (asked at sign-in, on the profile, and here only
+      // on a phone where the app never asked).
+      void prepareNotificationChannel().then(() => syncPushPermission(userId));
       void registerBackgroundSync();
     })();
     return () => {
@@ -56,7 +60,10 @@ export function VisitProvider({
     const { service } = value;
     void service.sync();
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") void service.sync();
+      if (state !== "active") return;
+      void service.sync();
+      // Back from the phone's settings with notifications allowed: register at once.
+      void syncPushPermission(value.userId);
     });
     // Back online: send at once, without waiting for the timer.
     let online: boolean | null = null;
@@ -75,15 +82,27 @@ export function VisitProvider({
         }
       });
     }, checkEveryMs);
-    // A tapped notice opens its order.
+    // A tapped notice opens its order, or the list for an order taken away or cancelled.
     const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
-      const orderId = orderOfNotice(response);
-      if (orderId) router.push({ pathname: "/orders/[id]", params: { id: orderId } });
+      const target = noticeTarget(response.notification.request.content.data);
+      if (target?.screen === "order") {
+        router.push({ pathname: "/orders/[id]", params: { id: target.orderId } });
+      } else if (target?.screen === "list") {
+        router.push("/");
+      }
     });
+    // A push message while the app is open: the orders are brought up to date at once.
+    const received = Notifications.addNotificationReceivedListener((notification) => {
+      if (isPushMessage(notification.request.content.data)) void service.sync();
+    });
+    // Expo's token can change (reinstall, restore): register the new one.
+    const tokenChanged = Notifications.addPushTokenListener(() => registerPush(value.userId));
     return () => {
       appState.remove();
       network.remove();
       tapped.remove();
+      received.remove();
+      tokenChanged.remove();
       clearInterval(timer);
     };
   }, [value]);

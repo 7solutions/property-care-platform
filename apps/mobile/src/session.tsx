@@ -10,6 +10,7 @@ import {
 } from "react";
 import { restoreSession } from "../lib/auth/restore";
 import { forgetMe, publishMe, subscribeMe } from "./me";
+import { askAndRegisterPush, flushPushRemovals, unregisterPush } from "./push";
 import { useServices } from "./services";
 
 export type SessionState =
@@ -40,6 +41,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void restoreSession(supabase.auth, () => repository.me()).then((restored) => {
       if (!active) return;
       if (restored.status === "signedIn" && restored.me) publishMe(restored.me);
+      if (restored.status === "signedOut") flushPushRemovals();
       setState(restored);
     });
     // A profile seen later (refresh after a sync, a change) replaces the one shown.
@@ -63,9 +65,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signedIn = useCallback((me: Me) => {
     publishMe(me);
     setState({ status: "signedIn", me });
+    // Signed in just now: ask for the notification permission and register the phone for push.
+    void askAndRegisterPush(me.id);
   }, []);
   const setMe = useCallback((me: Me) => publishMe(me), []);
   const signOut = useCallback(async () => {
+    // The server forgets this phone for push (with the device's secret; offline, later).
+    const userId = (await supabase.auth.getSession()).data.session?.user.id;
+    if (userId) void unregisterPush(userId);
     // Revokes the refresh token on the server too; offline, the local session is dropped anyway.
     const { error } = await supabase.auth.signOut();
     if (error) await supabase.auth.signOut({ scope: "local" });

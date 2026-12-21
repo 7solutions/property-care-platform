@@ -12,7 +12,8 @@
     "test": "vitest run",
     "doctor": "pnpm dlx expo-doctor@latest",
     "e2e:visit": "tsx e2e/visit.e2e.mts",
-    "e2e:profile": "tsx e2e/profile.e2e.mts"
+    "e2e:profile": "tsx e2e/profile.e2e.mts",
+    "e2e:push": "tsx e2e/push.e2e.mts"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",

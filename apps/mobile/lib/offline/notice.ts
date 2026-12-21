@@ -21,3 +21,13 @@ export function officeChangeNotice(
     body: officeFieldsText(change.fields, messages),
   };
 }
+
+/**
+ * The office changes the app notifies about itself: description and priority. The time window
+ * is left to the server's push (decided 2026-12-17); an order with only a new window gets none.
+ */
+export function localNotices(changes: readonly OfficeChange[]): OfficeChange[] {
+  return changes
+    .map((change) => ({ ...change, fields: change.fields.filter((field) => field !== "window") }))
+    .filter((change) => change.fields.length > 0);
+}

@@ -192,6 +192,67 @@ Since migration 0034 (decided 2026-12-17) the technician changes their own name,
 
 `pnpm e2e:profile` (script: `apps/mobile/e2e/profile.e2e.mts`) needs `APP_ENV=development`, migration 0034 applied and the portal running with the current code (as for `pnpm e2e:field-visit`). It creates one technician (`profile-e2e-*@example.com`) with two-factor login and checks: saving through the app's profile service, the audit of name and phone, a change made offline sent later, the Idempotency-Key, every direct profile write refused by the database, and the password change (a wrong current password, a second device signed out, the old password refused, the audit, the limit of 5 failures). It then deletes the user (its attempts and keys go with it). The last line is `ALL PASSED` or the number of failures.
 
+## Push notifications (field app)
+
+Since migration 0035 (decided 2026-12-17) the server sends push messages to technicians: a new order, a new time window, an order taken away, an order cancelled. The pieces are:
+- the outbox `push_message`, written by a trigger on `work_order`;
+- the Edge Function `push-send`, started by pg_cron every 30 seconds;
+- Expo's push service, which delivers through Firebase Cloud Messaging (Android).
+
+### Once per Expo project (done for `@pazikuca/property-care`)
+1. **Firebase:** a Firebase project with the Android app `com.sevensolutions.pcp.field`. Its `google-services.json` stays out of git (`.gitignore`). Keep a copy in `apps/mobile/` for local builds.
+2. **FCM V1 key in EAS:** expo.dev > the project > Credentials > Android > FCM V1 service account key (the JSON from Firebase > Project settings > Service accounts). It is kept by EAS, never in the repo.
+3. **EAS file variable** (in `apps/mobile`):
+   `pnpm dlx eas-cli@latest env:create --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret --environment development --environment preview --environment production --scope project`
+   - If `secret` is refused for a file, use `--visibility sensitive`.
+   - `app.config.ts` passes it to the build as `android.googleServicesFile`. `eas.json` names each profile's environment.
+4. **Expo access token:** organization `pazikuca` > Settings > Access tokens: a robot user (role Developer) and its token. Put it only into the root `.env.local` as `EXPO_ACCESS_TOKEN=` and run `pnpm jobs:setup`, which puts it into the Edge Function's secrets without printing it.
+   - Only then turn on Project settings > "Enhanced security for push notifications". With it on and no token, Expo refuses every message.
+
+### Development project
+- `pnpm db:migrate` (0035), then `pnpm jobs:setup`. Besides the scheduled jobs, this:
+  - deploys `push-send`;
+  - puts `pcp_push_function_url` into Vault;
+  - sets `PCP_JOBS_SECRET`, and `EXPO_ACCESS_TOKEN` when it is in `.env.local`.
+
+  Run it again after changing the function or the token.
+- After changing the texts (the `push` section of `apps/mobile/locales/*.json`), run `pnpm push:texts` and `pnpm jobs:setup`.
+- **New development build** (once for push, then after native changes): in `apps/mobile`, `pnpm dlx eas-cli@latest build --profile development --platform android`, then install the APK. Expo Go has no push on Android.
+- **On the phone:**
+  - Sign in with the development build. Right after the code, Android 13+ asks "Allow Property Care to send you notifications?": allow it. Metro shows `[push] permission granted`, and the phone appears in `push_device` within seconds.
+  - Refused at sign-in: turn on "Obavještenja" on the profile, which asks again. Blocked for good: allow notifications in the phone's settings (App info > Notifications) and switch back to the app; it registers without a new sign-in (Metro: `[push] permission given since the last look`).
+  - To see the first-time dialog again: App info > Storage > Clear storage (this also signs out), or uninstall and install the APK again.
+  - A technician signed in with an older build, who was never asked: the first start of the new code asks once. After that the app asks only at sign-in and on the profile.
+  - Assign an order to that technician in the portal ("Raspored"). Within about a minute the phone shows "Novi nalog" with the date and time.
+  - Tapping it opens the order. A new window, taking the order away or cancelling it send their own messages.
+  - With "Obavještenja" off on the profile, nothing is sent.
+
+### End-to-end run (development project)
+`pnpm e2e:push` (script: `apps/mobile/e2e/push.e2e.mts`).
+- **Needs:** `APP_ENV=development`, migration 0035, `pnpm jobs:setup` run with this code, and the portal running.
+- **What it does:** it creates a dispatcher and a technician (`push-e2e-*@example.com`), registers a phone through the app's code and checks:
+  - only the secret's hash is stored;
+  - users cannot read the tables or claim messages;
+  - the outbox: one "assigned", merged with a new window;
+  - pg_cron's sender through pg_net and Expo;
+  - "cancelled";
+  - removal with the device's secret, without a session, and a renewed installation at sign-out.
+- **The token it uses:**
+  - Normally a fake Expo token: Expo answers DeviceNotRegistered, the sender removes the device, and the retry is skipped. The run takes about 4 minutes.
+  - To deliver to a real phone, sign in on the development build first. Copy that phone's token from the Supabase dashboard (Table Editor > `push_device` > `token`) and run `E2E_PUSH_TOKEN='ExponentPushToken[…]' pnpm e2e:push`. The phone shows "Novi nalog", and the run expects "sent" with Expo's ticket.
+- **Afterwards:** it removes everything it made. The last line is `ALL PASSED` or the number of failures.
+
+### Production (and staging): setup by the operator
+1. Apply migration 0035. It schedules `pcp-push-send` (every 30 seconds) and `pcp-push-receipts` (every 15 minutes) where pg_cron and pg_net exist.
+2. Vault (SQL editor):
+   `select vault.create_secret('https://<project-ref>.supabase.co/functions/v1/push-send', 'pcp_push_function_url', 'Push sender Edge Function');`
+   `pcp_jobs_secret` exists already (scheduled jobs).
+3. Deploy the function: `pnpm dlx --allow-build=supabase supabase@3.6.0 functions deploy push-send --remote=<project-ref> --use-api --no-verify-jwt`.
+4. Function secrets: `PCP_JOBS_SECRET` is already set for the jobs (the same value as Vault's `pcp_jobs_secret`). Add `EXPO_ACCESS_TOKEN` with `supabase secrets set --remote=<project-ref> --env-file=<file>`, from a file that is deleted at once, never on the command line.
+5. Turn on "Enhanced security for push notifications" in the Expo project.
+6. Check: assign an order to a test technician with the production build. `select status, last_error from push_message order by created_at desc limit 5;` should show `sent`.
+7. Watching it: `failed` rows (`last_error`) in `push_message`. Expo's receipts remove phones that no longer exist.
+
 ## Scheduled jobs
 
 Five jobs run inside each Supabase project on pg_cron (decided 2026-12-17, migration 0033, `docs/decisions.md`). The times are UTC.

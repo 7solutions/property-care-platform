@@ -13,6 +13,37 @@ The computer's LAN address changes with the network (192.168.88.18 one day, .253
 - **Portal:** in the development server phase, `allowedDevOrigins` holds every private LAN IPv4 address in Next.js' wildcard form (`10.*.*.*`, `172.16.*.*`–`172.31.*.*`, `192.168.*.*`; one `*` per label, so `192.168.1.1.example.com` does not match), plus `DEV_ALLOWED_ORIGINS` for other host names. A test runs Next.js' own matcher on them. `next build` and `APP_ENV=production` use none of it.
 - **Why it is safe enough:** the allowance covers only the dev server's own resources (`/_next`, the hot reload socket), only for pages served from a private address, and only while `next dev` runs. The API's rules (session, RLS) are unchanged.
 
+## 2026-12-17 – Push notifications (field app, PR B of profile and push)
+
+Plan approved by the user on 2026-12-17. Migration 0035, mutation set `0035-push-notifications` (47 mutations, all detected). **Replaces the 2026-12-15 decision that local notifications are enough for the pilot.**
+
+- **What is sent:** what the technician sees of an order. An order is theirs while it is scheduled or in progress and not removed (the same orders the app shows as open). A trigger on `work_order` writes the outbox `push_message`:
+  - `assigned`: the order became theirs (scheduled with them, or moved to them from another technician).
+  - `rescheduled`: a new time window on an order that stays theirs.
+  - `unassigned`: taken away: another technician, back to draft (no window or no technician; the status follows the data), or removed.
+  - `cancelled`: cancelled while theirs.
+  - Never on a suggestion (`suggested_technician_id`), a description or a priority, and not on the technician's own start and finish.
+- **Merged for 20 seconds:** one waiting message per user and order. A newer change replaces it and waits 20 seconds again. "Assigned" then taken away before it went: nothing is sent. "Assigned" then a new window: still "assigned" (with the new window). A message already sent is never changed; the next change writes a new one.
+- **What a message carries:** the order's id and the kind (`data`), and a title and body with the date and time in Sarajevo time, in the user's app language (else the profile language). Never the property, the owner or the address: push goes through Expo and Google. The texts are in the app's locales (`push` section); `pnpm push:texts` copies them to `supabase/functions/push-send/texts.json`, and a test fails when the copy is stale.
+- **Sender:** the Edge Function `push-send` (service role), started by pg_cron through pg_net every 30 seconds, only when a message is due (`app.request_push_send`, the URL in Vault `pcp_push_function_url`, the jobs' shared secret `pcp_jobs_secret`).
+  - `public.push_claim` marks due messages "sending" and returns them with the user's devices and language. Messages of users with notifications off, without a device, or removed are skipped. A claim left "sending" for 5 minutes is claimed again.
+  - Expo gets one message per device, in requests of 100. A message is sent when at least one device took it.
+  - A failure is tried again after 1, 2, 5, 15, then every 60 minutes, for 24 hours; then it is failed. A newer waiting change of the same order replaces a failed one.
+  - `DeviceNotRegistered` (in the ticket, or in the receipt read after 15 minutes, every 15 minutes) removes the device.
+  - Finished messages are deleted after 7 days; tickets after a day.
+  - `EXPO_ACCESS_TOKEN` (a function secret, from the organization's robot user) is sent to Expo when set. Expo's "enhanced security for push notifications" can then be turned on.
+- **Devices:** `push_device`, one row per app installation (the app's own id and secret in SecureStore, not per user).
+  - The signed-in staff member (two-factor login) registers the phone: `POST /api/v1/push-devices` → `public.register_push_device`. A phone that changes hands moves to the new user; a token is never kept twice.
+  - At sign-out the app removes it with the device's secret and **without a session** (`DELETE /api/v1/push-devices/{installationId}`, `x-device-secret`, always 204; the server keeps only the secret's SHA-256). Offline, the removal waits and goes at the next start. The installation then gets a new id and secret, so a late removal can never take away the next user's registration.
+  - Users read and write none of the push tables; the sender's steps and the removal are for the service role only.
+- **In the app:** registration after sign-in and when Expo's token changes.
+  - The notification permission (Android 13+ `POST_NOTIFICATIONS`) is asked at sign-in and when the profile switch is turned on. The phone registers as soon as the permission is given (`lib/push/permission.ts`).
+  - The app does not trust `canAskAgain`: when the app is blocked, Android answers at once without a dialog. In the first development build (2026-12-21) the dialog never showed: the permission was asked only when the screens first mounted after sign-in, and only if `canAskAgain` allowed it.
+  - At start and on every return to the foreground the app compares the permission with the last one it saw (SecureStore). One given in the phone's settings registers the phone at once, without a new sign-in.
+  - At start the app asks only on a phone where it never asked before (SecureStore `push-permission-asked`). This covers technicians who signed in before the app asked at sign-in. Sign-in and that first start share one dialog. A push while the app is open syncs the orders at once. A tapped push opens the order (assigned, rescheduled) or the list (unassigned, cancelled). Local notices stay only for description and priority changes (the window comes as push), and follow the notification setting. Expo Go has no push on Android: there the app registers nothing.
+- **Build:** `app.config.ts` adds `android.googleServicesFile` from the EAS file variable `GOOGLE_SERVICES_JSON`, or from the git-ignored `apps/mobile/google-services.json` for a local build. `eas.json` names each profile's EAS environment. The `expo-notifications` config plugin is added. A new development build is needed.
+- **No new dependencies** (`expo-notifications`, `expo-crypto` and `expo-secure-store` are already in the app).
+
 ## 2026-12-17 – Technician profile (field app, PR A of profile and push)
 
 Plan approved by the user on 2026-12-17 (two PRs: A the profile, B push). Migration 0034, mutation set `0034-technician-profile` (24 mutations, all detected; a 25th, the removed-user check inside `update_my_profile`, is left out as equivalent: `app.tenant_id()` already refuses a removed user).
@@ -29,7 +60,7 @@ Plan approved by the user on 2026-12-17 (two PRs: A the profile, B push). Migrat
   - Attempts are kept in `password_change_attempt` (service role only): at most 5 failures in 15 minutes, then 429 `too_many_attempts`; attempts older than a day are deleted on the way. A change is audited (`password_changed`, never the password). The Idempotency-Key body hash is made from the user id, never from the passwords.
   - Never stored on the phone: without a connection the app says so.
 - **Language in the app:** the choice is applied at once (texts swapped, the signed-in screens remounted, back on the profile) and kept on the phone and the server; "Jezik uređaja" follows the phone.
-- **Notifications:** with the setting off, the app shows no local notices about office changes. **Push replaces the earlier decision that local notifications are enough for the pilot** (2026-12-15): the server will send push messages on assignment, unassignment (an order returned to draft too), description and priority changes, PR B. Local notices then stay only for description and priority changes the app notices itself, and follow the same setting.
+- **Notifications:** with the setting off, the app shows no local notices about office changes. **Push replaces the earlier decision that local notifications are enough for the pilot** (2026-12-15): the server sends push messages on assignment, a new time window, unassignment (an order returned to draft too) and cancellation (PR B, "Push notifications" above; corrected there: description and priority are not pushed). Local notices then stay only for description and priority changes the app notices itself, and follow the same setting.
 - **Error texts:** new reasons `name_invalid`, `phone_invalid`, `language_invalid`, `current_password_wrong`, `password_weak`, `too_many_attempts` (texts in bs/de/en); new API error code `rate_limited` (429).
 - **No new dependencies.**
 

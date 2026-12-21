@@ -19,7 +19,8 @@
     "mutate": "tsx scripts/mutate.ts",
     "jobs:setup": "tsx src/jobs-setup.ts",
     "jobs:run": "tsx src/jobs-run.ts",
-    "e2e:jobs": "tsx src/jobs-e2e.ts"
+    "e2e:jobs": "tsx src/jobs-e2e.ts",
+    "push:texts": "tsx src/push-texts.ts"
   },
   "dependencies": {
     "@pcp/shared": "workspace:*",

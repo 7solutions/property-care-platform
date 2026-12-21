@@ -30,6 +30,8 @@ import {
   workOrderPriorities,
   workOrderStatuses,
   workOrderTypes,
+  pushKinds,
+  pushStatuses,
 } from "@pcp/shared";
 import { pgEnum } from "drizzle-orm/pg-core";
 
@@ -73,3 +75,6 @@ export const writtenSourceEnum = pgEnum("written_source", writtenSources);
 
 export const jobNameEnum = pgEnum("job_name", jobNames);
 export const jobStatusEnum = pgEnum("job_status", jobStatuses);
+
+export const pushKindEnum = pgEnum("push_kind", pushKinds);
+export const pushStatusEnum = pgEnum("push_status", pushStatuses);
