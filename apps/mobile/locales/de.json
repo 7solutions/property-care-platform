@@ -326,5 +326,24 @@
     "submit": "Passwort ändern",
     "changed": "Das Passwort wurde geändert. Andere Geräte wurden abgemeldet.",
     "offline": "Keine Verbindung. Das Passwort kann nur mit Verbindung geändert werden."
+  },
+  "push": {
+    "noWindow": "ohne Termin",
+    "assigned": {
+      "title": "Neuer Auftrag",
+      "body": "Ihnen wurde ein neuer Auftrag zugewiesen. Termin: {when}."
+    },
+    "rescheduled": {
+      "title": "Auftrag verschoben",
+      "body": "Neuer Termin: {when}."
+    },
+    "unassigned": {
+      "title": "Auftrag nicht mehr Ihnen zugewiesen",
+      "body": "Der Termin war: {when}."
+    },
+    "cancelled": {
+      "title": "Auftrag storniert",
+      "body": "Der Termin war: {when}."
+    }
   }
 }

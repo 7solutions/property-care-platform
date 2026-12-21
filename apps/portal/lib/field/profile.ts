@@ -21,8 +21,9 @@ import { getMe } from "./api";
 // e-mail or removal) and answers with the whole profile.
 //
 // POST /api/v1/me/password checks the current password with Supabase Auth (a throwaway session
-// that is closed at once), sets the new one through the admin API and signs out the user's
-// other sessions; this device stays signed in. At most 5 failed attempts in 15 minutes, kept
+// that is closed at once), sets the new one as the caller's own session (Supabase Auth then
+// ends the user's other sessions) and signs them out once more explicitly; this device stays
+// signed in. (The admin API would end this session too.) At most 5 failed attempts in 15 minutes, kept
 // by public.password_change_allowed / record_password_change (service role); a change is
 // audited. The Idempotency-Key's request hash for this endpoint covers no password, not even
 // hashed: a repeated key with the same user counts as the same request.

@@ -326,5 +326,24 @@
     "submit": "Promijeni lozinku",
     "changed": "Lozinka je promijenjena. Ostali uređaji su odjavljeni.",
     "offline": "Nema veze. Lozinka se može promijeniti samo uz vezu."
+  },
+  "push": {
+    "noWindow": "bez termina",
+    "assigned": {
+      "title": "Novi nalog",
+      "body": "Dodijeljen vam je novi nalog. Termin: {when}."
+    },
+    "rescheduled": {
+      "title": "Nalog je pomjeren",
+      "body": "Novi termin: {when}."
+    },
+    "unassigned": {
+      "title": "Nalog vam više nije dodijeljen",
+      "body": "Termin je bio: {when}."
+    },
+    "cancelled": {
+      "title": "Nalog je otkazan",
+      "body": "Termin je bio: {when}."
+    }
   }
 }

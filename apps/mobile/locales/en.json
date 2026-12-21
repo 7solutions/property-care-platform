@@ -326,5 +326,24 @@
     "submit": "Change password",
     "changed": "The password was changed. Other devices were signed out.",
     "offline": "No connection. The password can only be changed with a connection."
+  },
+  "push": {
+    "noWindow": "no time set",
+    "assigned": {
+      "title": "New order",
+      "body": "A new order was assigned to you. Time: {when}."
+    },
+    "rescheduled": {
+      "title": "Order moved",
+      "body": "New time: {when}."
+    },
+    "unassigned": {
+      "title": "Order no longer assigned to you",
+      "body": "It was planned for: {when}."
+    },
+    "cancelled": {
+      "title": "Order cancelled",
+      "body": "It was planned for: {when}."
+    }
   }
 }

@@ -28,7 +28,8 @@
     "storage:setup": "pnpm --filter @pcp/db storage:setup",
     "jobs:setup": "pnpm --filter @pcp/db jobs:setup",
     "jobs:run": "pnpm --filter @pcp/db jobs:run",
-    "e2e:jobs": "pnpm --filter @pcp/db e2e:jobs"
+    "e2e:jobs": "pnpm --filter @pcp/db e2e:jobs",
+    "push:texts": "pnpm --filter @pcp/db push:texts"
   },
   "devDependencies": {
     "@eslint/js": "catalog:",

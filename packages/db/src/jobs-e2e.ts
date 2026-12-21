@@ -116,7 +116,8 @@ async function person(tenantId: string, role: "admin" | "dispatcher" | "technici
 async function main() {
   await requireDevelopmentDatabase(sql, "run the scheduled jobs end-to-end check");
   const [cron] = await sql<{ n: number }[]>`
-    select count(*)::int as n from cron.job where jobname like 'pcp-%' and active`;
+    select count(*)::int as n from cron.job
+     where jobname like 'pcp-%' and jobname not like 'pcp-push-%' and active`;
   check("pg_cron has the 5 jobs, active", cron!.n === 5, `${cron!.n}`);
 
   // The tenant, its people and its data.
