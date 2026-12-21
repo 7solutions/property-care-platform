@@ -44,7 +44,8 @@
         }
       ],
       "expo-notifications",
-      "expo-background-task"
+      "expo-background-task",
+      "@maplibre/maplibre-react-native"
     ],
     "experiments": {
       "typedRoutes": true

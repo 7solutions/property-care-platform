@@ -27,7 +27,14 @@ const order = (patch: Partial<FieldOrderSummary>): FieldOrderSummary => ({
   priority: "normal",
   windowFrom: "2026-12-09T07:00:00Z",
   windowTo: "2026-12-09T09:00:00Z",
-  property: { id: "1b1d2c3e-4f50-4a6b-8c7d-9e0f1a2b3c4d", name: "K", street: "S", city: "C" },
+  property: {
+    id: "1b1d2c3e-4f50-4a6b-8c7d-9e0f1a2b3c4d",
+    name: "K",
+    street: "S",
+    city: "C",
+    latitude: null,
+    longitude: null,
+  },
   updatedAt: "2026-12-08T12:00:00Z",
   ...patch,
 });

@@ -22,6 +22,8 @@ const summaryOf = (detail: FieldOrderDetail): FieldOrderSummary => ({
     name: detail.property.name,
     street: detail.property.street,
     city: detail.property.city,
+    latitude: detail.property.latitude,
+    longitude: detail.property.longitude,
   },
   updatedAt: detail.updatedAt,
 });

@@ -59,6 +59,7 @@ describe("many saves while the queue and the order sync write", () => {
             phone: null,
             appLanguage: null,
             pushEnabled: true,
+            officeLocation: null,
           });
           syncWrites++;
         }

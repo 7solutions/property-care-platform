@@ -275,6 +275,7 @@ describe("me", () => {
       phone: null,
       appLanguage: null,
       pushEnabled: true,
+      officeLocation: null,
     };
     await cache.saveMe(me);
     expect(await cache.me()).toEqual(me);

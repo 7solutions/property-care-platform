@@ -28,6 +28,8 @@ const order = {
     name: "Kuća Petrović",
     street: "Vidovdanska 1",
     city: "Gradiška",
+    latitude: 45.1449,
+    longitude: 17.2545,
   },
   updatedAt: "2026-12-08T12:00:00Z",
 };

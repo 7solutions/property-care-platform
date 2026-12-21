@@ -31,6 +31,7 @@ const technician: Me = {
   phone: null,
   appLanguage: null,
   pushEnabled: true,
+  officeLocation: null,
 };
 
 describe("password step", () => {

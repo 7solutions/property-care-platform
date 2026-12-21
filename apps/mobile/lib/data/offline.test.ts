@@ -45,6 +45,7 @@ const me: Me = {
   phone: null,
   appLanguage: null,
   pushEnabled: true,
+  officeLocation: null,
 };
 
 const offline = () => new ApiError("offline", null, "Network request failed");

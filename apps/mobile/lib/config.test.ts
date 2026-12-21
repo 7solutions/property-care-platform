@@ -15,7 +15,13 @@ describe("readConfig", () => {
       supabaseAnonKey: "anon",
       apiUrl: "http://192.168.1.20:3000",
       apiUrlSource: "env",
+      mapTilerKey: null,
     });
+  });
+
+  it("reads the optional MapTiler key (the map); blank is none", () => {
+    expect(readConfig({ ...complete, EXPO_PUBLIC_MAPTILER_KEY: " abc " }).mapTilerKey).toBe("abc");
+    expect(readConfig({ ...complete, EXPO_PUBLIC_MAPTILER_KEY: "  " }).mapTilerKey).toBeNull();
   });
 
   it("names every missing value", () => {
