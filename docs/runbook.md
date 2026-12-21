@@ -219,7 +219,9 @@ Since migration 0035 (decided 2026-12-17) the server sends push messages to tech
 - After changing the texts (the `push` section of `apps/mobile/locales/*.json`), run `pnpm push:texts` and `pnpm jobs:setup`.
 - **New development build** (once for push, then after native changes): in `apps/mobile`, `pnpm dlx eas-cli@latest build --profile development --platform android`, then install the APK. Expo Go has no push on Android.
 - **On the phone:**
-  - Sign in with the development build and allow notifications.
+  - Sign in with the development build. Right after the code, Android 13+ asks "Allow Property Care to send you notifications?": allow it. Metro shows `[push] permission granted`, and the phone appears in `push_device` within seconds.
+  - Refused at sign-in: turn on "Obavještenja" on the profile, which asks again. Blocked for good: allow notifications in the phone's settings (App info > Notifications) and switch back to the app; it registers without a new sign-in (Metro: `[push] permission given since the last look`).
+  - To see the first-time dialog again: App info > Storage > Clear storage (this also signs out), or uninstall and install the APK again.
   - Assign an order to that technician in the portal ("Raspored"). Within about a minute the phone shows "Novi nalog" with the date and time.
   - Tapping it opens the order. A new window, taking the order away or cancelling it send their own messages.
   - With "Obavještenja" off on the profile, nothing is sent.

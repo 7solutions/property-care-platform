@@ -1,6 +1,7 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
 import { localNotices, officeChangeNotice } from "../lib/offline/notice";
+import { askPermission, type PermissionApi } from "../lib/push/permission";
 import type { OfficeChange } from "../lib/offline/sync";
 import { notificationsEnabled } from "./me";
 import { t } from "./services";
@@ -18,39 +19,43 @@ Notifications.setNotificationHandler({
   }),
 });
 
+/** The phone's notification permission (POST_NOTIFICATIONS on Android 13+). */
+export const notificationPermissionApi: PermissionApi = {
+  get: () => Notifications.getPermissionsAsync(),
+  request: () => Notifications.requestPermissionsAsync(),
+};
+
 /**
- * Once after sign-in: the Android channel first (Android 13 asks for the permission only once
- * a channel exists), then the permission. Refused or unavailable: the banner on the order
- * detail still tells the technician.
+ * The Android channel of the order notices. It must exist before the permission is asked:
+ * Android 13+ shows the dialog only for an app with a channel. Errors are ignored (no
+ * notifications on this device or in this client).
  */
-export async function prepareNotifications(): Promise<void> {
+export async function prepareNotificationChannel(): Promise<void> {
+  if (Platform.OS !== "android") return;
   try {
-    if (Platform.OS === "android") {
-      await Notifications.setNotificationChannelAsync(channelId, {
-        name: t.notifications.channel,
-        importance: Notifications.AndroidImportance.DEFAULT,
-      });
-    }
-    const current = await Notifications.getPermissionsAsync();
-    if (!current.granted && current.canAskAgain) await Notifications.requestPermissionsAsync();
+    await Notifications.setNotificationChannelAsync(channelId, {
+      name: t.notifications.channel,
+      importance: Notifications.AndroidImportance.DEFAULT,
+    });
   } catch {
     // no notifications on this device or in this client
   }
 }
 
 /**
- * Whether the phone lets the app show notifications; asks once more when Android still may.
- * False: blocked in the phone's settings (the profile offers a link there).
+ * Whether the phone lets the app show notifications; with `ask`, asks first (the channel is
+ * made before). False: refused or blocked in the phone's settings (the profile links there).
  */
 export async function notificationPermission(ask: boolean): Promise<boolean> {
-  try {
-    const current = await Notifications.getPermissionsAsync();
-    if (current.granted) return true;
-    if (ask && current.canAskAgain) return (await Notifications.requestPermissionsAsync()).granted;
-    return false;
-  } catch {
-    return false;
+  if (!ask) {
+    try {
+      return (await Notifications.getPermissionsAsync()).granted;
+    } catch {
+      return false;
+    }
   }
+  await prepareNotificationChannel();
+  return askPermission(notificationPermissionApi);
 }
 
 /**

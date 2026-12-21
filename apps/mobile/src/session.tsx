@@ -10,7 +10,7 @@ import {
 } from "react";
 import { restoreSession } from "../lib/auth/restore";
 import { forgetMe, publishMe, subscribeMe } from "./me";
-import { flushPushRemovals, unregisterPush } from "./push";
+import { askAndRegisterPush, flushPushRemovals, unregisterPush } from "./push";
 import { useServices } from "./services";
 
 export type SessionState =
@@ -65,6 +65,8 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const signedIn = useCallback((me: Me) => {
     publishMe(me);
     setState({ status: "signedIn", me });
+    // Signed in just now: ask for the notification permission and register the phone for push.
+    void askAndRegisterPush(me.id);
   }, []);
   const setMe = useCallback((me: Me) => publishMe(me), []);
   const signOut = useCallback(async () => {

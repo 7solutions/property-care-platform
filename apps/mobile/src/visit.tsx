@@ -8,8 +8,8 @@ import { registerBackgroundSync } from "./background";
 import { fieldFor, type Field } from "./field";
 import { quietly } from "./save";
 import { isPushMessage, noticeTarget } from "../lib/push/notice";
-import { prepareNotifications } from "./notifications";
-import { registerPush } from "./push";
+import { prepareNotificationChannel } from "./notifications";
+import { registerPush, syncPushPermission } from "./push";
 import { useServices } from "./services";
 
 const VisitContext = createContext<Field | null>(null);
@@ -45,8 +45,8 @@ export function VisitProvider({
       if (!userId || !active) return;
       const field = await fieldFor(userId);
       if (active) setValue(field);
-      // The permission first: without it there is no push token to register.
-      void prepareNotifications().then(() => registerPush(userId));
+      // Registers when the permission is there (asked at sign-in and on the profile, never here).
+      void prepareNotificationChannel().then(() => syncPushPermission(userId));
       void registerBackgroundSync();
     })();
     return () => {
@@ -59,7 +59,10 @@ export function VisitProvider({
     const { service } = value;
     void service.sync();
     const appState = AppState.addEventListener("change", (state) => {
-      if (state === "active") void service.sync();
+      if (state !== "active") return;
+      void service.sync();
+      // Back from the phone's settings with notifications allowed: register at once.
+      void syncPushPermission(value.userId);
     });
     // Back online: send at once, without waiting for the timer.
     let online: boolean | null = null;
