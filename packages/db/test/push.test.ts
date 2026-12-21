@@ -192,6 +192,19 @@ describe("the outbox: what the technician sees of an order", () => {
     expect(result).toEqual([]);
   });
 
+  it("an order in progress: a new window is 'rescheduled'", async () => {
+    const result = await asOwner(pg, async (tx) => {
+      await office(tx, "update work_order set status = 'in_progress' where id = $1", [wo1]);
+      await office(
+        tx,
+        "update work_order set window_from = '2030-01-10T07:00:00Z', window_to = '2030-01-10T09:00:00Z' where id = $1",
+        [wo1],
+      );
+      return (await messages(tx)).map((m) => [m.user_id, m.kind]);
+    });
+    expect(result).toEqual([[techA, "rescheduled"]]);
+  });
+
   it("a new order already scheduled for a technician is 'assigned'", async () => {
     const result = await asOwner(pg, async (tx) => {
       await office(
@@ -309,6 +322,7 @@ describe("the sender claims due messages with the user's devices", () => {
   it("nothing before the 20 seconds; then the message, the devices and the language", async () => {
     const result = await asOwner(pg, async (tx) => {
       await addDevice(tx, techA, "install-a", tokenA);
+      await addDevice(tx, tech2, "install-2", token2);
       await rescheduleWo1(tx);
       const early = await claim(tx, "now()");
       const due = await claim(tx);
