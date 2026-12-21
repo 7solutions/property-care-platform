@@ -1,3 +1,4 @@
+import type { GeoPoint } from "@pcp/shared";
 import type { Metadata } from "next";
 import { AppShell } from "@/components/layout/app-shell";
 import { Card } from "@/components/layout/card";
@@ -5,7 +6,7 @@ import { NoAccess } from "@/components/layout/no-access";
 import { PageHeader } from "@/components/layout/page-header";
 import { canAct } from "@/lib/auth/access";
 import { requirePortalPage } from "@/lib/auth/session";
-import { readTenantPhones } from "@/lib/field/office";
+import { readOfficeLocation, readTenantPhones } from "@/lib/field/office";
 import { getMessages } from "@/lib/i18n";
 import { createClient } from "@/lib/supabase/server";
 import { FieldSettingsForm } from "./settings-form";
@@ -15,7 +16,7 @@ const s = t.fieldSettings;
 
 export const metadata: Metadata = { title: `${s.title} · ${t.app.name}` };
 
-/** Field app settings: the office phone. Office staff see it, admins change it. */
+/** Field app settings: the office phone and location. Office staff see them, admins change them. */
 export default async function FieldSettingsPage() {
   const { access, session } = await requirePortalPage();
   if (access === "denied") return <NoAccess session={session} />;
@@ -23,9 +24,16 @@ export default async function FieldSettingsPage() {
     return <NoAccess session={session} body={s.errors.notAllowed} />;
   }
   let office: string | null = null;
+  let location: GeoPoint | null = null;
   let failed = false;
   try {
-    office = (await readTenantPhones(await createClient())).office;
+    const supabase = await createClient();
+    const [phones, officeLocation] = await Promise.all([
+      readTenantPhones(supabase),
+      readOfficeLocation(supabase),
+    ]);
+    office = phones.office;
+    location = officeLocation;
   } catch {
     failed = true;
   }
@@ -42,6 +50,7 @@ export default async function FieldSettingsPage() {
           ) : (
             <FieldSettingsForm
               officePhone={office}
+              officeLocation={location}
               canManage={canAct(session, "settings.manage")}
             />
           )}

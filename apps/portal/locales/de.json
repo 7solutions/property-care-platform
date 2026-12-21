@@ -1479,6 +1479,8 @@
     "subtitle": "Einstellungen der Außendienst-App.",
     "officePhone": "Telefon des Büros",
     "officePhoneHint": "Die Nummer, die der Techniker aus der App anruft („Büro anrufen“, dringende Befunde). Leer lassen, um sie zu entfernen.",
+    "officeLocation": "Standort des Büros",
+    "officeLocationHint": "Startpunkt der vorgeschlagenen Besuchsreihenfolge in der App und im Einsatzplan. Koordinaten aus Google Maps kopieren (Rechtsklick auf den Ort), z. B. „45.1449, 17.2545“. Leer lassen, um ihn zu entfernen.",
     "save": "Speichern",
     "saving": "Speichern…",
     "saved": "Die Einstellung wurde gespeichert.",
@@ -1486,7 +1488,8 @@
       "notAllowed": "Nur ein Administrator ändert Einstellungen.",
       "invalid": "Geben Sie eine Telefonnummer ein (6–15 Ziffern; erlaubt sind +, Leerzeichen, ( ), / und -).",
       "unavailable": "Die Einstellung wurde nicht gespeichert. Bitte erneut versuchen.",
-      "load": "Die Einstellungen können gerade nicht geladen werden."
+      "load": "Die Einstellungen können gerade nicht geladen werden.",
+      "invalidLocation": "Koordinaten im Format „45.1449, 17.2545“ eingeben (Breite, dann Länge)."
     }
   },
   "fieldAlerts": {

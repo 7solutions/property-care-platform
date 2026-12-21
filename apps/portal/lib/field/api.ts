@@ -66,14 +66,16 @@ function fieldDbError(context: string, error: { code?: string | null; message: s
 }
 
 const iso = (value: string | null) => (value === null ? null : new Date(value).toISOString());
-const num = (value: number | string | null) => (value === null ? null : Number(value));
+const num = (value: number | string | null | undefined) =>
+  value === null || value === undefined ? null : Number(value);
 
 /**
  * GET /api/v1/me: the caller's own profile (any signed-in user), plus the tenant's phone numbers
- * for staff ("Pozovi kancelariju"); public.tenant_phones gives others nothing.
+ * and the office location for staff ("Pozovi kancelariju", the visit order); the functions give
+ * others nothing.
  */
 export async function getMe(caller: ReportCaller): Promise<Me> {
-  const [profile, phones] = await Promise.all([
+  const [profile, phones, office] = await Promise.all([
     caller.supabase
       .from("profiles")
       .select("id, full_name, email, role, tenant_id, phone, app_language, push_enabled")
@@ -89,10 +91,12 @@ export async function getMe(caller: ReportCaller): Promise<Me> {
         push_enabled: boolean;
       }>(),
     caller.supabase.rpc("tenant_phones"),
+    caller.supabase.rpc("office_location"),
   ]);
   const { data, error } = profile;
   if (error) throw fieldDbError("Own profile failed", error);
   if (phones.error) throw fieldDbError("Tenant phones failed", phones.error);
+  if (office.error) throw fieldDbError("Office location failed", office.error);
   // A removed profile is hidden by RLS: the account has no access any more.
   if (!data) throw new ReportError("forbidden", "Not allowed");
   return meSchema.parse({
@@ -106,6 +110,8 @@ export async function getMe(caller: ReportCaller): Promise<Me> {
     pushEnabled: data.push_enabled,
     // A number that no longer passes the rule (set before it existed) is shown as none.
     phones: phones.data ?? undefined,
+    // Where the suggested visit order starts (staff only; others get null).
+    officeLocation: office.data ?? null,
   });
 }
 
@@ -117,11 +123,18 @@ type OrderRow = {
   window_from: string | null;
   window_to: string | null;
   updated_at: string;
-  property: { id: string; name: string; street: string; city: string };
+  property: {
+    id: string;
+    name: string;
+    street: string;
+    city: string;
+    latitude: number | string | null;
+    longitude: number | string | null;
+  };
 };
 
 const summaryColumns =
-  "id, type, status, priority, window_from, window_to, updated_at, property:property(id, name, street, city)";
+  "id, type, status, priority, window_from, window_to, updated_at, property:property(id, name, street, city, latitude, longitude)";
 
 const summary = (row: OrderRow) => ({
   id: row.id,
@@ -130,7 +143,14 @@ const summary = (row: OrderRow) => ({
   priority: row.priority,
   windowFrom: iso(row.window_from),
   windowTo: iso(row.window_to),
-  property: row.property,
+  property: {
+    id: row.property.id,
+    name: row.property.name,
+    street: row.property.street,
+    city: row.property.city,
+    latitude: num(row.property.latitude),
+    longitude: num(row.property.longitude),
+  },
   updatedAt: iso(row.updated_at),
 });
 
@@ -174,8 +194,6 @@ type DetailRow = Omit<OrderRow, "property"> & {
   checklist: unknown;
   property: OrderRow["property"] & {
     postal_code: string | null;
-    latitude: number | string | null;
-    longitude: number | string | null;
     type: string;
     features: string[] | null;
     notes: string | null;
