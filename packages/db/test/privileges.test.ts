@@ -37,6 +37,9 @@ const tables = [
   "api_idempotency",
   "job_run",
   "password_change_attempt",
+  "push_device",
+  "push_message",
+  "push_ticket",
 ] as const;
 
 /** Published reports for owners and members (migration 0016): logged-in users only, read-only. */
@@ -135,6 +138,21 @@ const profileServiceFunctions = [
   "record_password_change(uuid, boolean)",
 ] as const;
 const profileOwnerFunctions = ["app.audit_profile_contact()"] as const;
+// Push (0035): devices registered by the signed-in user; the sender's steps and the removal by
+// the device's secret for the service role (Edge Function, API); the outbox only by triggers.
+const pushUserFunctions = ["register_push_device(text, text, text, text)"] as const;
+const pushServiceFunctions = [
+  "push_claim(integer, timestamptz)",
+  "push_record(jsonb, timestamptz)",
+  "push_receipts_due(integer, timestamptz)",
+  "push_receipts_record(jsonb)",
+  "unregister_push_device(text, text)",
+] as const;
+const pushOwnerFunctions = [
+  "app.queue_push(uuid, uuid, uuid, public.push_kind, timestamptz, timestamptz)",
+  "app.work_order_push()",
+  "app.request_push_send(text)",
+] as const;
 const jobOwnerFunctions = [
   "app.run_job(public.job_name, timestamptz, uuid)",
   "app.job_begin(public.job_name, uuid, text)",
@@ -377,6 +395,9 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             ...profileUserFunctions,
             ...profileServiceFunctions,
             ...profileOwnerFunctions,
+            ...pushUserFunctions,
+            ...pushServiceFunctions,
+            ...pushOwnerFunctions,
           ]) {
             const can: string[] = [];
             for (const role of ["anon", "authenticated", "service_role", "public"]) {
@@ -404,13 +425,18 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
           ...fieldHelpers,
           ...jobOwnerFunctions,
           ...profileOwnerFunctions,
+          ...pushOwnerFunctions,
         ]) {
           expect(callers[fn], fn).toEqual([]);
         }
-        for (const fn of [...jobUserFunctions, ...profileUserFunctions]) {
+        for (const fn of [...jobUserFunctions, ...profileUserFunctions, ...pushUserFunctions]) {
           expect(callers[fn], fn).toEqual(["authenticated"]);
         }
-        for (const fn of [...jobServiceFunctions, ...profileServiceFunctions]) {
+        for (const fn of [
+          ...jobServiceFunctions,
+          ...profileServiceFunctions,
+          ...pushServiceFunctions,
+        ]) {
           expect(callers[fn], fn).toEqual(["service_role"]);
         }
       });
