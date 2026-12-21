@@ -101,6 +101,17 @@ describe("permission watch", () => {
     expect((await watch.check()).becameGranted).toBe(false);
   });
 
+  it("knows whether this phone was ever asked (users signed in before the app asked)", async () => {
+    const store = memoryStore();
+    const watch = createPermissionWatch(store, phone(notYet).api);
+    expect(await watch.wasAsked()).toBe(false);
+    await watch.check();
+    expect(await watch.wasAsked()).toBe(false);
+    await watch.remember(false);
+    expect(await watch.wasAsked()).toBe(true);
+    expect(await createPermissionWatch(store, phone(notYet).api).wasAsked()).toBe(true);
+  });
+
   it("survives a restart (the state is in the store)", async () => {
     const store = memoryStore();
     const p = phone(notYet);

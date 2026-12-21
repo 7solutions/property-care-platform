@@ -3,7 +3,8 @@ import type { KeyValueStore } from "../profile/service";
 // The notification permission for push (Android 13+ POST_NOTIFICATIONS, iOS alerts). The app
 // asks at sign-in and when the profile switch is turned on, and registers the phone as soon as
 // the permission is there. It also notices a permission given later in the phone's settings
-// (at start and whenever the app comes back to the foreground) and registers again then.
+// (at start and whenever the app comes back to the foreground) and registers again then. A
+// phone that was never asked (signed in before the app asked) is asked once at start.
 
 export type PermissionState = { granted: boolean; canAskAgain: boolean };
 
@@ -27,6 +28,7 @@ export async function askPermission(api: PermissionApi): Promise<boolean> {
 }
 
 const permissionKey = "push-permission";
+const askedKey = "push-permission-asked";
 
 export type PermissionWatch = {
   /**
@@ -34,12 +36,14 @@ export type PermissionWatch = {
    * check ever): then the phone must register again at once.
    */
   check(): Promise<{ granted: boolean; becameGranted: boolean }>;
-  /** Records a state the caller already knows (after asking), so the next check is quiet. */
+  /** After asking: records the answer, so the next check is quiet, and that this phone was asked. */
   remember(granted: boolean): Promise<void>;
+  /** Whether the app has ever asked on this phone. */
+  wasAsked(): Promise<boolean>;
 };
 
 export function createPermissionWatch(store: KeyValueStore, api: PermissionApi): PermissionWatch {
-  async function remember(granted: boolean) {
+  async function record(granted: boolean) {
     await store.set(permissionKey, granted ? "granted" : "denied");
   }
   return {
@@ -49,9 +53,13 @@ export function createPermissionWatch(store: KeyValueStore, api: PermissionApi):
         () => false,
       );
       const before = await store.get(permissionKey);
-      await remember(granted);
+      await record(granted);
       return { granted, becameGranted: granted && before !== "granted" };
     },
-    remember,
+    async remember(granted) {
+      await record(granted);
+      await store.set(askedKey, "yes");
+    },
+    wasAsked: async () => (await store.get(askedKey)) === "yes",
   };
 }

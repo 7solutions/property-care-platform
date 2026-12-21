@@ -45,7 +45,8 @@ export function VisitProvider({
       if (!userId || !active) return;
       const field = await fieldFor(userId);
       if (active) setValue(field);
-      // Registers when the permission is there (asked at sign-in and on the profile, never here).
+      // Registers when the permission is there (asked at sign-in, on the profile, and here only
+      // on a phone where the app never asked).
       void prepareNotificationChannel().then(() => syncPushPermission(userId));
       void registerBackgroundSync();
     })();

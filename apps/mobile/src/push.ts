@@ -87,24 +87,39 @@ export function registerPush(userId: string, force = false): void {
 /** The last permission this phone had (SecureStore), to notice one given in the settings. */
 const permissionWatch = createPermissionWatch(store, notificationPermissionApi);
 
+/** The permission dialog being shown, if any. */
+let asking: Promise<boolean> | null = null;
+
 /**
  * At sign-in and when the profile switch is turned on: asks for the notification permission
  * (Android 13+ POST_NOTIFICATIONS) and, once it is there, registers this phone at once. True
  * when the permission is there.
  */
-export async function askAndRegisterPush(userId: string): Promise<boolean> {
-  const granted = await notificationPermission(true);
-  await permissionWatch.remember(granted).catch(() => undefined);
-  if (__DEV__) console.info(`[push] permission ${granted ? "granted" : "not granted"}`);
-  if (granted) registerPush(userId, true);
-  return granted;
+export function askAndRegisterPush(userId: string): Promise<boolean> {
+  // Sign-in and the first start run together: one dialog, one answer for both.
+  asking ??= (async () => {
+    const granted = await notificationPermission(true);
+    await permissionWatch.remember(granted).catch(() => undefined);
+    if (__DEV__) console.info(`[push] permission ${granted ? "granted" : "not granted"}`);
+    if (granted) registerPush(userId, true);
+    return granted;
+  })().finally(() => {
+    asking = null;
+  });
+  return asking;
 }
 
 /**
  * At start and whenever the app comes back to the foreground: registers this phone, at once and
- * forced when the permission was given since the last look (in the phone's settings). Never asks.
+ * forced when the permission was given since the last look (in the phone's settings). Asks only
+ * on a phone where the app never asked before.
  */
 export async function syncPushPermission(userId: string): Promise<void> {
+  // Signed in before the app asked at sign-in: ask once, here, then never again at start.
+  if (!(await permissionWatch.wasAsked().catch(() => true))) {
+    await askAndRegisterPush(userId);
+    return;
+  }
   const { granted, becameGranted } = await permissionWatch
     .check()
     .catch(() => ({ granted: false, becameGranted: false }));
