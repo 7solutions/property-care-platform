@@ -76,11 +76,15 @@ export type Services = { supabase: SupabaseClient; repository: FieldRepository; 
 
 function createServices(): Services {
   // EXPO_PUBLIC_* must be read literally: Expo inlines them into the bundle at build time.
-  const config = readConfig({
-    EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
-    EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
-    EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
-  });
+  // In development without EXPO_PUBLIC_API_URL, the API is the portal on Metro's computer.
+  const config = readConfig(
+    {
+      EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
+      EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
+      EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+    },
+    { dev: __DEV__, hostUri: Constants.expoConfig?.hostUri },
+  );
 
   // The session (refresh token included) lives in the keychain/keystore, nowhere else.
   const supabase = createClient(config.supabaseUrl, config.supabaseAnonKey, {
@@ -99,11 +103,17 @@ function createServices(): Services {
   });
 
   // Development only: every failed request goes to the Metro terminal with its URL and the
-  // real error, and a wrong API address (an old LAN IP, localhost) is flagged at start.
+  // real error, and a wrong EXPO_PUBLIC_API_URL (an old LAN IP, localhost) is flagged at start.
   if (__DEV__) {
-    const warning = apiHostWarning(config.apiUrl, Constants.expoConfig?.hostUri);
+    const warning =
+      config.apiUrlSource === "env"
+        ? apiHostWarning(config.apiUrl, Constants.expoConfig?.hostUri)
+        : null;
     if (warning) console.warn(warning);
-    else console.info(`[api] ${config.apiUrl}`);
+    else
+      console.info(
+        `[api] ${config.apiUrl}${config.apiUrlSource === "metro" ? " (Metro's address)" : ""}`,
+      );
   }
   const api = createApiClient({
     baseUrl: config.apiUrl,

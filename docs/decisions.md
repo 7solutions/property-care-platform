@@ -2,6 +2,17 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-21 – Development on a changing LAN address
+
+The computer's LAN address changes with the network (192.168.88.18 one day, .253 the next), and each change meant editing `EXPO_PUBLIC_API_URL` and `DEV_ALLOWED_ORIGINS` by hand.
+
+- **Field app:** with `EXPO_PUBLIC_API_URL` empty, a development bundle (`__DEV__`: Expo Go and development builds) calls `http://<Metro's host>:3000`, the host taken from `Constants.expoConfig.hostUri` (`lib/config.ts`).
+  - Only for a private IPv4 address (RFC 1918). Through the tunnel (`*.exp.direct`), on `localhost` (the phone itself) or a public address, the app still asks for the variable.
+  - A set `EXPO_PUBLIC_API_URL` always wins, and the existing warning about a wrong LAN address applies only to it.
+  - A release build never derives the address: `EXPO_PUBLIC_API_URL` stays required (the production API is HTTPS on its own domain).
+- **Portal:** in the development server phase, `allowedDevOrigins` holds every private LAN IPv4 address in Next.js' wildcard form (`10.*.*.*`, `172.16.*.*`–`172.31.*.*`, `192.168.*.*`; one `*` per label, so `192.168.1.1.example.com` does not match), plus `DEV_ALLOWED_ORIGINS` for other host names. A test runs Next.js' own matcher on them. `next build` and `APP_ENV=production` use none of it.
+- **Why it is safe enough:** the allowance covers only the dev server's own resources (`/_next`, the hot reload socket), only for pages served from a private address, and only while `next dev` runs. The API's rules (session, RLS) are unchanged.
+
 ## 2026-12-17 – Technician profile (field app, PR A of profile and push)
 
 Plan approved by the user on 2026-12-17 (two PRs: A the profile, B push). Migration 0034, mutation set `0034-technician-profile` (24 mutations, all detected; a 25th, the removed-user check inside `update_my_profile`, is left out as equivalent: `app.tenant_id()` already refuses a removed user).
