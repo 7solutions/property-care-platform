@@ -1,4 +1,5 @@
 import type { ApiFailure } from "./client";
+import { DEV_PORTAL_PORT, isLocalhost, isPrivateIpv4, metroHost as hostOf } from "./lan";
 
 /** One line for the Metro terminal: what was called and what really went wrong. */
 export function describeApiFailure(failure: ApiFailure): string {
@@ -6,13 +7,6 @@ export function describeApiFailure(failure: ApiFailure): string {
   const cause = failure.cause ? ` [${failure.cause.name}: ${failure.cause.message}]` : "";
   return `[api] ${failure.method} ${failure.url} failed: ${failure.kind} (${status}): ${failure.message}${cause}`;
 }
-
-const isLocalhost = (host: string) => host === "localhost" || host === "127.0.0.1";
-
-const isPrivateIpv4 = (host: string) =>
-  /^10\.\d+\.\d+\.\d+$/.test(host) ||
-  /^192\.168\.\d+\.\d+$/.test(host) ||
-  /^172\.(1[6-9]|2\d|3[01])\.\d+\.\d+$/.test(host);
 
 /**
  * In development the phone reaches the portal on the computer that runs Metro. A warning when
@@ -28,10 +22,10 @@ export function apiHostWarning(apiUrl: string, hostUri: string | undefined): str
   } catch {
     return null;
   }
-  const metroHost = hostUri.split(":")[0] ?? "";
+  const metroHost = hostOf(hostUri);
   if (apiHost === metroHost) return null;
 
-  const fix = `Set EXPO_PUBLIC_API_URL in apps/mobile/.env.local to http://${metroHost}:3000 (the address in Metro's exp:// line) and restart Metro with --clear.`;
+  const fix = `Remove EXPO_PUBLIC_API_URL from apps/mobile/.env.local (development then uses http://${metroHost}:${DEV_PORTAL_PORT}, Metro's address) or set it to that, and restart Metro with --clear.`;
   if (isLocalhost(apiHost) && !isLocalhost(metroHost)) {
     return `[api] EXPO_PUBLIC_API_URL uses ${apiHost}, which on the phone is the phone itself. ${fix}`;
   }
