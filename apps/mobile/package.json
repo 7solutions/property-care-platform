@@ -13,10 +13,12 @@
     "doctor": "pnpm dlx expo-doctor@latest",
     "e2e:visit": "tsx e2e/visit.e2e.mts",
     "e2e:profile": "tsx e2e/profile.e2e.mts",
-    "e2e:push": "tsx e2e/push.e2e.mts"
+    "e2e:push": "tsx e2e/push.e2e.mts",
+    "e2e:map": "tsx e2e/map.e2e.mts"
   },
   "dependencies": {
     "@expo-google-fonts/inter": "^0.4.2",
+    "@maplibre/maplibre-react-native": "^11.5.2",
     "@pcp/shared": "workspace:*",
     "@supabase/supabase-js": "^2.120.0",
     "expo": "~58.1.3",
@@ -46,6 +48,7 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@types/geojson": "^7946.0.16",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "tsx": "catalog:",

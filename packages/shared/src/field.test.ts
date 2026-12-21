@@ -20,6 +20,8 @@ const property = {
   name: "Kuća Babić",
   street: "Vidovdanska 1",
   city: "Gradiška",
+  latitude: null,
+  longitude: null,
 };
 
 let n = 0;

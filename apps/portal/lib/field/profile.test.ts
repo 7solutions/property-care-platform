@@ -123,9 +123,10 @@ describe("PATCH /api/v1/me: the own profile through public.update_my_profile", (
       "idempotent_response",
       "update_my_profile",
       "tenant_phones",
+      "office_location",
       "save_idempotent_response",
     ]);
-    expect(calls[3]![1]).toMatchObject({ p_method: "PATCH", p_path: "/api/v1/me", p_key: "k-2" });
+    expect(calls[4]![1]).toMatchObject({ p_method: "PATCH", p_path: "/api/v1/me", p_key: "k-2" });
   });
 });
 

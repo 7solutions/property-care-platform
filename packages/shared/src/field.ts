@@ -4,6 +4,7 @@ import { isoDate } from "./fields";
 import { meterTypes, propertyFeatures, propertyTypes } from "./properties";
 import { answerResults, findingUrgencies, meterWarnings } from "./reports";
 import { staffRoles } from "./roles";
+import { geoPointSchema } from "./route";
 import { PROPERTY_TIME_ZONE } from "./time";
 import {
   addDays,
@@ -60,6 +61,11 @@ export const meSchema = z.object({
   appLanguage: z.enum(languages).nullable().default(null),
   /** Push notifications and the app's local notices on or off. */
   pushEnabled: z.boolean().default(true),
+  /**
+   * Where the suggested visit order starts (FA-02; migration 0036); null when not set, and in a
+   * copy saved before the map. A stored value that does not pass the rule reads as none.
+   */
+  officeLocation: geoPointSchema.nullable().catch(null).default(null),
 });
 export type Me = z.infer<typeof meSchema>;
 
@@ -95,6 +101,9 @@ const propertySummarySchema = z.object({
   name: z.string(),
   street: z.string(),
   city: z.string(),
+  /** GPS for the visit order and the map (FA-02); a copy saved before that reads as none. */
+  latitude: z.number().nullable().default(null),
+  longitude: z.number().nullable().default(null),
 });
 
 /** One row of "Moji nalozi". */
@@ -122,8 +131,6 @@ export const fieldOrderDetailSchema = fieldOrderSummarySchema.extend({
   description: nullableText,
   property: propertySummarySchema.extend({
     postalCode: nullableText,
-    latitude: z.number().nullable(),
-    longitude: z.number().nullable(),
     type: z.enum(propertyTypes),
     features: z.array(z.enum(propertyFeatures)),
     notes: nullableText,

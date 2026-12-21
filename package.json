@@ -26,6 +26,7 @@
     "e2e:field-visit": "pnpm --filter @pcp/mobile e2e:visit",
     "e2e:profile": "pnpm --filter @pcp/mobile e2e:profile",
     "e2e:push": "pnpm --filter @pcp/mobile e2e:push",
+    "e2e:map": "pnpm --filter @pcp/mobile e2e:map",
     "storage:setup": "pnpm --filter @pcp/db storage:setup",
     "jobs:setup": "pnpm --filter @pcp/db jobs:setup",
     "jobs:run": "pnpm --filter @pcp/db jobs:run",

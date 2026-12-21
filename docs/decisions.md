@@ -2,6 +2,33 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-21 – Map PR A: the visit order, the office location and the map in the field app
+
+Plan approved by the user on 2026-12-21 (FA-02 M, AP-42 S). PR A is the field app; PR B the portal's day map, picking a location on a map, and taking a property's location from a visit. Migration 0036, mutation set `0036-office-location` (15 mutations, all detected).
+
+- **Suggested visit order** (`dayRoute` in `@pcp/shared/route`, the same code in the app and, in PR B, the portal):
+  - A day's route holds the orders whose window starts that day, whatever their status, so a number stays put while the day goes on.
+  - Planned times win: orders are grouped by the start of their window. Within a group, the next stop is the nearest to the last place with GPS (straight-line, haversine), starting at the office.
+  - A place without GPS goes last in its group, without a distance. Ties go by order id.
+  - It is a suggestion, never stored, and there is no manual reordering (decided). Road routing is the later "S" route optimization. No geocoding for the pilot (decided).
+- **Office location:** a tenant setting (`settings.officeLocation`, six decimals), as the office phone.
+  - Admins set it on Postavke > Teren through `public.set_office_location`: both coordinates or neither, ranges checked, audited, a repeat writes nothing.
+  - Staff read it through `public.office_location`, and the app gets it in `GET /api/v1/me` (`officeLocation`), so it is on the phone offline.
+- **Order list:** the field order summary now carries the property's GPS. A copy on the phone from before reads as none.
+- **In the app:**
+  - "Danas" is in the suggested order, numbered, with the distance from the office or the previous stop.
+  - "Ruta dana" opens Google Maps directions through the open stops with GPS, from where the phone is: at most ten stops, Google's limit of nine waypoints.
+  - "Mapa" (`src/app/(app)/map.tsx`) shows today's orders as numbered markers (done ones muted), the office, and the phone's position. A tapped marker opens the order.
+  - Without a connection, a style that loads, or any place with GPS, the screen shows the ordered list with the reason, never an empty screen.
+- **Map library:** MapLibre React Native (`@maplibre/maplibre-react-native` 11, new architecture, Expo config plugin; a new development build). No Google SDK.
+- **Tile provider: OpenFreeMap** (changed by the user on 2026-12-21, before the PR was merged; it first used MapTiler). The style is OpenFreeMap's Liberty (`https://tiles.openfreemap.org/styles/liberty`, OpenStreetMap data).
+  - Why: no key and no account, commercial use allowed, no usage limits, run by a Hungarian company (Hyperknot Software Kft.) on servers in Germany and Finland. MapTiler's Free plan is non-commercial only (the pilot would have needed Flex, $30/month), its app keys can only be restricted by a User-Agent anyone can copy, and it is Swiss with no published DPA.
+  - Accepted: no SLA, the service may stop without notice. The app already falls back to the ordered list, so a technician can still work. OpenFreeMap has no DPA for its public service (independent controller); it receives only the phone's IP address and tile requests.
+  - The style URL is configuration, not code: `EXPO_PUBLIC_MAP_STYLE_URL` in the app (empty is the default, `defaultMapStyleUrl` in `@pcp/shared/route`), and a portal equivalent in PR B. Self-hosting OpenFreeMap or a paid provider is a different URL (`docs/open-questions.md`, before scaling).
+  - Attribution: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", always visible, each part a link (OpenFreeMap's required text, `mapAttribution`). With another provider's style, MapLibre's attribution shows what the style's sources name.
+  - Tiles stay in MapLibre's own cache. No offline downloads: OpenFreeMap allows only small ones, and the list covers working offline.
+  - Nothing to keep secret: there is no key, so no key handling, User-Agent restriction or EAS secret (`docs/runbook.md`, "Map (OpenFreeMap, field app)").
+
 ## 2026-12-21 – Development on a changing LAN address
 
 The computer's LAN address changes with the network (192.168.88.18 one day, .253 the next), and each change meant editing `EXPO_PUBLIC_API_URL` and `DEV_ALLOWED_ORIGINS` by hand.

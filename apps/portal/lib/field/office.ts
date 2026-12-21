@@ -1,6 +1,14 @@
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { can, phoneNumberSchema, tenantPhonesSchema, type TenantPhones } from "@pcp/shared";
+import {
+  can,
+  geoPointSchema,
+  gpsInputSchema,
+  phoneNumberSchema,
+  tenantPhonesSchema,
+  type GeoPoint,
+  type TenantPhones,
+} from "@pcp/shared";
 import { z } from "zod";
 import type { Session } from "@/lib/auth/access";
 import { signedInCaller } from "@/lib/reports/api";
@@ -109,14 +117,14 @@ export async function readTenantPhones(supabase: SupabaseClient): Promise<Tenant
   return tenantPhonesSchema.parse(data ?? {});
 }
 
-export type PhoneSaveResult =
+export type SettingSaveResult =
   { status: "done" } | { status: "error"; error: "invalid" | "notAllowed" | "unavailable" };
 
 /** Sets (or, when empty, clears) the office phone; admins only (public.set_tenant_phone). */
 export async function saveOfficePhone(
   supabase: SupabaseClient,
   raw: string,
-): Promise<PhoneSaveResult> {
+): Promise<SettingSaveResult> {
   const trimmed = raw.trim();
   let phone: string | null = null;
   if (trimmed !== "") {
@@ -129,5 +137,37 @@ export async function saveOfficePhone(
   if (error.code === "42501") return { status: "error", error: "notAllowed" };
   if (error.code === "22023") return { status: "error", error: "invalid" };
   console.error("Office phone failed", error.code, error.message);
+  return { status: "error", error: "unavailable" };
+}
+
+/**
+ * The office location (migration 0036), where the suggested visit order starts; null when not
+ * set or when the stored value no longer passes the rule.
+ */
+export async function readOfficeLocation(supabase: SupabaseClient): Promise<GeoPoint | null> {
+  const { data, error } = await supabase.rpc("office_location");
+  if (error) throw dbError("Office location failed", error);
+  const parsed = geoPointSchema.safeParse(data);
+  return parsed.success ? parsed.data : null;
+}
+
+/**
+ * Sets (or, when empty, clears) the office location from "lat, lng" as copied from a map;
+ * admins only (public.set_office_location checks and audits).
+ */
+export async function saveOfficeLocation(
+  supabase: SupabaseClient,
+  raw: string,
+): Promise<SettingSaveResult> {
+  const parsed = gpsInputSchema.safeParse(raw);
+  if (!parsed.success) return { status: "error", error: "invalid" };
+  const { error } = await supabase.rpc("set_office_location", {
+    p_latitude: parsed.data?.latitude ?? null,
+    p_longitude: parsed.data?.longitude ?? null,
+  });
+  if (!error) return { status: "done" };
+  if (error.code === "42501") return { status: "error", error: "notAllowed" };
+  if (error.code === "22023") return { status: "error", error: "invalid" };
+  console.error("Office location failed", error.code, error.message);
   return { status: "error", error: "unavailable" };
 }

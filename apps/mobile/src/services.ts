@@ -78,6 +78,8 @@ export type Services = {
   api: ApiClient;
   /** The portal's address (the push device removal goes there without a session). */
   apiUrl: string;
+  /** The map's style URL (OpenFreeMap's Liberty unless EXPO_PUBLIC_MAP_STYLE_URL says otherwise). */
+  mapStyleUrl: string;
 };
 
 function createServices(): Services {
@@ -88,6 +90,7 @@ function createServices(): Services {
       EXPO_PUBLIC_SUPABASE_URL: process.env.EXPO_PUBLIC_SUPABASE_URL,
       EXPO_PUBLIC_SUPABASE_ANON_KEY: process.env.EXPO_PUBLIC_SUPABASE_ANON_KEY,
       EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL,
+      EXPO_PUBLIC_MAP_STYLE_URL: process.env.EXPO_PUBLIC_MAP_STYLE_URL,
     },
     { dev: __DEV__, hostUri: Constants.expoConfig?.hostUri },
   );
@@ -128,7 +131,13 @@ function createServices(): Services {
     onError: __DEV__ ? (failure) => console.warn(describeApiFailure(failure)) : undefined,
   });
 
-  return { supabase, repository: createOnlineRepository(api), api, apiUrl: config.apiUrl };
+  return {
+    supabase,
+    repository: createOnlineRepository(api),
+    api,
+    apiUrl: config.apiUrl,
+    mapStyleUrl: config.mapStyleUrl,
+  };
 }
 
 let services: { ok: true; value: Services } | { ok: false; error: string } | undefined;

@@ -4,8 +4,15 @@ import type { Session } from "@/lib/auth/access";
 vi.mock("server-only", () => ({}));
 vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn() }));
 
-const { acknowledgeAlert, assertOffice, listOpenAlerts, readTenantPhones, saveOfficePhone } =
-  await import("./office");
+const {
+  acknowledgeAlert,
+  assertOffice,
+  listOpenAlerts,
+  readOfficeLocation,
+  readTenantPhones,
+  saveOfficeLocation,
+  saveOfficePhone,
+} = await import("./office");
 
 // Field app PR 4: the office's side of an urgent finding (FA-32: "Hitni nalazi" with "Preuzeto")
 // and the office phone the app calls. The database decides who may do what (migration 0032,
@@ -206,6 +213,75 @@ describe("the office phone", () => {
     for (const [error, expected] of cases) {
       const { supabase } = client({ "rpc:set_tenant_phone": { data: null, error } });
       expect(await saveOfficePhone(supabase, "051 123 456")).toEqual({
+        status: "error",
+        error: expected,
+      });
+    }
+  });
+});
+
+// The map module (migration 0036): the office location, where the suggested visit order starts.
+describe("the office location", () => {
+  it("reads it; nothing set, or a value that does not pass the rule, is null", async () => {
+    expect(
+      await readOfficeLocation(
+        client({
+          "rpc:office_location": { data: { latitude: 45.1449, longitude: 17.2545 }, error: null },
+        }).supabase,
+      ),
+    ).toEqual({ latitude: 45.1449, longitude: 17.2545 });
+    for (const data of [null, { latitude: 91, longitude: 0 }, "x"]) {
+      expect(
+        await readOfficeLocation(client({ "rpc:office_location": { data, error: null } }).supabase),
+      ).toBeNull();
+    }
+  });
+
+  it("a failed read is an error, not a missing location", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(
+      readOfficeLocation(
+        client({ "rpc:office_location": { data: null, error: { code: "XX000", message: "x" } } })
+          .supabase,
+      ),
+    ).rejects.toMatchObject({ code: "unavailable" });
+  });
+
+  it("saved through set_office_location from 'lat, lng' as copied from a map; empty clears it", async () => {
+    const set = client({ "rpc:set_office_location": { data: {}, error: null } });
+    expect(await saveOfficeLocation(set.supabase, " 45.14491234, 17.2545 ")).toEqual({
+      status: "done",
+    });
+    expect(await saveOfficeLocation(set.supabase, "45.1449 17.2545")).toEqual({ status: "done" });
+    expect(await saveOfficeLocation(set.supabase, "  ")).toEqual({ status: "done" });
+    expect(set.calls).toEqual([
+      ["rpc:set_office_location", "args", [{ p_latitude: 45.144912, p_longitude: 17.2545 }]],
+      ["rpc:set_office_location", "args", [{ p_latitude: 45.1449, p_longitude: 17.2545 }]],
+      ["rpc:set_office_location", "args", [{ p_latitude: null, p_longitude: null }]],
+    ]);
+  });
+
+  it("an invalid location is refused before the database", async () => {
+    const set = client({});
+    for (const raw of ["45.1449", "abc, def", "91, 17", "45, 181", "45,1, 17,2"]) {
+      expect(await saveOfficeLocation(set.supabase, raw)).toEqual({
+        status: "error",
+        error: "invalid",
+      });
+    }
+    expect(set.calls).toEqual([]);
+  });
+
+  it("the database's refusals: not an admin, not valid, unavailable", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const cases: [{ code: string; message: string }, string][] = [
+      [{ code: "42501", message: "Only an admin can change tenant settings" }, "notAllowed"],
+      [{ code: "22023", message: "The location is not valid" }, "invalid"],
+      [{ code: "XX000", message: "down" }, "unavailable"],
+    ];
+    for (const [error, expected] of cases) {
+      const { supabase } = client({ "rpc:set_office_location": { data: null, error } });
+      expect(await saveOfficeLocation(supabase, "45.1449, 17.2545")).toEqual({
         status: "error",
         error: expected,
       });

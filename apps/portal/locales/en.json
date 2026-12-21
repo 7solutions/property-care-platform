@@ -1479,6 +1479,8 @@
     "subtitle": "Settings of the field app.",
     "officePhone": "Office phone",
     "officePhoneHint": "The number the technician calls from the app (“Call the office”, urgent findings). Leave it empty to remove it.",
+    "officeLocation": "Office location",
+    "officeLocationHint": "Where the suggested visit order starts, in the app and the schedule. Copy the coordinates from Google Maps (right-click the place), e.g. “45.1449, 17.2545”. Leave empty to remove it.",
     "save": "Save",
     "saving": "Saving…",
     "saved": "The setting has been saved.",
@@ -1486,7 +1488,8 @@
       "notAllowed": "Only an administrator changes settings.",
       "invalid": "Enter a phone number (6–15 digits; +, spaces, ( ), / and - are allowed).",
       "unavailable": "The setting was not saved. Please try again.",
-      "load": "The settings cannot be loaded right now."
+      "load": "The settings cannot be loaded right now.",
+      "invalidLocation": "Enter coordinates like “45.1449, 17.2545” (latitude, then longitude)."
     }
   },
   "fieldAlerts": {

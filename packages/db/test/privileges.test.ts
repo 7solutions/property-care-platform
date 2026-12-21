@@ -153,6 +153,8 @@ const pushOwnerFunctions = [
   "app.work_order_push()",
   "app.request_push_send(text)",
 ] as const;
+// Map (0036): the office location, set by admins and read by staff (the functions check).
+const mapUserFunctions = ["set_office_location(numeric, numeric)", "office_location()"] as const;
 const jobOwnerFunctions = [
   "app.run_job(public.job_name, timestamptz, uuid)",
   "app.job_begin(public.job_name, uuid, text)",
@@ -398,6 +400,7 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
             ...pushUserFunctions,
             ...pushServiceFunctions,
             ...pushOwnerFunctions,
+            ...mapUserFunctions,
           ]) {
             const can: string[] = [];
             for (const role of ["anon", "authenticated", "service_role", "public"]) {
@@ -429,7 +432,12 @@ describe.each<SupabaseDefaults>(["permissive", "restrictive"])(
         ]) {
           expect(callers[fn], fn).toEqual([]);
         }
-        for (const fn of [...jobUserFunctions, ...profileUserFunctions, ...pushUserFunctions]) {
+        for (const fn of [
+          ...jobUserFunctions,
+          ...profileUserFunctions,
+          ...pushUserFunctions,
+          ...mapUserFunctions,
+        ]) {
           expect(callers[fn], fn).toEqual(["authenticated"]);
         }
         for (const fn of [

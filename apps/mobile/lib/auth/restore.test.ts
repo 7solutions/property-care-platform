@@ -13,6 +13,7 @@ const technician: Me = {
   phone: null,
   appLanguage: null,
   pushEnabled: true,
+  officeLocation: null,
 };
 
 function fakeAuth(session: object | null, level: string | null = "aal2") {

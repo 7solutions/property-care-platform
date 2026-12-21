@@ -253,6 +253,42 @@ Since migration 0035 (decided 2026-12-17) the server sends push messages to tech
 6. Check: assign an order to a test technician with the production build. `select status, last_error from push_message order by created_at desc limit 5;` should show `sent`.
 7. Watching it: `failed` rows (`last_error`) in `push_message`. Expo's receipts remove phones that no longer exist.
 
+## Map (OpenFreeMap, field app)
+
+The field app shows today's orders on a map (decided 2026-12-21, map PR A): numbered markers in the suggested visit order, the office, and the technician's own position. The map is MapLibre with OpenFreeMap's Liberty style (OpenStreetMap data, OpenMapTiles schema). The portal's day map (PR B) will use the same style through its own setting.
+
+### Provider (OpenFreeMap, read on 2026-12-21 on openfreemap.org, its terms and privacy policy)
+- **No key, no account:** the public instance needs no registration or API key, allows commercial use and has no limit on map views or requests. There is nothing to create, restrict or pay for.
+- **No SLA:** the service is provided as is and may change or stop without notice. The app then shows today's visit order as a list ("Mapa se nije mogla učitati…"), so a technician can still work. Before scaling, consider self-hosting or a provider with an SLA (`docs/open-questions.md`).
+- **Company and data:** Hyperknot Software Kft., Hungary (Hungarian law); servers at Hetzner in Germany and Finland, Cloudflare in front. Access logs keep no IP addresses; error logs may, for 7 days (security logs up to 30). OpenFreeMap acts as an independent controller, and there is no DPA (GDPR Art. 28) for the public service. A phone sends its IP address and the tile requests (the area being viewed) to OpenFreeMap and Cloudflare, nothing about orders or customers.
+- **Attribution:** "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", linked to openfreemap.org, openmaptiles.org and openstreetmap.org/copyright. The OpenMapTiles and OpenStreetMap parts are required by their licences. The app shows the three links in the map's corner (`mapAttribution` in `@pcp/shared/route`). With any other style, MapLibre's own attribution shows what the style's sources name instead.
+- **Caching:** tiles stay in MapLibre's own cache on the phone. The app does not download offline areas: OpenFreeMap allows small downloads (3000 tiles, 50 MB) but bans other bulk downloading, and the list covers working offline.
+
+### The style URL (switching provider without a code change)
+- Field app: `EXPO_PUBLIC_MAP_STYLE_URL` (a MapLibre style JSON URL). Empty or unset: `https://tiles.openfreemap.org/styles/liberty`. Other OpenFreeMap styles: `…/styles/bright`, `…/styles/positron`.
+  - Development: in `apps/mobile/.env.local`, then restart Metro with `--clear`.
+  - EAS builds (preview, production): only if it differs from the default, in `apps/mobile`: `pnpm dlx eas-cli@latest env:create --name EXPO_PUBLIC_MAP_STYLE_URL --value <url> --visibility plaintext --environment preview --environment production --scope project`.
+  - An `EXPO_PUBLIC_` value is written into the app, so it must never carry a secret. A provider that needs a key in the URL needs its own key restriction and a review before it is used.
+  - The value is read when the app starts: a changed URL in EAS needs a new build or update; no new development build is needed for a different style.
+- Portal (PR B): its own variable with the same default (it will be documented with PR B).
+- Self-hosting later: OpenFreeMap is open source (github.com/hyperknot/openfreemap) and can serve the whole planet from our own server; "OpenFreeMap Custom" is their paid offer with an SLA. Either is a different style URL here.
+
+### Check
+- `pnpm e2e:map` (script: `apps/mobile/e2e/map.e2e.mts`; needs `APP_ENV=development`, migration 0036 and the portal running). It covers:
+  - the office location: admins only, validated, audited, no direct write;
+  - `/me` with the office location, and the order list with the properties' GPS;
+  - today's suggested order computed by the app's code, and the "Ruta dana" link;
+  - the map's style (`EXPO_PUBLIC_MAP_STYLE_URL` from `apps/mobile/.env.local`, else OpenFreeMap's Liberty) loads without a key, one vector tile over Gradiška loads, and the attribution names OpenStreetMap (and OpenMapTiles for OpenFreeMap).
+  - Afterwards it puts the tenant's office location back and removes what it made.
+  - If a portal dev server was running while `packages/shared` changed and `/me` lacks the office location, restart the portal (it may have kept an old module), or run against a fresh build with `E2E_PORTAL`.
+- **On the phone** (development build made after map PR A; Expo Go has no MapLibre):
+  1. Set the office location in the portal: Postavke > Teren > "Lokacija kancelarije" (admins; "45.1449, 17.2545" as copied from Google Maps).
+  2. Give a technician three or four orders for today at properties with GPS, one without.
+  3. "Moji nalozi" > "Danas": the orders are numbered in the suggested order, with the distance from the office or the previous stop. The one without GPS is last in its time and says "Bez lokacije".
+  4. "Ruta dana" opens Google Maps through the open stops, from where the phone is.
+  5. "Mapa": numbered markers, the office (dark dot), the phone's position (after the location permission), and "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" in the corner, each part a link. Tapping a marker opens its order.
+  6. Airplane mode, then "Mapa": the ordered list with "Bez interneta se mapa ne može učitati…", never an empty screen.
+
 ## Scheduled jobs
 
 Five jobs run inside each Supabase project on pg_cron (decided 2026-12-17, migration 0033, `docs/decisions.md`). The times are UTC.

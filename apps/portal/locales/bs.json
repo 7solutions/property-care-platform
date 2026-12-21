@@ -1479,6 +1479,8 @@
     "subtitle": "Postavke terenske aplikacije.",
     "officePhone": "Telefon kancelarije",
     "officePhoneHint": "Broj koji tehničar poziva iz aplikacije („Pozovi kancelariju“, hitni nalazi). Ostavite prazno da ga uklonite.",
+    "officeLocation": "Lokacija kancelarije",
+    "officeLocationHint": "Polazna tačka predloženog redoslijeda obilaska u aplikaciji i rasporedu. Kopirajte koordinate iz Google Maps (desni klik na mjesto) u obliku „45.1449, 17.2545“. Ostavite prazno da je uklonite.",
     "save": "Sačuvaj",
     "saving": "Čuvanje…",
     "saved": "Postavka je sačuvana.",
@@ -1486,7 +1488,8 @@
       "notAllowed": "Samo administrator mijenja postavke.",
       "invalid": "Unesite broj telefona (6–15 cifara; dozvoljeni su +, razmaci, ( ), / i -).",
       "unavailable": "Postavka nije sačuvana. Pokušajte ponovo.",
-      "load": "Postavke trenutno nije moguće učitati."
+      "load": "Postavke trenutno nije moguće učitati.",
+      "invalidLocation": "Unesite koordinate u obliku „45.1449, 17.2545“ (geografska širina, pa dužina)."
     }
   },
   "fieldAlerts": {

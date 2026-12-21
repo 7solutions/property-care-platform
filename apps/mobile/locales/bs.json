@@ -40,7 +40,23 @@
     "retry": "Pokušaj ponovo",
     "offlineCopy": "Nema veze. Prikazani su nalozi sačuvani na telefonu (ažurirano {time}).",
     "serverCopy": "Server trenutno ne radi ispravno. Prikazani su nalozi sačuvani na telefonu (ažurirano {time}).",
-    "syncedAt": "Ažurirano {time}"
+    "syncedAt": "Ažurirano {time}",
+    "route": "Ruta dana",
+    "map": "Mapa",
+    "fromOffice": "{distance} od kancelarije",
+    "fromPrevious": "{distance} od prethodnog",
+    "noLocation": "Bez lokacije",
+    "stop": "Redni broj {number}"
+  },
+  "map": {
+    "title": "Mapa dana",
+    "office": "Kancelarija",
+    "offline": "Bez interneta se mapa ne može učitati. Redoslijed obilaska za danas:",
+    "failed": "Mapa se nije mogla učitati. Redoslijed obilaska za danas:",
+    "noPlaces": "Nijedan današnji nalog nema lokaciju. Redoslijed obilaska za danas:",
+    "empty": "Danas nemate naloga.",
+    "retry": "Pokušaj ponovo",
+    "attributionLabel": "Podaci mape: OpenFreeMap, OpenMapTiles i OpenStreetMap"
   },
   "order": {
     "title": "Nalog",

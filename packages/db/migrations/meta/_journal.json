@@ -253,6 +253,13 @@
       "when": 1797510629858,
       "tag": "0035_push_notifications",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797844531306,
+      "tag": "0036_office_location",
+      "breakpoints": true
     }
   ]
 }

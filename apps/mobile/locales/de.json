@@ -40,7 +40,23 @@
     "retry": "Erneut versuchen",
     "offlineCopy": "Keine Verbindung. Angezeigt werden die auf dem Telefon gespeicherten Aufträge (Stand {time}).",
     "serverCopy": "Der Server funktioniert gerade nicht richtig. Angezeigt werden die auf dem Telefon gespeicherten Aufträge (Stand {time}).",
-    "syncedAt": "Stand {time}"
+    "syncedAt": "Stand {time}",
+    "route": "Tagesroute",
+    "map": "Karte",
+    "fromOffice": "{distance} vom Büro",
+    "fromPrevious": "{distance} vom vorherigen",
+    "noLocation": "Ohne Standort",
+    "stop": "Nummer {number}"
+  },
+  "map": {
+    "title": "Tageskarte",
+    "office": "Büro",
+    "offline": "Ohne Internet kann die Karte nicht geladen werden. Besuchsreihenfolge für heute:",
+    "failed": "Die Karte konnte nicht geladen werden. Besuchsreihenfolge für heute:",
+    "noPlaces": "Kein heutiger Auftrag hat einen Standort. Besuchsreihenfolge für heute:",
+    "empty": "Heute haben Sie keine Aufträge.",
+    "retry": "Erneut versuchen",
+    "attributionLabel": "Kartendaten: OpenFreeMap, OpenMapTiles und OpenStreetMap"
   },
   "order": {
     "title": "Auftrag",

@@ -13,6 +13,7 @@ const me: Me = {
   phone: null,
   appLanguage: null,
   pushEnabled: true,
+  officeLocation: null,
 };
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {

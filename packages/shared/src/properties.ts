@@ -63,8 +63,11 @@ export const photoContentTypes = ["image/jpeg"] as const;
 export const photoMaxBytes = 10 * 1024 * 1024;
 export const photoMaxEdge = 1600;
 
-/** "45.1456, 17.2551" or "45.1456 17.2551" as copied from a map; six decimals (~10 cm). */
-const gps = z.preprocess(
+/**
+ * "45.1456, 17.2551" or "45.1456 17.2551" as copied from a map; six decimals (~10 cm). Blank is
+ * null. Also the office location (Postavke > Teren).
+ */
+export const gpsInputSchema = z.preprocess(
   blankToNull,
   z
     .string()
@@ -99,7 +102,7 @@ export const propertyInputSchema = z
     postalCode: optional(text(20)),
     city: requiredText(100),
     areaId: optional(z.uuid({ error: "invalid" })),
-    gps,
+    gps: gpsInputSchema,
     type: enumWithDefault(propertyTypes, "house"),
     livingAreaM2: optional(integer(1, 100_000)),
     plotAreaM2: optional(integer(1, 10_000_000)),

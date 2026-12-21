@@ -1,5 +1,6 @@
 "use client";
 
+import type { GeoPoint } from "@pcp/shared";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -11,9 +12,11 @@ const s = getMessages().fieldSettings;
 
 export function FieldSettingsForm({
   officePhone,
+  officeLocation,
   canManage,
 }: {
   officePhone: string | null;
+  officeLocation: GeoPoint | null;
   canManage: boolean;
 }) {
   const [state, formAction, pending] = useGuardedActionState<FieldSettingsState>(
@@ -26,7 +29,11 @@ export function FieldSettingsForm({
         name="officePhone"
         label={s.officePhone}
         hint={s.officePhoneHint}
-        error={state.status === "error" && state.error === "invalid" ? s.errors.invalid : undefined}
+        error={
+          state.status === "error" && state.error === "invalid" && state.field === "officePhone"
+            ? s.errors.invalid
+            : undefined
+        }
       >
         <Input
           type="tel"
@@ -34,6 +41,27 @@ export function FieldSettingsForm({
           autoComplete="off"
           maxLength={30}
           defaultValue={officePhone ?? ""}
+          disabled={!canManage}
+          className="max-w-sm"
+        />
+      </Field>
+      <Field
+        name="officeLocation"
+        label={s.officeLocation}
+        hint={s.officeLocationHint}
+        error={
+          state.status === "error" && state.error === "invalid" && state.field === "officeLocation"
+            ? s.errors.invalidLocation
+            : undefined
+        }
+      >
+        <Input
+          inputMode="decimal"
+          autoComplete="off"
+          maxLength={60}
+          defaultValue={
+            officeLocation ? `${officeLocation.latitude}, ${officeLocation.longitude}` : ""
+          }
           disabled={!canManage}
           className="max-w-sm"
         />

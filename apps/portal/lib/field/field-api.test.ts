@@ -121,6 +121,8 @@ describe("GET /me", () => {
         error: null,
       },
       "rpc:tenant_phones": { data: { office: "+387 51 000 000" }, error: null },
+      // numeric values come back as JSON numbers inside jsonb
+      "rpc:office_location": { data: { latitude: 45.1449, longitude: 17.2545 }, error: null },
     });
     expect(await getMe({ supabase: client, session: session({}) })).toEqual({
       id: me,
@@ -132,9 +134,38 @@ describe("GET /me", () => {
       phone: "065 123 456",
       appLanguage: "de",
       pushEnabled: false,
+      officeLocation: { latitude: 45.1449, longitude: 17.2545 },
     });
     expect(step(calls[0], "eq")).toEqual([["id", me]]);
     expect(calls[1]).toEqual({ table: "rpc:tenant_phones", steps: [["args", [undefined]]] });
+    expect(calls[2]).toEqual({ table: "rpc:office_location", steps: [["args", [undefined]]] });
+  });
+
+  it("no office location, or one that does not pass the rule: null, never an error", async () => {
+    for (const location of [null, { latitude: 95, longitude: 17 }, { latitude: 45 }, "x"]) {
+      const { client } = userClient({
+        profiles: {
+          data: [{ id: me, full_name: "T", email: null, role: "technician", tenant_id: tenant }],
+          error: null,
+        },
+        "rpc:office_location": { data: location, error: null },
+      });
+      expect((await getMe({ supabase: client, session: session({}) })).officeLocation).toBeNull();
+    }
+  });
+
+  it("a failed office location read is a service error", async () => {
+    const { client } = userClient({
+      profiles: {
+        data: [{ id: me, full_name: "T", email: null, role: "technician", tenant_id: tenant }],
+        error: null,
+      },
+      "rpc:office_location": { data: null, error: { code: "XX000", message: "boom" } },
+    });
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    await expect(getMe({ supabase: client, session: session({}) })).rejects.toMatchObject({
+      code: "unavailable",
+    });
   });
 
   it("no office number set, or none readable (not staff): null, never an error", async () => {
@@ -182,7 +213,15 @@ const row = (overrides: Record<string, unknown> = {}) => ({
   window_from: "2026-12-09T07:00:00+00:00",
   window_to: "2026-12-09T09:00:00+00:00",
   updated_at: "2026-12-08T10:00:00.123456+00:00",
-  property: { id: property, name: "Kuća Babić", street: "Vidovdanska 1", city: "Gradiška" },
+  // PostgREST sends numeric columns as strings.
+  property: {
+    id: property,
+    name: "Kuća Babić",
+    street: "Vidovdanska 1",
+    city: "Gradiška",
+    latitude: "45.144900",
+    longitude: "17.254500",
+  },
   ...overrides,
 });
 
@@ -203,7 +242,14 @@ describe("GET /work-orders", () => {
         priority: "normal",
         windowFrom: "2026-12-09T07:00:00.000Z",
         windowTo: "2026-12-09T09:00:00.000Z",
-        property: { id: property, name: "Kuća Babić", street: "Vidovdanska 1", city: "Gradiška" },
+        property: {
+          id: property,
+          name: "Kuća Babić",
+          street: "Vidovdanska 1",
+          city: "Gradiška",
+          latitude: 45.1449,
+          longitude: 17.2545,
+        },
         updatedAt: "2026-12-08T10:00:00.123Z",
       },
     ]);

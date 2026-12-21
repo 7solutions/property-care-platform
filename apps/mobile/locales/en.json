@@ -40,7 +40,23 @@
     "retry": "Try again",
     "offlineCopy": "No connection. Showing the orders saved on the phone (updated {time}).",
     "serverCopy": "The server is not working properly right now. Showing the orders saved on the phone (updated {time}).",
-    "syncedAt": "Updated {time}"
+    "syncedAt": "Updated {time}",
+    "route": "Today's route",
+    "map": "Map",
+    "fromOffice": "{distance} from the office",
+    "fromPrevious": "{distance} from the previous one",
+    "noLocation": "No location",
+    "stop": "Number {number}"
+  },
+  "map": {
+    "title": "Today's map",
+    "office": "Office",
+    "offline": "The map cannot load without internet. Today's visit order:",
+    "failed": "The map could not load. Today's visit order:",
+    "noPlaces": "None of today's orders has a location. Today's visit order:",
+    "empty": "You have no orders today.",
+    "retry": "Try again",
+    "attributionLabel": "Map data: OpenFreeMap, OpenMapTiles and OpenStreetMap"
   },
   "order": {
     "title": "Order",
