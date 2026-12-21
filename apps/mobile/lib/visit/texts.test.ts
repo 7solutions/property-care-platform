@@ -1,7 +1,7 @@
 import { rejectionReasons } from "@pcp/shared";
 import { describe, expect, it } from "vitest";
 import { getMessages, locales } from "../i18n";
-import { officeChangeNotice } from "../offline/notice";
+import { localNotices, officeChangeNotice } from "../offline/notice";
 import { rejectionText } from "./rejection";
 import type { CommandError } from "./store";
 
@@ -51,5 +51,18 @@ describe("the office changed an order", () => {
     expect(notice.body).toBe(
       `${bs.order.officeChange.changed} ${bs.order.officeChange.window}, ${bs.order.officeChange.description}`,
     );
+  });
+
+  it("the app notifies only description and priority; a new window comes as push", () => {
+    expect(
+      localNotices([
+        { orderId: "a", propertyName: "A", fields: ["window"] },
+        { orderId: "b", propertyName: "B", fields: ["window", "priority"] },
+        { orderId: "c", propertyName: "C", fields: ["description"] },
+      ]),
+    ).toEqual([
+      { orderId: "b", propertyName: "B", fields: ["priority"] },
+      { orderId: "c", propertyName: "C", fields: ["description"] },
+    ]);
   });
 });

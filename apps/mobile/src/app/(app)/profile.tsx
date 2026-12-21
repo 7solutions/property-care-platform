@@ -10,6 +10,7 @@ import { useTheme } from "../../../lib/use-theme";
 import { reasonText } from "../../../lib/visit/rejection";
 import { Banner, Button, Card, Field, Section, Text } from "../../components/ui";
 import { notificationPermission } from "../../notifications";
+import { registerPush } from "../../push";
 import { CallOfficeButton, useOfficePhone } from "../../office";
 import { useSave } from "../../save";
 import { currentLanguageChoice, markLanguageChangeFromProfile, t } from "../../services";
@@ -83,8 +84,11 @@ export default function ProfileScreen() {
   }
 
   async function setNotifications(on: boolean) {
-    if (on) setAllowed(await notificationPermission(true));
+    const granted = on ? await notificationPermission(true) : allowed;
+    setAllowed(granted);
     await apply({ pushEnabled: on }, { pushEnabled: on });
+    // Turned on (permission just given): this phone may only now have a push token.
+    if (on && granted && me) registerPush(me.id, true);
   }
 
   const languageChoice = currentLanguageChoice();

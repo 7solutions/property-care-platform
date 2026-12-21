@@ -43,6 +43,7 @@
           "microphonePermission": false
         }
       ],
+      "expo-notifications",
       "expo-background-task"
     ],
     "experiments": {

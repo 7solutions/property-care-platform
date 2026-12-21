@@ -72,7 +72,13 @@ function currentLocale(): Locale {
 }
 
 /** `api` is for the visit queue only (src/visit.tsx); screens read through `repository`. */
-export type Services = { supabase: SupabaseClient; repository: FieldRepository; api: ApiClient };
+export type Services = {
+  supabase: SupabaseClient;
+  repository: FieldRepository;
+  api: ApiClient;
+  /** The portal's address (the push device removal goes there without a session). */
+  apiUrl: string;
+};
 
 function createServices(): Services {
   // EXPO_PUBLIC_* must be read literally: Expo inlines them into the bundle at build time.
@@ -122,7 +128,7 @@ function createServices(): Services {
     onError: __DEV__ ? (failure) => console.warn(describeApiFailure(failure)) : undefined,
   });
 
-  return { supabase, repository: createOnlineRepository(api), api };
+  return { supabase, repository: createOnlineRepository(api), api, apiUrl: config.apiUrl };
 }
 
 let services: { ok: true; value: Services } | { ok: false; error: string } | undefined;

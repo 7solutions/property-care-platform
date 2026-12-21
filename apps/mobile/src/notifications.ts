@@ -1,6 +1,6 @@
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
-import { officeChangeNotice } from "../lib/offline/notice";
+import { localNotices, officeChangeNotice } from "../lib/offline/notice";
 import type { OfficeChange } from "../lib/offline/sync";
 import { notificationsEnabled } from "./me";
 import { t } from "./services";
@@ -53,13 +53,18 @@ export async function notificationPermission(ask: boolean): Promise<boolean> {
   }
 }
 
-/** "Kancelarija je promijenila nalog: …", one local notification per changed order. */
+/**
+ * "Kancelarija je promijenila nalog: …", one local notification per order whose description or
+ * priority the office changed. A new time window comes as push from the server (decided
+ * 2026-12-17), so it is not noticed twice; it still shows in the order's banner.
+ */
 export async function notifyOfficeChanges(changes: readonly OfficeChange[]): Promise<void> {
   // The user's setting (profile) turns the notices off too, not only push.
-  if (changes.length === 0 || !notificationsEnabled()) return;
+  const local = localNotices(changes);
+  if (local.length === 0 || !notificationsEnabled()) return;
   try {
     if (!(await Notifications.getPermissionsAsync()).granted) return;
-    for (const change of changes) {
+    for (const change of local) {
       const notice = officeChangeNotice(change, t);
       await Notifications.scheduleNotificationAsync({
         content: { title: notice.title, body: notice.body, data: { orderId: change.orderId } },
@@ -69,10 +74,4 @@ export async function notifyOfficeChanges(changes: readonly OfficeChange[]): Pro
   } catch {
     // a notice that cannot be shown must not stop the sync
   }
-}
-
-/** The order a tapped notice is about (null: not one of ours). */
-export function orderOfNotice(response: Notifications.NotificationResponse): string | null {
-  const orderId = response.notification.request.content.data?.orderId;
-  return typeof orderId === "string" ? orderId : null;
 }

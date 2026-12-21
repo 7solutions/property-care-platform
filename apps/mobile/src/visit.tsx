@@ -7,7 +7,9 @@ import type { Command, Unsent, VisitDraft } from "../lib/visit/store";
 import { registerBackgroundSync } from "./background";
 import { fieldFor, type Field } from "./field";
 import { quietly } from "./save";
-import { orderOfNotice, prepareNotifications } from "./notifications";
+import { isPushMessage, noticeTarget } from "../lib/push/notice";
+import { prepareNotifications } from "./notifications";
+import { registerPush } from "./push";
 import { useServices } from "./services";
 
 const VisitContext = createContext<Field | null>(null);
@@ -43,7 +45,8 @@ export function VisitProvider({
       if (!userId || !active) return;
       const field = await fieldFor(userId);
       if (active) setValue(field);
-      void prepareNotifications();
+      // The permission first: without it there is no push token to register.
+      void prepareNotifications().then(() => registerPush(userId));
       void registerBackgroundSync();
     })();
     return () => {
@@ -75,15 +78,27 @@ export function VisitProvider({
         }
       });
     }, checkEveryMs);
-    // A tapped notice opens its order.
+    // A tapped notice opens its order, or the list for an order taken away or cancelled.
     const tapped = Notifications.addNotificationResponseReceivedListener((response) => {
-      const orderId = orderOfNotice(response);
-      if (orderId) router.push({ pathname: "/orders/[id]", params: { id: orderId } });
+      const target = noticeTarget(response.notification.request.content.data);
+      if (target?.screen === "order") {
+        router.push({ pathname: "/orders/[id]", params: { id: target.orderId } });
+      } else if (target?.screen === "list") {
+        router.push("/");
+      }
     });
+    // A push message while the app is open: the orders are brought up to date at once.
+    const received = Notifications.addNotificationReceivedListener((notification) => {
+      if (isPushMessage(notification.request.content.data)) void service.sync();
+    });
+    // Expo's token can change (reinstall, restore): register the new one.
+    const tokenChanged = Notifications.addPushTokenListener(() => registerPush(value.userId));
     return () => {
       appState.remove();
       network.remove();
       tapped.remove();
+      received.remove();
+      tokenChanged.remove();
       clearInterval(timer);
     };
   }, [value]);
