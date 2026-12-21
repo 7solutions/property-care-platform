@@ -253,6 +253,42 @@ Since migration 0035 (decided 2026-12-17) the server sends push messages to tech
 6. Check: assign an order to a test technician with the production build. `select status, last_error from push_message order by created_at desc limit 5;` should show `sent`.
 7. Watching it: `failed` rows (`last_error`) in `push_message`. Expo's receipts remove phones that no longer exist.
 
+## Map (MapTiler, field app)
+
+The field app shows today's orders on a map (decided 2026-12-21, map PR A): numbered markers in the suggested visit order, the office, and the technician's own position. The map is MapLibre with MapTiler's Streets style (OpenStreetMap data). The portal's day map (PR B) will use the same provider and style.
+
+### MapTiler account and plan (once, by the company)
+- **Plan:** MapTiler's Free plan is for "non-commercial use and research & development" only (Cloud Terms 1.2), allows one API key, and pauses the service until the next month when its limits are reached. Development may use it. **The pilot needs a paid plan:** Flex is the cheapest, $30/month plus VAT, with 25 000 map sessions and 500 000 requests a month and up to 1000 keys (pricing as read on 2026-12-21; check it before buying).
+- **Company:** MapTiler AG, Switzerland. Data is processed mainly in Switzerland, the EEA and Canada; MapTiler says it acts as a data processor under the GDPR. A DPA is not published on their site: ask for one before the pilot (it goes with the other processors, `docs/open-questions.md`).
+- **Attribution:** every map shows "© MapTiler" and "© OpenStreetMap contributors", linked to their copyright pages. The app shows them in the map's corner.
+- **Caching:** tiles may be kept only in the phone's own cache (MapLibre does this by itself). The app does not download offline map packs: the terms do not clearly allow it. Without a connection the app shows today's order as a list.
+
+### Keys (MapTiler > Account > Keys)
+Create one key per app and platform, as MapTiler recommends. Never commit a key: they go into `.env.local` files and EAS environment variables only.
+
+1. **Field app (Android):** name it e.g. `pcp-field-android`.
+   - Security: **Allowed User-Agent header** = `com.sevensolutions.pcp.field`. MapTiler matches a case-sensitive substring.
+   - The app sends `User-Agent: PropertyCareField/1 (com.sevensolutions.pcp.field)` with every request to `api.maptiler.com` (`lib/map/route.ts`, set through MapLibre's request transform). MapTiler has no Android package or signature restriction; the User-Agent is what it offers for apps. Anyone who copies the key from the APK can send the same header, so watch the key's usage, and set a monthly spending limit on a paid plan.
+   - Leave "Allowed HTTP origins" empty: with both set, MapTiler requires both to match.
+   - Development: `EXPO_PUBLIC_MAPTILER_KEY=<key>` in `apps/mobile/.env.local`, then restart Metro with `--clear`. A development build loads it from Metro.
+   - EAS builds (preview and production): in `apps/mobile`, `pnpm dlx eas-cli@latest env:create --name EXPO_PUBLIC_MAPTILER_KEY --value <key> --visibility sensitive --environment preview --environment production --scope project`. An `EXPO_PUBLIC_` value is written into the app's JavaScript, so it cannot be a "secret" variable; the restriction is what protects it.
+2. **Portal (PR B):** name it e.g. `pcp-portal-web`, with **Allowed HTTP origins** = the portal's domain (e.g. `portal.example.com`). Use a separate development key for `localhost`: MapTiler warns that allowing localhost is no real security. The Free plan has one key only, so the portal's own key needs the paid plan.
+
+### Check
+- `pnpm e2e:map` (script: `apps/mobile/e2e/map.e2e.mts`; needs `APP_ENV=development`, migration 0036 and the portal running). It covers:
+  - the office location: admins only, validated, audited, no direct write;
+  - `/me` with the office location, and the order list with the properties' GPS;
+  - today's suggested order computed by the app's code, and the "Ruta dana" link.
+  - With `EXPO_PUBLIC_MAPTILER_KEY` in `apps/mobile/.env.local`: MapTiler's style and one tile load with the app's User-Agent, and the key refuses requests without it (a FAIL here means the key is not restricted).
+  - Afterwards it puts the tenant's office location back and removes what it made.
+- **On the phone** (development build made after map PR A; Expo Go has no MapLibre):
+  1. Set the office location in the portal: Postavke > Teren > "Lokacija kancelarije" (admins; "45.1449, 17.2545" as copied from Google Maps).
+  2. Give a technician three or four orders for today at properties with GPS, one without.
+  3. "Moji nalozi" > "Danas": the orders are numbered in the suggested order, with the distance from the office or the previous stop. The one without GPS is last in its time and says "Bez lokacije".
+  4. "Ruta dana" opens Google Maps through the open stops, from where the phone is.
+  5. "Mapa": numbered markers, the office (dark dot), the phone's position (after the location permission), and the attribution in the corner. Tapping a marker opens its order.
+  6. Airplane mode, then "Mapa": the ordered list with "Bez interneta se mapa ne može učitati…", never an empty screen.
+
 ## Scheduled jobs
 
 Five jobs run inside each Supabase project on pg_cron (decided 2026-12-17, migration 0033, `docs/decisions.md`). The times are UTC.

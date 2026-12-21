@@ -2,6 +2,31 @@
 
 Short notes on decisions: what, why, date. Newest first.
 
+## 2026-12-21 – Map PR A: the visit order, the office location and the map in the field app
+
+Plan approved by the user on 2026-12-21 (FA-02 M, AP-42 S). PR A is the field app; PR B the portal's day map, picking a location on a map, and taking a property's location from a visit. Migration 0036, mutation set `0036-office-location` (15 mutations, all detected).
+
+- **Suggested visit order** (`dayRoute` in `@pcp/shared/route`, the same code in the app and, in PR B, the portal):
+  - A day's route holds the orders whose window starts that day, whatever their status, so a number stays put while the day goes on.
+  - Planned times win: orders are grouped by the start of their window. Within a group, the next stop is the nearest to the last place with GPS (straight-line, haversine), starting at the office.
+  - A place without GPS goes last in its group, without a distance. Ties go by order id.
+  - It is a suggestion, never stored, and there is no manual reordering (decided). Road routing is the later "S" route optimization. No geocoding for the pilot (decided).
+- **Office location:** a tenant setting (`settings.officeLocation`, six decimals), as the office phone.
+  - Admins set it on Postavke > Teren through `public.set_office_location`: both coordinates or neither, ranges checked, audited, a repeat writes nothing.
+  - Staff read it through `public.office_location`, and the app gets it in `GET /api/v1/me` (`officeLocation`), so it is on the phone offline.
+- **Order list:** the field order summary now carries the property's GPS. A copy on the phone from before reads as none.
+- **In the app:**
+  - "Danas" is in the suggested order, numbered, with the distance from the office or the previous stop.
+  - "Ruta dana" opens Google Maps directions through the open stops with GPS, from where the phone is: at most ten stops, Google's limit of nine waypoints.
+  - "Mapa" (`src/app/(app)/map.tsx`) shows today's orders as numbered markers (done ones muted), the office, and the phone's position. A tapped marker opens the order.
+  - Without a MapTiler key, a connection, a style that loads, or any place with GPS, the screen shows the ordered list with the reason, never an empty screen.
+- **Map provider:** MapLibre React Native (`@maplibre/maplibre-react-native` 11, new architecture, Expo config plugin; a new development build) with MapTiler's `streets-v4` style (OpenStreetMap data). No Google SDK.
+  - The attribution "© MapTiler © OpenStreetMap contributors" is always visible, with links.
+  - Tiles stay in MapLibre's own cache. No offline packs: MapTiler's terms allow a personal device cache, not clearly offline downloads.
+- **Key:** MapTiler restricts app keys by a User-Agent substring, not by Android package. The app sends `PropertyCareField/1 (com.sevensolutions.pcp.field)` to `api.maptiler.com` through MapLibre's request transform, and the key allows that substring.
+  - The key is `EXPO_PUBLIC_MAPTILER_KEY` (`apps/mobile/.env.local`, EAS variables), never in the repo.
+  - MapTiler's Free plan is non-commercial only: the pilot needs a paid plan (`docs/runbook.md`, "Map (MapTiler, field app)").
+
 ## 2026-12-21 – Development on a changing LAN address
 
 The computer's LAN address changes with the network (192.168.88.18 one day, .253 the next), and each change meant editing `EXPO_PUBLIC_API_URL` and `DEV_ALLOWED_ORIGINS` by hand.
