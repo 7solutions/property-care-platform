@@ -119,3 +119,30 @@ export function routeNavigationUrl(stops: readonly GeoPoint[]): string | null {
   params.set("travelmode", "driving");
   return `https://www.google.com/maps/dir/?${params.toString()}`;
 }
+
+/**
+ * The map's style when none is configured: OpenFreeMap's Liberty style (OpenStreetMap data,
+ * OpenMapTiles schema), with no key or usage limit (decided 2026-12-21, docs/decisions.md). The
+ * field app (EXPO_PUBLIC_MAP_STYLE_URL) and the portal can point to another style, such as a
+ * self-hosted OpenFreeMap or a paid provider, without a code change.
+ */
+export const defaultMapStyleUrl = "https://tiles.openfreemap.org/styles/liberty";
+
+export type MapAttributionLink = { label: string; url: string };
+
+/**
+ * The visible credit OpenFreeMap asks for (openfreemap.org/quick_start): "OpenFreeMap ©
+ * OpenMapTiles Data from OpenStreetMap", with links; the OpenMapTiles and OpenStreetMap parts
+ * are required by their licences. Null for a style from anyone else: then the map shows the
+ * attribution the style's sources carry (MapLibre's own), which stays right for any provider.
+ */
+export function mapAttribution(styleUrl: string): MapAttributionLink[] | null {
+  // The host, without URL (React Native's is not complete everywhere).
+  const host = /^https?:\/\/([^/?#:]+)/i.exec(styleUrl.trim())?.[1]?.toLowerCase();
+  if (host !== "tiles.openfreemap.org") return null;
+  return [
+    { label: "OpenFreeMap", url: "https://openfreemap.org" },
+    { label: "© OpenMapTiles", url: "https://www.openmaptiles.org/" },
+    { label: "Data from OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
+  ];
+}

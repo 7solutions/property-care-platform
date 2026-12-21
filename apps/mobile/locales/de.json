@@ -51,13 +51,12 @@
   "map": {
     "title": "Tageskarte",
     "office": "Büro",
-    "noKey": "Die Karte ist in dieser App-Version nicht eingerichtet. Besuchsreihenfolge für heute:",
     "offline": "Ohne Internet kann die Karte nicht geladen werden. Besuchsreihenfolge für heute:",
     "failed": "Die Karte konnte nicht geladen werden. Besuchsreihenfolge für heute:",
     "noPlaces": "Kein heutiger Auftrag hat einen Standort. Besuchsreihenfolge für heute:",
     "empty": "Heute haben Sie keine Aufträge.",
     "retry": "Erneut versuchen",
-    "attributionLabel": "Kartendaten: MapTiler und OpenStreetMap"
+    "attributionLabel": "Kartendaten: OpenFreeMap, OpenMapTiles und OpenStreetMap"
   },
   "order": {
     "title": "Auftrag",

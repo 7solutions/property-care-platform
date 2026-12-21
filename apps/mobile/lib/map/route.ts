@@ -11,8 +11,8 @@ import type { Locale } from "../i18n";
 
 // The technician's day on the map and in the list (FA-02, decided 2026-12-21): the suggested
 // order of today's orders from the office (@pcp/shared dayRoute, the same as the portal's), the
-// map's points, and when the map is shown at all. Without a connection, a MapTiler key or a style
-// that loads, the app shows the ordered list instead, never an empty screen.
+// map's points, and when the map is shown at all. Without a connection or a style that loads
+// (OpenFreeMap has no SLA), the app shows the ordered list instead, never an empty screen.
 
 export type TodayStop = RouteStop<FieldOrderSummary>;
 
@@ -112,35 +112,17 @@ export function routeBounds(
   ];
 }
 
-export type MapMode = "map" | "noKey" | "offline" | "failed";
+export type MapMode = "map" | "offline" | "failed";
 
 /**
- * Whether the map can be shown: a MapTiler key, a connection (null: not known yet, try), and a
- * style that loaded. Anything else shows the ordered list with the reason.
+ * Whether the map can be shown: a connection (null: not known yet, try) and a style that loaded.
+ * Anything else shows the ordered list with the reason.
  */
-export function mapMode(state: {
-  key: string | null;
-  online: boolean | null;
-  failed: boolean;
-}): MapMode {
-  if (!state.key) return "noKey";
+export function mapMode(state: { online: boolean | null; failed: boolean }): MapMode {
   if (state.online === false) return "offline";
   if (state.failed) return "failed";
   return "map";
 }
-
-/** MapTiler's Streets style (OpenStreetMap data), the same as the portal's. */
-export function mapStyleUrl(key: string): string {
-  return `https://api.maptiler.com/maps/streets-v4/style.json?key=${encodeURIComponent(key)}`;
-}
-
-/**
- * The User-Agent the app sends to MapTiler: its key is restricted to requests whose User-Agent
- * contains the Android package name (MapTiler > Account > Keys, "Allowed User-Agent header").
- */
-export const mapTilerUserAgent = "PropertyCareField/1 (com.sevensolutions.pcp.field)";
-/** Which requests get that User-Agent (MapLibre's request transform, a regex). */
-export const mapTilerRequestMatch = "^https://api\\.maptiler\\.com/";
 
 const intlLocale: Record<Locale, string> = { bs: "bs-Latn-BA", de: "de-DE", en: "en-GB" };
 

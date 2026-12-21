@@ -2,21 +2,24 @@
 // development project and a running portal, as temporary users in the development tenant: the
 // office location as a tenant setting (admins only, validated, audited), GET /api/v1/me with it,
 // the field order list with the properties' GPS, and today's suggested visit order computed by
-// the app's own code from what the API returns, with "Ruta dana". With a MapTiler key in
-// apps/mobile/.env.local it also loads MapTiler's style and one tile with the app's User-Agent,
-// and checks that the key refuses requests without it. The development tenant's office location
+// the app's own code from what the API returns, with "Ruta dana". It also loads the map's style
+// as the app does (EXPO_PUBLIC_MAP_STYLE_URL in apps/mobile/.env.local, else OpenFreeMap's
+// Liberty), one vector tile over Gradiška and the OpenStreetMap credit the map must show; no key
+// is needed. The development tenant's office location
 // is put back afterwards; the users, customer, properties and orders it made are removed.
 // Prints no keys, secrets, tokens or passwords.
 //
 // Run from the repo root: pnpm e2e:map (APP_ENV=development in .env.local; the portal at
-// http://localhost:3000, or set E2E_PORTAL). See docs/runbook.md, "Map (MapTiler)".
+// http://localhost:3000, or set E2E_PORTAL). See docs/runbook.md, "Map (OpenFreeMap, field app)".
 /* eslint-disable @typescript-eslint/no-explicit-any -- Supabase rows without generated types */
 import {
   PROPERTY_TIME_ZONE,
+  defaultMapStyleUrl,
   distanceKm,
   fieldOrderListSchema,
   localDate,
   localToUtc,
+  mapAttribution,
   meSchema,
   routeNavigationUrl,
 } from "@pcp/shared";
@@ -24,16 +27,20 @@ import { createClient } from "@supabase/supabase-js";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
-import { mapStyleUrl, mapTilerUserAgent, remainingStops, todayRoute } from "../lib/map/route";
+import { remainingStops, todayRoute } from "../lib/map/route";
 
 process.loadEnvFile(fileURLToPath(new URL("../../../.env.local", import.meta.url)));
 if (process.env.APP_ENV !== "development") throw new Error("development only");
 const mobileEnv = fileURLToPath(new URL("../.env.local", import.meta.url));
-const mapTilerKey = existsSync(mobileEnv)
-  ? (await import("node:util"))
-      .parseEnv((await import("node:fs")).readFileSync(mobileEnv, "utf8"))
-      .EXPO_PUBLIC_MAPTILER_KEY?.trim() || null
-  : null;
+// The style the app uses: its EXPO_PUBLIC_MAP_STYLE_URL, else the default (lib/config.ts).
+const mapStyleUrl =
+  (existsSync(mobileEnv)
+    ? (await import("node:util"))
+        .parseEnv((await import("node:fs")).readFileSync(mobileEnv, "utf8"))
+        .EXPO_PUBLIC_MAP_STYLE_URL?.trim()
+    : undefined) || defaultMapStyleUrl;
+// OpenFreeMap asks automated clients for a User-Agent of their own.
+const mapRequest = { headers: { "user-agent": "pcp-e2e-map/1" } };
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -328,57 +335,48 @@ try {
     routeUrl.search.length > 0 ? "link built" : "no link",
   );
 
-  // 5. MapTiler, as the app asks for it (only with a key in apps/mobile/.env.local).
-  if (!mapTilerKey) {
-    console.log("SKIP  MapTiler: no EXPO_PUBLIC_MAPTILER_KEY in apps/mobile/.env.local");
-  } else {
-    const style = await fetch(mapStyleUrl(mapTilerKey), {
-      headers: { "user-agent": mapTilerUserAgent },
-    });
-    const styleJson: any = style.ok ? await style.json() : null;
-    check(
-      "MapTiler: the style loads with the app's User-Agent",
-      style.status === 200 && styleJson?.sources,
-      `${style.status}`,
-    );
-    // One vector tile over Gradiška at zoom 12, through the style's TileJSON.
-    const source: any = Object.values(styleJson?.sources ?? {}).find(
-      (s: any) => s.type === "vector" && s.url,
-    );
-    if (source) {
-      const tileJson: any = await (
-        await fetch(source.url, { headers: { "user-agent": mapTilerUserAgent } })
-      ).json();
-      const z = 12;
-      const x = Math.floor(((office.longitude + 180) / 360) * 2 ** z);
-      const latRad = (office.latitude * Math.PI) / 180;
-      const y = Math.floor(
-        ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * 2 ** z,
-      );
-      const tileUrl = String(tileJson?.tiles?.[0] ?? "")
-        .replace("{z}", String(z))
-        .replace("{x}", String(x))
-        .replace("{y}", String(y));
-      const tile = tileUrl
-        ? await fetch(tileUrl, { headers: { "user-agent": mapTilerUserAgent } })
-        : null;
-      check(
-        "MapTiler: a vector tile over Gradiška loads",
-        tile?.status === 200 && (await tile.arrayBuffer()).byteLength > 0,
-        `${tile?.status ?? "no tile URL"}`,
-      );
-    } else {
-      check("MapTiler: the style names a vector source", false);
-    }
-    const anyone = await fetch(mapStyleUrl(mapTilerKey), {
-      headers: { "user-agent": "curl/8.0" },
-    });
-    check(
-      "MapTiler: the key refuses requests without the app's User-Agent (key restriction set)",
-      anyone.status === 403,
-      `${anyone.status}${anyone.status === 200 ? ": restrict the key, docs/runbook.md" : ""}`,
-    );
-  }
+  // 5. The map's style, as the app asks for it: no key, one tile, the credit it must show.
+  const style = await fetch(mapStyleUrl, mapRequest);
+  const styleJson: any = style.ok ? await style.json() : null;
+  check(
+    `Map: the style loads without a key (${new URL(mapStyleUrl).host})`,
+    style.status === 200 && styleJson?.version === 8 && styleJson?.sources,
+    `${style.status}`,
+  );
+  // One vector tile over Gradiška at zoom 12, through the style's TileJSON.
+  const source: any = Object.values(styleJson?.sources ?? {}).find(
+    (s: any) => s.type === "vector" && (s.url || s.tiles),
+  );
+  const tileJson: any = source?.url
+    ? await (await fetch(source.url, mapRequest)).json()
+    : (source ?? null);
+  const z = 12;
+  const x = Math.floor(((office.longitude + 180) / 360) * 2 ** z);
+  const latRad = (office.latitude * Math.PI) / 180;
+  const y = Math.floor(
+    ((1 - Math.log(Math.tan(latRad) + 1 / Math.cos(latRad)) / Math.PI) / 2) * 2 ** z,
+  );
+  const tileUrl = String(tileJson?.tiles?.[0] ?? "")
+    .replace("{z}", String(z))
+    .replace("{x}", String(x))
+    .replace("{y}", String(y));
+  const tile = tileUrl ? await fetch(tileUrl, mapRequest) : null;
+  check(
+    "Map: a vector tile over Gradiška loads",
+    tile?.status === 200 && (await tile.arrayBuffer()).byteLength > 0,
+    `${tile?.status ?? "no tile URL"}`,
+  );
+  // The credit: the app's visible links for OpenFreeMap, else the style's own (MapLibre shows it).
+  const credits = mapAttribution(mapStyleUrl);
+  const sourceCredit = String(tileJson?.attribution ?? source?.attribution ?? "");
+  check(
+    "Map: the attribution names OpenStreetMap (and OpenMapTiles for OpenFreeMap)",
+    credits
+      ? credits.some((c) => c.url === "https://www.openstreetmap.org/copyright") &&
+          credits.some((c) => c.url === "https://www.openmaptiles.org/")
+      : /openstreetmap/i.test(sourceCredit),
+    credits ? "app's links" : "the style's attribution",
+  );
 } finally {
   // The development tenant's own office location is put back.
   if (boss) {

@@ -253,40 +253,40 @@ Since migration 0035 (decided 2026-12-17) the server sends push messages to tech
 6. Check: assign an order to a test technician with the production build. `select status, last_error from push_message order by created_at desc limit 5;` should show `sent`.
 7. Watching it: `failed` rows (`last_error`) in `push_message`. Expo's receipts remove phones that no longer exist.
 
-## Map (MapTiler, field app)
+## Map (OpenFreeMap, field app)
 
-The field app shows today's orders on a map (decided 2026-12-21, map PR A): numbered markers in the suggested visit order, the office, and the technician's own position. The map is MapLibre with MapTiler's Streets style (OpenStreetMap data). The portal's day map (PR B) will use the same provider and style.
+The field app shows today's orders on a map (decided 2026-12-21, map PR A): numbered markers in the suggested visit order, the office, and the technician's own position. The map is MapLibre with OpenFreeMap's Liberty style (OpenStreetMap data, OpenMapTiles schema). The portal's day map (PR B) will use the same style through its own setting.
 
-### MapTiler account and plan (once, by the company)
-- **Plan:** MapTiler's Free plan is for "non-commercial use and research & development" only (Cloud Terms 1.2), allows one API key, and pauses the service until the next month when its limits are reached. Development may use it. **The pilot needs a paid plan:** Flex is the cheapest, $30/month plus VAT, with 25 000 map sessions and 500 000 requests a month and up to 1000 keys (pricing as read on 2026-12-21; check it before buying).
-- **Company:** MapTiler AG, Switzerland. Data is processed mainly in Switzerland, the EEA and Canada; MapTiler says it acts as a data processor under the GDPR. A DPA is not published on their site: ask for one before the pilot (it goes with the other processors, `docs/open-questions.md`).
-- **Attribution:** every map shows "© MapTiler" and "© OpenStreetMap contributors", linked to their copyright pages. The app shows them in the map's corner.
-- **Caching:** tiles may be kept only in the phone's own cache (MapLibre does this by itself). The app does not download offline map packs: the terms do not clearly allow it. Without a connection the app shows today's order as a list.
+### Provider (OpenFreeMap, read on 2026-12-21 on openfreemap.org, its terms and privacy policy)
+- **No key, no account:** the public instance needs no registration or API key, allows commercial use and has no limit on map views or requests. There is nothing to create, restrict or pay for.
+- **No SLA:** the service is provided as is and may change or stop without notice. The app then shows today's visit order as a list ("Mapa se nije mogla učitati…"), so a technician can still work. Before scaling, consider self-hosting or a provider with an SLA (`docs/open-questions.md`).
+- **Company and data:** Hyperknot Software Kft., Hungary (Hungarian law); servers at Hetzner in Germany and Finland, Cloudflare in front. Access logs keep no IP addresses; error logs may, for 7 days (security logs up to 30). OpenFreeMap acts as an independent controller, and there is no DPA (GDPR Art. 28) for the public service. A phone sends its IP address and the tile requests (the area being viewed) to OpenFreeMap and Cloudflare, nothing about orders or customers.
+- **Attribution:** "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", linked to openfreemap.org, openmaptiles.org and openstreetmap.org/copyright. The OpenMapTiles and OpenStreetMap parts are required by their licences. The app shows the three links in the map's corner (`mapAttribution` in `@pcp/shared/route`). With any other style, MapLibre's own attribution shows what the style's sources name instead.
+- **Caching:** tiles stay in MapLibre's own cache on the phone. The app does not download offline areas: OpenFreeMap allows small downloads (3000 tiles, 50 MB) but bans other bulk downloading, and the list covers working offline.
 
-### Keys (MapTiler > Account > Keys)
-Create one key per app and platform, as MapTiler recommends. Never commit a key: they go into `.env.local` files and EAS environment variables only.
-
-1. **Field app (Android):** name it e.g. `pcp-field-android`.
-   - Security: **Allowed User-Agent header** = `com.sevensolutions.pcp.field`. MapTiler matches a case-sensitive substring.
-   - The app sends `User-Agent: PropertyCareField/1 (com.sevensolutions.pcp.field)` with every request to `api.maptiler.com` (`lib/map/route.ts`, set through MapLibre's request transform). MapTiler has no Android package or signature restriction; the User-Agent is what it offers for apps. Anyone who copies the key from the APK can send the same header, so watch the key's usage, and set a monthly spending limit on a paid plan.
-   - Leave "Allowed HTTP origins" empty: with both set, MapTiler requires both to match.
-   - Development: `EXPO_PUBLIC_MAPTILER_KEY=<key>` in `apps/mobile/.env.local`, then restart Metro with `--clear`. A development build loads it from Metro.
-   - EAS builds (preview and production): in `apps/mobile`, `pnpm dlx eas-cli@latest env:create --name EXPO_PUBLIC_MAPTILER_KEY --value <key> --visibility sensitive --environment preview --environment production --scope project`. An `EXPO_PUBLIC_` value is written into the app's JavaScript, so it cannot be a "secret" variable; the restriction is what protects it.
-2. **Portal (PR B):** name it e.g. `pcp-portal-web`, with **Allowed HTTP origins** = the portal's domain (e.g. `portal.example.com`). Use a separate development key for `localhost`: MapTiler warns that allowing localhost is no real security. The Free plan has one key only, so the portal's own key needs the paid plan.
+### The style URL (switching provider without a code change)
+- Field app: `EXPO_PUBLIC_MAP_STYLE_URL` (a MapLibre style JSON URL). Empty or unset: `https://tiles.openfreemap.org/styles/liberty`. Other OpenFreeMap styles: `…/styles/bright`, `…/styles/positron`.
+  - Development: in `apps/mobile/.env.local`, then restart Metro with `--clear`.
+  - EAS builds (preview, production): only if it differs from the default, in `apps/mobile`: `pnpm dlx eas-cli@latest env:create --name EXPO_PUBLIC_MAP_STYLE_URL --value <url> --visibility plaintext --environment preview --environment production --scope project`.
+  - An `EXPO_PUBLIC_` value is written into the app, so it must never carry a secret. A provider that needs a key in the URL needs its own key restriction and a review before it is used.
+  - The value is read when the app starts: a changed URL in EAS needs a new build or update; no new development build is needed for a different style.
+- Portal (PR B): its own variable with the same default (it will be documented with PR B).
+- Self-hosting later: OpenFreeMap is open source (github.com/hyperknot/openfreemap) and can serve the whole planet from our own server; "OpenFreeMap Custom" is their paid offer with an SLA. Either is a different style URL here.
 
 ### Check
 - `pnpm e2e:map` (script: `apps/mobile/e2e/map.e2e.mts`; needs `APP_ENV=development`, migration 0036 and the portal running). It covers:
   - the office location: admins only, validated, audited, no direct write;
   - `/me` with the office location, and the order list with the properties' GPS;
-  - today's suggested order computed by the app's code, and the "Ruta dana" link.
-  - With `EXPO_PUBLIC_MAPTILER_KEY` in `apps/mobile/.env.local`: MapTiler's style and one tile load with the app's User-Agent, and the key refuses requests without it (a FAIL here means the key is not restricted).
+  - today's suggested order computed by the app's code, and the "Ruta dana" link;
+  - the map's style (`EXPO_PUBLIC_MAP_STYLE_URL` from `apps/mobile/.env.local`, else OpenFreeMap's Liberty) loads without a key, one vector tile over Gradiška loads, and the attribution names OpenStreetMap (and OpenMapTiles for OpenFreeMap).
   - Afterwards it puts the tenant's office location back and removes what it made.
+  - If a portal dev server was running while `packages/shared` changed and `/me` lacks the office location, restart the portal (it may have kept an old module), or run against a fresh build with `E2E_PORTAL`.
 - **On the phone** (development build made after map PR A; Expo Go has no MapLibre):
   1. Set the office location in the portal: Postavke > Teren > "Lokacija kancelarije" (admins; "45.1449, 17.2545" as copied from Google Maps).
   2. Give a technician three or four orders for today at properties with GPS, one without.
   3. "Moji nalozi" > "Danas": the orders are numbered in the suggested order, with the distance from the office or the previous stop. The one without GPS is last in its time and says "Bez lokacije".
   4. "Ruta dana" opens Google Maps through the open stops, from where the phone is.
-  5. "Mapa": numbered markers, the office (dark dot), the phone's position (after the location permission), and the attribution in the corner. Tapping a marker opens its order.
+  5. "Mapa": numbered markers, the office (dark dot), the phone's position (after the location permission), and "OpenFreeMap © OpenMapTiles Data from OpenStreetMap" in the corner, each part a link. Tapping a marker opens its order.
   6. Airplane mode, then "Mapa": the ordered list with "Bez interneta se mapa ne može učitati…", never an empty screen.
 
 ## Scheduled jobs

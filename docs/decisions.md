@@ -19,13 +19,15 @@ Plan approved by the user on 2026-12-21 (FA-02 M, AP-42 S). PR A is the field ap
   - "Danas" is in the suggested order, numbered, with the distance from the office or the previous stop.
   - "Ruta dana" opens Google Maps directions through the open stops with GPS, from where the phone is: at most ten stops, Google's limit of nine waypoints.
   - "Mapa" (`src/app/(app)/map.tsx`) shows today's orders as numbered markers (done ones muted), the office, and the phone's position. A tapped marker opens the order.
-  - Without a MapTiler key, a connection, a style that loads, or any place with GPS, the screen shows the ordered list with the reason, never an empty screen.
-- **Map provider:** MapLibre React Native (`@maplibre/maplibre-react-native` 11, new architecture, Expo config plugin; a new development build) with MapTiler's `streets-v4` style (OpenStreetMap data). No Google SDK.
-  - The attribution "© MapTiler © OpenStreetMap contributors" is always visible, with links.
-  - Tiles stay in MapLibre's own cache. No offline packs: MapTiler's terms allow a personal device cache, not clearly offline downloads.
-- **Key:** MapTiler restricts app keys by a User-Agent substring, not by Android package. The app sends `PropertyCareField/1 (com.sevensolutions.pcp.field)` to `api.maptiler.com` through MapLibre's request transform, and the key allows that substring.
-  - The key is `EXPO_PUBLIC_MAPTILER_KEY` (`apps/mobile/.env.local`, EAS variables), never in the repo.
-  - MapTiler's Free plan is non-commercial only: the pilot needs a paid plan (`docs/runbook.md`, "Map (MapTiler, field app)").
+  - Without a connection, a style that loads, or any place with GPS, the screen shows the ordered list with the reason, never an empty screen.
+- **Map library:** MapLibre React Native (`@maplibre/maplibre-react-native` 11, new architecture, Expo config plugin; a new development build). No Google SDK.
+- **Tile provider: OpenFreeMap** (changed by the user on 2026-12-21, before the PR was merged; it first used MapTiler). The style is OpenFreeMap's Liberty (`https://tiles.openfreemap.org/styles/liberty`, OpenStreetMap data).
+  - Why: no key and no account, commercial use allowed, no usage limits, run by a Hungarian company (Hyperknot Software Kft.) on servers in Germany and Finland. MapTiler's Free plan is non-commercial only (the pilot would have needed Flex, $30/month), its app keys can only be restricted by a User-Agent anyone can copy, and it is Swiss with no published DPA.
+  - Accepted: no SLA, the service may stop without notice. The app already falls back to the ordered list, so a technician can still work. OpenFreeMap has no DPA for its public service (independent controller); it receives only the phone's IP address and tile requests.
+  - The style URL is configuration, not code: `EXPO_PUBLIC_MAP_STYLE_URL` in the app (empty is the default, `defaultMapStyleUrl` in `@pcp/shared/route`), and a portal equivalent in PR B. Self-hosting OpenFreeMap or a paid provider is a different URL (`docs/open-questions.md`, before scaling).
+  - Attribution: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", always visible, each part a link (OpenFreeMap's required text, `mapAttribution`). With another provider's style, MapLibre's attribution shows what the style's sources name.
+  - Tiles stay in MapLibre's own cache. No offline downloads: OpenFreeMap allows only small ones, and the list covers working offline.
+  - Nothing to keep secret: there is no key, so no key handling, User-Agent restriction or EAS secret (`docs/runbook.md`, "Map (OpenFreeMap, field app)").
 
 ## 2026-12-21 – Development on a changing LAN address
 

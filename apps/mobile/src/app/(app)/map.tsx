@@ -3,11 +3,10 @@ import {
   GeoJSONSource,
   Layer,
   Map,
-  TransformRequestManager,
   UserLocation,
   type InitialViewState,
 } from "@maplibre/maplibre-react-native";
-import { localDate } from "@pcp/shared";
+import { localDate, mapAttribution, type MapAttributionLink } from "@pcp/shared";
 import * as Location from "expo-location";
 import { useNetworkState } from "expo-network";
 import { Stack, useRouter } from "expo-router";
@@ -15,9 +14,6 @@ import { useEffect, useMemo, useState } from "react";
 import { Linking, Pressable, ScrollView, View } from "react-native";
 import {
   mapMode,
-  mapStyleUrl,
-  mapTilerRequestMatch,
-  mapTilerUserAgent,
   routeBounds,
   routeFeatures,
   todayRoute,
@@ -32,22 +28,10 @@ import { useOrders } from "../../use-orders";
 
 // The day on a map (FA-02, decided 2026-12-21): today's orders as numbered markers in the
 // suggested order, the office, and the technician's own position; a tapped marker opens its
-// order. MapLibre with MapTiler's Streets style (OpenStreetMap data); the attribution is always
-// visible. Without a key, a connection or a style that loads, the same day is shown as the
-// ordered list, never an empty screen. Tiles are cached only by MapLibre on this phone.
-
-// MapTiler's key is restricted to this User-Agent (docs/runbook.md, "Map (MapTiler)").
-TransformRequestManager.addHeader({
-  id: "maptiler-user-agent",
-  match: mapTilerRequestMatch,
-  name: "User-Agent",
-  value: mapTilerUserAgent,
-});
-
-const copyrightLinks = [
-  { label: "© MapTiler", url: "https://www.maptiler.com/copyright/" },
-  { label: "© OpenStreetMap contributors", url: "https://www.openstreetmap.org/copyright" },
-] as const;
+// order. MapLibre with the configured style, OpenFreeMap's Liberty by default (OpenStreetMap
+// data, no key); the attribution is always visible. Without a connection or a style that loads
+// (OpenFreeMap has no SLA), the same day is shown as the ordered list, never an empty screen.
+// Tiles are cached only by MapLibre on this phone.
 
 /** Below this span (degrees) the bounds are one place: centre on it instead of fitting. */
 const onePlaceSpan = 0.005;
@@ -55,7 +39,9 @@ const onePlaceSpan = 0.005;
 export default function MapScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { mapTilerKey } = useServices();
+  const { mapStyleUrl } = useServices();
+  // OpenFreeMap's credit as visible links; any other provider's comes from its style (MapLibre).
+  const credits = mapAttribution(mapStyleUrl);
   const { data, loading } = useOrders();
   const { state } = useSession();
   const office = state.status === "signedIn" ? (state.me?.officeLocation ?? null) : null;
@@ -96,13 +82,13 @@ export default function MapScreen() {
 
   if (loading) return <Loading />;
 
-  const mode = mapMode({ key: mapTilerKey, online, failed });
+  const mode = mapMode({ online, failed });
   // Why the ordered list is shown instead of the map; null: the map.
   const listReason: Exclude<MapMode, "map"> | "noPlaces" | null =
     mode !== "map" ? mode : bounds ? null : "noPlaces";
 
-  if (listReason || !mapTilerKey || !bounds) {
-    const reason = listReason ?? "noKey";
+  if (listReason || !bounds) {
+    const reason = listReason ?? "noPlaces";
     return (
       <>
         <Stack.Screen options={{ title: t.map.title }} />
@@ -146,8 +132,8 @@ export default function MapScreen() {
       <Stack.Screen options={{ title: t.map.title }} />
       <Map
         style={{ flex: 1 }}
-        mapStyle={mapStyleUrl(mapTilerKey)}
-        attribution={false}
+        mapStyle={mapStyleUrl}
+        attribution={credits === null}
         logo={false}
         touchPitch={false}
         onDidFailLoadingMap={() => setFailed(true)}
@@ -200,13 +186,13 @@ export default function MapScreen() {
           />
         </GeoJSONSource>
       </Map>
-      <Attribution />
+      {credits ? <Attribution links={credits} /> : null}
     </View>
   );
 }
 
-/** MapTiler's terms: "© MapTiler © OpenStreetMap contributors", visible, with links. */
-function Attribution() {
+/** OpenFreeMap's terms: "OpenFreeMap © OpenMapTiles Data from OpenStreetMap", visible, linked. */
+function Attribution({ links }: { links: readonly MapAttributionLink[] }) {
   const theme = useTheme();
   return (
     <View
@@ -223,7 +209,7 @@ function Attribution() {
         borderTopLeftRadius: theme.radius.sm,
       }}
     >
-      {copyrightLinks.map((link) => (
+      {links.map((link) => (
         <Pressable
           key={link.url}
           accessibilityRole="link"

@@ -3,7 +3,6 @@ import { describe, expect, it } from "vitest";
 import {
   formatDistance,
   mapMode,
-  mapStyleUrl,
   remainingStops,
   routeBounds,
   routeFeatures,
@@ -143,20 +142,12 @@ describe("routeBounds", () => {
 });
 
 describe("mapMode", () => {
-  it("shows the map only with a key, a connection and a style that loaded", () => {
-    expect(mapMode({ key: "k", online: true, failed: false })).toBe("map");
-    expect(mapMode({ key: "k", online: null, failed: false })).toBe("map");
-    expect(mapMode({ key: null, online: true, failed: false })).toBe("noKey");
-    expect(mapMode({ key: "k", online: false, failed: false })).toBe("offline");
-    expect(mapMode({ key: "k", online: true, failed: true })).toBe("failed");
-  });
-});
-
-describe("mapStyleUrl", () => {
-  it("is MapTiler's Streets style with the key", () => {
-    expect(mapStyleUrl("ab c")).toBe(
-      "https://api.maptiler.com/maps/streets-v4/style.json?key=ab%20c",
-    );
+  it("shows the map only with a connection and a style that loaded", () => {
+    expect(mapMode({ online: true, failed: false })).toBe("map");
+    expect(mapMode({ online: null, failed: false })).toBe("map");
+    expect(mapMode({ online: false, failed: false })).toBe("offline");
+    expect(mapMode({ online: false, failed: true })).toBe("offline");
+    expect(mapMode({ online: true, failed: true })).toBe("failed");
   });
 });
 

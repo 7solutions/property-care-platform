@@ -1,3 +1,4 @@
+import { defaultMapStyleUrl } from "@pcp/shared";
 import { DEV_PORTAL_PORT, isPrivateIpv4, metroHost } from "./api/lan";
 
 export type AppConfig = {
@@ -7,8 +8,8 @@ export type AppConfig = {
   apiUrl: string;
   /** Where apiUrl came from: EXPO_PUBLIC_API_URL, or (development only) Metro's host. */
   apiUrlSource: "env" | "metro";
-  /** MapTiler's key for the map (restricted to the app's User-Agent); null shows the list only. */
-  mapTilerKey: string | null;
+  /** The map's style (MapLibre style JSON): EXPO_PUBLIC_MAP_STYLE_URL, or OpenFreeMap's Liberty. */
+  mapStyleUrl: string;
 };
 
 type PublicEnv = Partial<
@@ -16,7 +17,7 @@ type PublicEnv = Partial<
     | "EXPO_PUBLIC_SUPABASE_URL"
     | "EXPO_PUBLIC_SUPABASE_ANON_KEY"
     | "EXPO_PUBLIC_API_URL"
-    | "EXPO_PUBLIC_MAPTILER_KEY",
+    | "EXPO_PUBLIC_MAP_STYLE_URL",
     string
   >
 >;
@@ -58,9 +59,11 @@ export function readConfig(env: PublicEnv, runtime: Runtime = { dev: false }): A
   }
   const supabaseUrl = env.EXPO_PUBLIC_SUPABASE_URL!.trim();
   const apiUrl = explicitApiUrl || derivedApiUrl!;
+  const mapStyleUrl = env.EXPO_PUBLIC_MAP_STYLE_URL?.trim() || defaultMapStyleUrl;
   for (const [name, value] of [
     ["EXPO_PUBLIC_SUPABASE_URL", supabaseUrl],
     ["EXPO_PUBLIC_API_URL", apiUrl],
+    ["EXPO_PUBLIC_MAP_STYLE_URL", mapStyleUrl],
   ] as const) {
     if (!isHttpUrl(value)) throw new Error(`${name} must start with http:// or https://`);
   }
@@ -69,6 +72,6 @@ export function readConfig(env: PublicEnv, runtime: Runtime = { dev: false }): A
     supabaseAnonKey: env.EXPO_PUBLIC_SUPABASE_ANON_KEY!.trim(),
     apiUrl,
     apiUrlSource: explicitApiUrl ? "env" : "metro",
-    mapTilerKey: env.EXPO_PUBLIC_MAPTILER_KEY?.trim() || null,
+    mapStyleUrl,
   };
 }

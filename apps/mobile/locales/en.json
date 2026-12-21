@@ -51,13 +51,12 @@
   "map": {
     "title": "Today's map",
     "office": "Office",
-    "noKey": "The map is not set up in this version of the app. Today's visit order:",
     "offline": "The map cannot load without internet. Today's visit order:",
     "failed": "The map could not load. Today's visit order:",
     "noPlaces": "None of today's orders has a location. Today's visit order:",
     "empty": "You have no orders today.",
     "retry": "Try again",
-    "attributionLabel": "Map data: MapTiler and OpenStreetMap"
+    "attributionLabel": "Map data: OpenFreeMap, OpenMapTiles and OpenStreetMap"
   },
   "order": {
     "title": "Order",

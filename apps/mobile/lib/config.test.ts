@@ -15,13 +15,26 @@ describe("readConfig", () => {
       supabaseAnonKey: "anon",
       apiUrl: "http://192.168.1.20:3000",
       apiUrlSource: "env",
-      mapTilerKey: null,
+      mapStyleUrl: "https://tiles.openfreemap.org/styles/liberty",
     });
   });
 
-  it("reads the optional MapTiler key (the map); blank is none", () => {
-    expect(readConfig({ ...complete, EXPO_PUBLIC_MAPTILER_KEY: " abc " }).mapTilerKey).toBe("abc");
-    expect(readConfig({ ...complete, EXPO_PUBLIC_MAPTILER_KEY: "  " }).mapTilerKey).toBeNull();
+  it("takes the map's style from EXPO_PUBLIC_MAP_STYLE_URL; blank is OpenFreeMap's", () => {
+    expect(
+      readConfig({
+        ...complete,
+        EXPO_PUBLIC_MAP_STYLE_URL: " https://maps.example.com/style.json ",
+      }).mapStyleUrl,
+    ).toBe("https://maps.example.com/style.json");
+    expect(readConfig({ ...complete, EXPO_PUBLIC_MAP_STYLE_URL: "  " }).mapStyleUrl).toBe(
+      "https://tiles.openfreemap.org/styles/liberty",
+    );
+  });
+
+  it("refuses a map style that is not http(s)", () => {
+    expect(() => readConfig({ ...complete, EXPO_PUBLIC_MAP_STYLE_URL: "liberty" })).toThrow(
+      "EXPO_PUBLIC_MAP_STYLE_URL",
+    );
   });
 
   it("names every missing value", () => {

@@ -1,5 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { dayRoute, distanceKm, geoPointSchema, routeNavigationUrl, type RouteOrder } from "./route";
+import {
+  dayRoute,
+  defaultMapStyleUrl,
+  distanceKm,
+  geoPointSchema,
+  mapAttribution,
+  routeNavigationUrl,
+  type RouteOrder,
+} from "./route";
 
 // Gradiška and places around it (approximate, for distances only).
 const office = { latitude: 45.1449, longitude: 17.2545 };
@@ -173,6 +181,37 @@ describe("geoPointSchema", () => {
       { latitude: Number.NaN, longitude: 0 },
     ]) {
       expect(geoPointSchema.safeParse(point).success).toBe(false);
+    }
+  });
+});
+
+describe("the map's style and attribution", () => {
+  it("defaults to OpenFreeMap's Liberty style (no key)", () => {
+    expect(defaultMapStyleUrl).toBe("https://tiles.openfreemap.org/styles/liberty");
+  });
+
+  it("names OpenFreeMap, OpenMapTiles and OpenStreetMap for an OpenFreeMap style, with links", () => {
+    for (const url of [
+      defaultMapStyleUrl,
+      "https://tiles.openfreemap.org/styles/bright",
+      "https://TILES.openfreemap.org/styles/positron?x=1",
+    ]) {
+      expect(mapAttribution(url)).toEqual([
+        { label: "OpenFreeMap", url: "https://openfreemap.org" },
+        { label: "© OpenMapTiles", url: "https://www.openmaptiles.org/" },
+        { label: "Data from OpenStreetMap", url: "https://www.openstreetmap.org/copyright" },
+      ]);
+    }
+  });
+
+  it("is null for any other provider: the style's own attribution is shown instead", () => {
+    for (const url of [
+      "https://maps.example.com/styles/liberty",
+      "https://tiles.openfreemap.org.example.com/styles/liberty",
+      "http://localhost:8080/styles/liberty",
+      "not a url",
+    ]) {
+      expect(mapAttribution(url)).toBeNull();
     }
   });
 });
