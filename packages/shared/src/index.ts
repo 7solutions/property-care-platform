@@ -11,6 +11,7 @@ export * from "./push";
 export * from "./quotes";
 export * from "./reports";
 export * from "./roles";
+export * from "./route";
 export * from "./staff";
 export * from "./sync";
 export * from "./time";
