@@ -19,9 +19,7 @@ export const expoPushTokenSchema = z
   .regex(/^Expo(nent)?PushToken\[[A-Za-z0-9_-]+\]$/);
 
 /** The device's secret: 32 random bytes, base64url. Only its SHA-256 is stored. */
-export const deviceSecretSchema = z
-  .string()
-  .regex(/^[A-Za-z0-9_-]{43}$/);
+export const deviceSecretSchema = z.string().regex(/^[A-Za-z0-9_-]{43}$/);
 
 /** The installation's own id (a UUID the app makes once and keeps). */
 export const installationIdSchema = z.string().uuid();
